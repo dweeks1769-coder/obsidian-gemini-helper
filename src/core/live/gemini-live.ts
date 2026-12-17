@@ -7,6 +7,7 @@ import type { LiveConnectionConfig } from "./live-session";
 import { geminiLiveSetup } from "./gemini-live-config";
 import type { LiveCallbacks, LiveOptions, LiveSession, LiveTranscript } from "./live-session";
 import { LiveToolDispatcher } from "./live-tool-definitions";
+import { LiveTimingMeter } from "./live-timing";
 
 interface GeminiLiveMessage {
   setupComplete?: unknown;
@@ -55,6 +56,7 @@ export class GeminiLiveSession implements LiveSession {
   private nextTranscriptId = 0;
   private tools: LiveToolDispatcher | null = null;
   private handledTools = new Set<string>();
+  private timing = new LiveTimingMeter();
 
   constructor(private callbacks: LiveCallbacks, private connection: LiveConnectionConfig) {}
 
@@ -175,11 +177,18 @@ export class GeminiLiveSession implements LiveSession {
       const suggestions = extractGoogleSearchSuggestions({ candidates: [content] });
       if (suggestions.length) this.callbacks.onSearchSuggestions(suggestions);
     }
-    if (content.interrupted) this.clearPlayback();
+    if (content.interrupted) { this.clearPlayback(); this.reportTiming(true); }
     this.transcribe(content);
+    if (content.outputTranscription?.text && this.context) this.timing.text(content.outputTranscription.text, this.context.currentTime);
     for (const part of content.modelTurn?.parts || []) {
       if (part.inlineData?.data && part.inlineData.mimeType?.startsWith("audio/pcm")) this.playAudio(part.inlineData.data, part.inlineData.mimeType);
     }
+    if (content.turnComplete) this.reportTiming();
+  }
+
+  private reportTiming(interrupted = false) {
+    const report = this.timing.end(interrupted);
+    if (report) this.callbacks.onTiming?.(report);
   }
 
   private playAudio(base64: string, mimeType: string) {
@@ -199,7 +208,7 @@ export class GeminiLiveSession implements LiveSession {
     const source = context.createBufferSource(); source.buffer = buffer;
     source.connect(this.output); this.playback.add(source);
     source.onended = () => { this.playback.delete(source); source.disconnect(); };
-    source.start(start); this.playAt = start + buffer.duration;
+    source.start(start); this.timing.sound(start, buffer.duration); this.playAt = start + buffer.duration;
   }
 
   async start(options: LiveOptions) {
@@ -207,7 +216,7 @@ export class GeminiLiveSession implements LiveSession {
     const generation = this.generation;
     const current = () => this.active && this.generation === generation;
     this.active = true; this.muted = false;
-    this.tools = new LiveToolDispatcher(options, this.callbacks.onToolCall); this.handledTools.clear();
+    this.tools = new LiveToolDispatcher(options, this.callbacks.onToolCall); this.handledTools.clear(); this.timing = new LiveTimingMeter();
     this.transcriptTurns = []; this.inputTurn = null; this.responseTurn = null; this.outputTranscript = null; this.nextTranscriptId = 0;
     this.callbacks.onTranscript([]); this.callbacks.onState("connecting");
     this.abort = new AbortController();

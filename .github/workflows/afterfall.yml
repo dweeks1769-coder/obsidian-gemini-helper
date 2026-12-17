@@ -1,0 +1,31 @@
+name: Afterfall test build
+
+on:
+  push:
+    branches: [afterfall]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run src/core/live
+      - run: npm run build
+      - name: Publish this version once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./manifest.json').version")
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "$VERSION already published"
+          else
+            gh release create "$VERSION" main.js manifest.json styles.css --target "$GITHUB_SHA" --title "Afterfall Voice $VERSION" --notes "Test build: shows whether her words arrive before her sound."
+          fi

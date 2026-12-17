@@ -13,6 +13,7 @@ import { isWebSearchConfigured, isLiveNoteWrite, type ChatWriteApproval } from "
 import { chooseWriteApprovalTarget } from "obsidian-llm-hub-common/vault";
 import { liveToolInstructions, type LiveSearchProvider } from "src/core/live/live-tool-definitions";
 import { createLiveVaultToolRunner, liveTranscriptMessages } from "src/core/live/live-vault-tools";
+import { formatLiveTiming, type LiveTimingReport } from "src/core/live/live-timing";
 import { listLiveAudioDevices, supportsLiveAudioOutput } from "src/core/live/live-audio";
 import { getLiveDevicePreference, setLiveDevicePreference, type LiveDeviceKind } from "./liveDevicePreference";
 
@@ -69,6 +70,7 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
   const [ragName, setRagName] = useState(selectedRagSetting ?? "");
   const [toolStatus, setToolStatus] = useState("");
   const [ragReport, setRagReport] = useState<{ count?: number; error?: string } | null>(null);
+  const [timings, setTimings] = useState<LiveTimingReport[]>([]);
   const [inSidebar, setInSidebar] = useState(false);
   const [setupOpen, setSetupOpen] = useState(true);
   const transcriptTimeRef = useRef(messages.reduce((latest, message) => Math.max(latest, message.timestamp + 1), Date.now()));
@@ -190,7 +192,7 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
     sessionRef.current?.stop();
     const previousTranscript = [...transcriptRef.current];
     const current = () => !finishedRef.current && runSequenceRef.current === run;
-    setError(""); setMuted(false); setRagReport(null);
+    setError(""); setMuted(false); setRagReport(null); setTimings([]);
     setWebTranscript([]); setSearchSuggestions([]);
     setInSidebar(true); setSetupOpen(false);
     onStart(); onRevealRef.current();
@@ -205,6 +207,7 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
         transcriptRef.current = combined;
         onTranscriptRef.current(liveTranscriptMessages(combined, transcriptTimeRef.current));
       },
+      onTiming: value => { if (current()) setTimings(previous => [...previous, value].slice(-5)); },
       onSearchSuggestions: useGoogleSearch ? suggestions => {
         if (current()) setSearchSuggestions(previous => [...new Set([...previous, ...suggestions])]);
       } : undefined,
@@ -280,6 +283,7 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
       <div className="gemini-helper-live-call-info"><Mic size={16} /><strong>{t("live.title")}</strong><span>{providerName} · {model}</span></div>
       <p role="status">{statusLabel}</p>
       {report}
+      {timings.map(item => <p key={item.turn} className="gemini-helper-live-description">{formatLiveTiming(item)}</p>)}
       {hasWebResults && <div className="gemini-helper-live-search-results" tabIndex={0}>
         {webTranscript.length > 0 && <div className="gemini-helper-live-transcript" role="log" aria-label={t("live.webSearch")}>
           {webTranscript.filter(item => item.text.trim()).map(item => <p key={item.id}><strong>{t(item.role === "user" ? "live.speakerYou" : "live.speakerGemini")}</strong> {item.text}</p>)}

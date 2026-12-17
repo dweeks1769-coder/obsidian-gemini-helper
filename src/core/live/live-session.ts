@@ -1,4 +1,5 @@
 import type { LiveFileAccess, LiveToolCall } from "./live-tool-definitions";
+import type { LiveTimingReport } from "./live-timing";
 
 export type LiveState = "idle" | "connecting" | "connected";
 export type GeminiLiveThinkingLevel = "LOW" | "MEDIUM" | "HIGH";
@@ -14,6 +15,7 @@ export interface LiveCallbacks {
   onState: (state: LiveState) => void;
   onTranscript: (transcript: LiveTranscript[]) => void;
   onError: (message: string) => void;
+  onTiming?: (report: LiveTimingReport) => void;
   onSearchSuggestions?: (html: string[]) => void;
   onToolCall?: (call: LiveToolCall, signal: AbortSignal) => Promise<unknown>;
 }
