@@ -1,10 +1,10 @@
 {
-	"id": "afterfall-voice",
-	"name": "Afterfall Voice",
+	"id": "fallout",
+	"name": "Fallout",
 	"minAppVersion": "1.13.0",
 	"description": "Test copy of Gemini Helper by takeshy. AI chat, workflow automation, semantic search (RAG), and LLM Wiki (OKF) powered by Google Gemini. Works on both desktop and mobile.",
 	"author": "takeshy",
 	"authorUrl": "https://github.com/takeshy",
 	"isDesktopOnly": false,
-	"version": "0.1.0"
+	"version": "0.1.1"
 }
