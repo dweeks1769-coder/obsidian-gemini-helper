@@ -13,9 +13,10 @@ import { isWebSearchConfigured, isLiveNoteWrite, type ChatWriteApproval } from "
 import { chooseWriteApprovalTarget } from "obsidian-llm-hub-common/vault";
 import { liveToolInstructions, type LiveSearchProvider } from "src/core/live/live-tool-definitions";
 import { createLiveVaultToolRunner, liveTranscriptMessages } from "src/core/live/live-vault-tools";
+import { LIVE_HOLD_CHOICES, parseLiveHold } from "src/core/live/live-hold";
 import { formatLiveTiming, type LiveTimingReport } from "src/core/live/live-timing";
 import { listLiveAudioDevices, supportsLiveAudioOutput } from "src/core/live/live-audio";
-import { getLiveDevicePreference, setLiveDevicePreference, type LiveDeviceKind } from "./liveDevicePreference";
+import { getLiveDevicePreference, getLiveHoldPreference, setLiveDevicePreference, setLiveHoldPreference, type LiveDeviceKind } from "./liveDevicePreference";
 
 /** Chromium emits several devicechange events per plug or unplug; coalesce them into one enumeration. */
 const DEVICE_CHANGE_DEBOUNCE_MS = 200;
@@ -42,6 +43,7 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
   const [voice, setVoice] = useState<string>(voices[0]);
   const [thinkingLevel, setThinkingLevel] = useState<GeminiLiveThinkingLevel | undefined>();
   const supportsThinking = model === GEMINI_4_LIVE || model === EXTENDED_THINKING_MODEL;
+  const [holdSeconds, setHoldSeconds] = useState(() => getLiveHoldPreference(plugin.app));
   const [state, setState] = useState<LiveState>("idle");
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState("");
@@ -253,7 +255,7 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
     const contextMessages = linkChat && chatAgent ? chatAgent.messages : [...messages, ...liveTranscriptMessages(previousTranscript)];
     const context = linkChat || includeContext ? contextMessages.slice(-20).map(item => `${item.role}: ${item.content}`).join("\n").slice(-40_000) : "";
     void session.start({
-      ...access, model, voice, language: getLocale() === "ja" ? "ja" : "en",
+      ...access, model, voice, holdSeconds, language: getLocale() === "ja" ? "ja" : "en",
       ...(supportsThinking ? { thinkingLevel } : {}),
       inputDeviceId, outputDeviceId: outputSupported ? outputDeviceId : "",
       instructions: [
@@ -281,7 +283,7 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
       if (state === "connected") void audioRef.current?.play().catch(() => {});
     }}>
       <div className="gemini-helper-live-call-info"><Mic size={16} /><strong>{t("live.title")}</strong><span>{providerName} · {model}</span></div>
-      <p role="status">{statusLabel}</p>
+      <p role="status">{statusLabel} · {holdSeconds ? `Voice hold ${holdSeconds}s` : "Voice hold off"}</p>
       {report}
       {timings.map(item => <p key={item.turn} className="gemini-helper-live-description">{formatLiveTiming(item)}</p>)}
       {hasWebResults && <div className="gemini-helper-live-search-results" tabIndex={0}>
@@ -328,6 +330,12 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
             <option value="MEDIUM">{t("live.thinkingMedium")}</option>
             <option value="HIGH">{t("live.thinkingHigh")}</option>
           </select></label>}
+          <label>Voice hold<select aria-label="Voice hold" value={holdSeconds} disabled={state !== "idle"} onChange={event => {
+            const seconds = parseLiveHold(event.target.value);
+            setHoldSeconds(seconds); setLiveHoldPreference(plugin.app, seconds);
+          }}>
+            {LIVE_HOLD_CHOICES.map(value => <option key={value} value={value}>{value ? `${value} seconds` : "Off"}</option>)}
+          </select></label>
         </div>
         <div className="gemini-helper-live-options gemini-helper-live-devices">
           <label>{t("live.microphone")}<select aria-label={t("live.microphone")} value={inputDeviceId} disabled={state !== "idle" || refreshingDevices} onChange={event => chooseDevice("input", event.target.value)}>

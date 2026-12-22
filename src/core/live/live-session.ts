@@ -8,6 +8,8 @@ export interface LiveOptions extends LiveFileAccess {
   model: string; voice: string; instructions: string; language: "ja" | "en";
   inputDeviceId?: string; outputDeviceId?: string;
   thinkingLevel?: GeminiLiveThinkingLevel;
+  /** Seconds to hold her voice back before it plays. */
+  holdSeconds?: number;
 }
 export interface LiveConnectionConfig { apiKey: string }
 export interface LiveCallbacks {

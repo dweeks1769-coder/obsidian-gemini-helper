@@ -17,7 +17,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: npx vitest run src/core/live
+      - run: npx vitest run src/core/live src/ui/components
       - run: npm run build
       - name: Publish this version once
         env:
@@ -27,5 +27,5 @@ jobs:
           if gh release view "$VERSION" >/dev/null 2>&1; then
             echo "$VERSION already published"
           else
-            gh release create "$VERSION" main.js manifest.json styles.css --target "$GITHUB_SHA" --title "Fallout $VERSION" --notes "Test build: shows whether her words arrive before her sound."
+            gh release create "$VERSION" main.js manifest.json styles.css --target "$GITHUB_SHA" --title "Fallout $VERSION" --notes "Test build: holds her voice (1.5 seconds by default, adjustable in Call settings) so her words arrive before her sound."
           fi

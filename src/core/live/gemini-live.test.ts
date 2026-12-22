@@ -322,3 +322,16 @@ test.for(["tool cancellation", "session stop"] as const)("Extended Thinking drop
   result.resolve({ content: "late text" }); await tick();
   assert.equal(signal?.aborted, true); assert.equal(f.sockets[0].sent.length, before);
 });
+
+test("Gemini's voice is held, and an interruption during the hold means it is never heard", async t => {
+  const f = fixture(t, undefined, undefined, { holdSeconds: 1.5 }); await f.connect();
+  const part = { inlineData: { data: "AAAAAA==", mimeType: "audio/pcm;rate=24000" } };
+  await f.event({ serverContent: { modelTurn: { parts: [part, part] }, outputTranscription: { text: "Hello" } } });
+  assert.equal(f.sources[0].startTime, 2.5);
+  assert.ok(f.sources[1].startTime! > 2.5 && f.sources[1].startTime! < 2.51);
+  assert.equal(f.transcript.at(-1)?.text, "Hello"); // her words are available while the sound waits
+  await f.event({ serverContent: { interrupted: true } });
+  assert.ok(f.sources[0].stopped && f.sources[1].stopped);
+  await f.event({ serverContent: { modelTurn: { parts: [part] }, turnComplete: true } });
+  assert.equal(f.sources[2].startTime, 2.5);
+});

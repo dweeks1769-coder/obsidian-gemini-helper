@@ -8,6 +8,7 @@ import { geminiLiveSetup } from "./gemini-live-config";
 import type { LiveCallbacks, LiveOptions, LiveSession, LiveTranscript } from "./live-session";
 import { LiveToolDispatcher } from "./live-tool-definitions";
 import { LiveTimingMeter } from "./live-timing";
+import { LiveHold } from "./live-hold";
 
 interface GeminiLiveMessage {
   setupComplete?: unknown;
@@ -41,7 +42,7 @@ export class GeminiLiveSession implements LiveSession {
   private input: MediaStreamAudioSourceNode | null = null;
   private recorder: AudioWorkletNode | null = null;
   private playback = new Set<AudioBufferSourceNode>();
-  private playAt = 0;
+  private hold = new LiveHold();
   private abort: AbortController | null = null;
   private timeout: number | null = null;
   private finishConnect: (() => void) | null = null;
@@ -63,7 +64,7 @@ export class GeminiLiveSession implements LiveSession {
   private clearPlayback() {
     for (const source of this.playback) { source.onended = null; source.stop(); source.disconnect(); }
     this.playback.clear();
-    this.playAt = 0;
+    this.hold.clear();
   }
 
   stop() {
@@ -183,7 +184,7 @@ export class GeminiLiveSession implements LiveSession {
     for (const part of content.modelTurn?.parts || []) {
       if (part.inlineData?.data && part.inlineData.mimeType?.startsWith("audio/pcm")) this.playAudio(part.inlineData.data, part.inlineData.mimeType);
     }
-    if (content.turnComplete) this.reportTiming();
+    if (content.turnComplete) { this.hold.endTurn(); this.reportTiming(); }
   }
 
   private reportTiming(interrupted = false) {
@@ -203,12 +204,12 @@ export class GeminiLiveSession implements LiveSession {
       const value = binary.charCodeAt(i * 2) | (binary.charCodeAt(i * 2 + 1) << 8);
       channel[i] = (value >= 32768 ? value - 65536 : value) / 32768;
     }
-    const start = Math.max(context.currentTime, this.playAt);
-    if (start - context.currentTime > 30) throw new Error("Gemini Live audio playback fell behind. Please reconnect.");
+    const start = this.hold.schedule(context.currentTime, buffer.duration);
+    if (start - context.currentTime > 30 + this.hold.seconds) throw new Error("Gemini Live audio playback fell behind. Please reconnect.");
     const source = context.createBufferSource(); source.buffer = buffer;
     source.connect(this.output); this.playback.add(source);
     source.onended = () => { this.playback.delete(source); source.disconnect(); };
-    source.start(start); this.timing.sound(start, buffer.duration); this.playAt = start + buffer.duration;
+    source.start(start); this.timing.sound(start, buffer.duration);
   }
 
   async start(options: LiveOptions) {
@@ -217,6 +218,7 @@ export class GeminiLiveSession implements LiveSession {
     const current = () => this.active && this.generation === generation;
     this.active = true; this.muted = false;
     this.tools = new LiveToolDispatcher(options, this.callbacks.onToolCall); this.handledTools.clear(); this.timing = new LiveTimingMeter();
+    this.hold = new LiveHold(options.holdSeconds);
     this.transcriptTurns = []; this.inputTurn = null; this.responseTurn = null; this.outputTranscript = null; this.nextTranscriptId = 0;
     this.callbacks.onTranscript([]); this.callbacks.onState("connecting");
     this.abort = new AbortController();
