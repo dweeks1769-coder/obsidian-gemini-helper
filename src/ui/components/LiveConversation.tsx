@@ -51,6 +51,8 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
   const [slipTotal, setSlipTotal] = useState(0);
   const slipIdRef = useRef(0);
   const [leftoverSeconds, setLeftoverSeconds] = useState(0);
+  const [redoGap, setRedoGap] = useState<number | null>(null);
+  const [dryGaps, setDryGaps] = useState({ count: 0, seconds: 0 });
   const [awaitingRedo, setAwaitingRedo] = useState(false);
   const [state, setState] = useState<LiveState>("idle");
   const [muted, setMuted] = useState(false);
@@ -204,6 +206,7 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
     const current = () => !finishedRef.current && runSequenceRef.current === run;
     setError(""); setMuted(false); setRagReport(null); setTimings([]);
     setSlips([]); setSlipTotal(0); setLeftoverSeconds(0); setAwaitingRedo(false);
+    setRedoGap(null); setDryGaps({ count: 0, seconds: 0 });
     setWebTranscript([]); setSearchSuggestions([]);
     setInSidebar(true); setSetupOpen(false);
     onStart(); onRevealRef.current();
@@ -226,6 +229,11 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
         setAwaitingRedo(value.outcome === "stopped");
       },
       onLeftover: seconds => { if (current()) setLeftoverSeconds(previous => previous + seconds); },
+      onGap: (seconds, reason) => {
+        if (!current()) return;
+        if (reason === "redo") setRedoGap(seconds);
+        else setDryGaps(previous => ({ count: previous.count + 1, seconds: previous.seconds + seconds }));
+      },
       onSearchSuggestions: useGoogleSearch ? suggestions => {
         if (current()) setSearchSuggestions(previous => [...new Set([...previous, ...suggestions])]);
       } : undefined,
@@ -304,6 +312,8 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
       <p role="status">{stopWordList.length ? `Word check on · ${slipTotal} ${slipTotal === 1 ? "slip" : "slips"}` : "Word check off"}</p>
       {slips.map(item => <p key={item.id} className="gemini-helper-live-error">{formatLiveSlip(item)}</p>)}
       {leftoverSeconds > 0 && <p className="gemini-helper-live-description">{`Late sound thrown away: ${leftoverSeconds.toFixed(2)}s`}</p>}
+      {redoGap !== null && <p className="gemini-helper-live-description">{`Quiet before the last redo: ${redoGap.toFixed(2)}s`}</p>}
+      <p className="gemini-helper-live-description">{dryGaps.count ? `Sound ran out mid-speech: ${dryGaps.count}x, ${dryGaps.seconds.toFixed(2)}s quiet` : "Sound ran out mid-speech: never"}</p>
       {timings.map(item => <p key={item.turn} className="gemini-helper-live-description">{formatLiveTiming(item)}</p>)}
       {hasWebResults && <div className="gemini-helper-live-search-results" tabIndex={0}>
         {webTranscript.length > 0 && <div className="gemini-helper-live-transcript" role="log" aria-label={t("live.webSearch")}>

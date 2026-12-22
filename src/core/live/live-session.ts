@@ -24,6 +24,8 @@ export interface LiveCallbacks {
   onSlip?: (slip: LiveSlip) => void;
   /** Seconds of a stopped reply's sound that came in late and was thrown away unheard. */
   onLeftover?: (seconds: number) => void;
+  /** She went silent for this long: "redo" while saying a sentence again, "dry" when her sound arrived too slowly. */
+  onGap?: (seconds: number, reason: "redo" | "dry") => void;
   onSearchSuggestions?: (html: string[]) => void;
   onToolCall?: (call: LiveToolCall, signal: AbortSignal) => Promise<unknown>;
 }

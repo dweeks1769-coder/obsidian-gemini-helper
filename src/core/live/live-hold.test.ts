@@ -25,6 +25,21 @@ test("holds again after the queue runs dry or is thrown away", () => {
   assert.equal(hold.schedule(20.5, 0.5), 21.5);
 });
 
+test("a cut keeps what is before it, and the next reply waits its turn", () => {
+  const hold = new LiveHold(1.5);
+  hold.schedule(10, 5); hold.cut(14);
+  assert.equal(hold.schedule(11, 1), 14);
+  hold.cut(12); assert.equal(hold.schedule(11.75, 1), 13.25);
+});
+
+test("reports silence only when the queue ran dry in the middle of speech", () => {
+  const hold = new LiveHold(1.5);
+  hold.schedule(10, 1); assert.equal(hold.gap, 0);
+  hold.schedule(12, 1); assert.equal(hold.gap, 0);
+  hold.schedule(14, 1); assert.equal(hold.gap, 2);
+  hold.endTurn(); hold.schedule(20, 1); assert.equal(hold.gap, 0);
+});
+
 test("zero seconds keeps the original immediate playback", () => {
   const hold = new LiveHold();
   assert.equal(hold.schedule(10, 0.5), 10);

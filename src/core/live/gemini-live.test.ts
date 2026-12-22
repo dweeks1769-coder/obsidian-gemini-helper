@@ -25,15 +25,15 @@ function fixture(t: import("vitest").TestContext, pendingMic?: Promise<unknown>,
   const getUserMedia = vi.fn(async (_constraints: MediaStreamConstraints) => { micRequests++; return pendingMic || stream; });
   const states: LiveState[] = [], errors: string[] = [];
   let transcript: LiveTranscript[] = [];
-  const searchSuggestions: string[][] = [], leftovers: number[] = [];
-  const sources: { buffer?: { duration: number }; startTime?: number; stopped: boolean; connect(): void; disconnect(): void; start(time: number): void; stop(): void; onended: (() => void) | null }[] = [];
+  const searchSuggestions: string[][] = [], leftovers: number[] = [], gaps: [number, string][] = [], cuts: (string | undefined)[] = [];
+  const sources: { buffer?: { duration: number }; startTime?: number; stopped: boolean; stopTime?: number; connect(): void; disconnect(): void; start(time: number): void; stop(time?: number): void; onended: (() => void) | null }[] = [];
   const recorder = { port: { onmessage: null as ((event: { data: ArrayBuffer }) => void) | null, postMessage() {}, close() {} }, connect() {}, disconnect() {} };
   const context = {
     currentTime: 1, destination: {}, audioWorklet: { addModule: async (url: string) => { assert.ok(url.startsWith("blob:")); } },
     resume: async () => {}, close: async () => { contextCloses++; }, createMediaStreamDestination: () => output,
     createMediaStreamSource: () => ({ connect() {}, disconnect() {} }),
     createBuffer: (_channels: number, size: number, rate: number) => ({ duration: size / rate, getChannelData: () => new Float32Array(size) }),
-    createBufferSource: () => { const source = { buffer: undefined as { duration: number } | undefined, stopped: false, startTime: undefined as number | undefined, onended: null as (() => void) | null, connect() {}, disconnect() {}, start(time: number) { this.startTime = time; }, stop() { this.stopped = true; } }; sources.push(source); return source; },
+    createBufferSource: () => { const source = { buffer: undefined as { duration: number } | undefined, stopped: false, startTime: undefined as number | undefined, onended: null as (() => void) | null, connect() {}, disconnect() {}, start(time: number) { this.startTime = time; }, stop(time?: number) { if (time === undefined) this.stopped = true; else this.stopTime = time; } }; sources.push(source); return source; },
   };
   const sockets: FakeSocket[] = [];
   class FakeSocket {
@@ -52,7 +52,7 @@ function fixture(t: import("vitest").TestContext, pendingMic?: Promise<unknown>,
   }
   requestToken.mockReset();
   requestToken.mockImplementation(async () => Response.json({ name: "auth_tokens/synthetic-token" }));
-  const session = new GeminiLiveSession({ audio: audio as unknown as HTMLAudioElement, onToolCall, onState: state => states.push(state), onError: error => errors.push(error), onTranscript: items => { transcript = items; }, onSearchSuggestions: items => searchSuggestions.push(items), onLeftover: seconds => leftovers.push(seconds) }, { apiKey: "test-key" });
+  const session = new GeminiLiveSession({ audio: audio as unknown as HTMLAudioElement, onToolCall, onState: state => states.push(state), onError: error => errors.push(error), onTranscript: items => { transcript = items; }, onSearchSuggestions: items => searchSuggestions.push(items), onLeftover: seconds => leftovers.push(seconds), onGap: (seconds, reason) => gaps.push([seconds, reason]), onSlip: slip => cuts.push(slip.cut) }, { apiKey: "test-key" });
   t.onTestFinished(() => session.stop());
   const event = async (body: unknown) => { sockets[0].onmessage?.({ data: JSON.stringify(body) }); await tick(); };
   const connect = async () => {
@@ -62,7 +62,7 @@ function fixture(t: import("vitest").TestContext, pendingMic?: Promise<unknown>,
     assert.equal(states.at(-1), "connecting");
     await event({ setupComplete: {} }); await starting;
   };
-  return { session, audio, getUserMedia, states, errors, sockets, sources, recorder, track, context, stream, event, connect, searchSuggestions, leftovers,
+  return { session, audio, getUserMedia, states, errors, sockets, sources, recorder, track, context, stream, event, connect, searchSuggestions, leftovers, gaps, cuts,
     get transcript() { return transcript; }, get microphoneStops() { return microphoneStops; }, get outputStops() { return outputStops; }, get contextCloses() { return contextCloses; }, get micRequests() { return micRequests; } };
 }
 
@@ -417,4 +417,42 @@ test("a stopped reply that had finished generating stays silent until its turn c
   await f.event(said("")); assert.equal(f.sources.length, 0);
   await f.event({ serverContent: { turnComplete: true } });
   await f.event(said("It is a pear.")); assert.equal(f.sources.length, 1);
+});
+
+const spoken = (text: string, seconds: number, extra = {}) => ({ serverContent: { outputTranscription: { text }, modelTurn: { parts: [{ inlineData: { data: btoa("\0".repeat(seconds * 48000)), mimeType: "audio/pcm;rate=24000" } }] }, ...extra } });
+
+test("a slip in a later sentence keeps the good one, and the redo follows it", async t => {
+  const f = fixture(t, undefined, undefined, { holdSeconds: 1.5, stopWords: ["banana"] }); await f.connect();
+  await f.event(spoken("The dog sat.", 2)); // plays 2.5 to 4.5
+  f.context.currentTime = 1.5;
+  await f.event(spoken(" He ate", 1)); await f.event(spoken(" a banana now.", 1));
+  assert.deepEqual(f.cuts, ["pause"]);
+  const kept = f.sources[0]; assert.equal(kept.stopped, false); assert.equal(kept.stopTime, undefined);
+  assert.ok(f.sources[1].stopped || f.sources[1].stopTime! < 5.2);
+  await f.event({ serverContent: { interrupted: true } }); await f.event({ serverContent: { turnComplete: true } });
+  assert.equal(kept.stopped, false); // our own redo request does not silence her good sentence
+  f.context.currentTime = 2;
+  await f.event(spoken("He ate a pear.", 1));
+  const redo = f.sources.at(-1)!; assert.ok(redo.startTime! >= 4.5 && redo.startTime! < 5.2);
+  assert.equal(f.gaps.length, 1); assert.equal(f.gaps[0][1], "redo"); assert.ok(Math.abs(f.gaps[0][0]) < 1e-9);
+  await f.event({ serverContent: { interrupted: true } }); // the player talks: everything stops
+  assert.ok(kept.stopped && redo.stopped);
+});
+
+test("a slip in a sentence she has begun stops before the word and says so", async t => {
+  const f = fixture(t, undefined, undefined, { holdSeconds: 1.5, stopWords: ["banana"] }); await f.connect();
+  await f.event(spoken("The old dog walked down to the kitchen and found", 4)); // plays 2.5 to 6.5
+  f.context.currentTime = 4;
+  await f.event(spoken(" a banana there.", 1));
+  assert.deepEqual(f.cuts, ["restart"]);
+  assert.equal(f.sources.length, 1); assert.ok(f.sources[0].stopped || f.sources[0].stopTime! <= 6.15);
+  await f.event({ serverContent: { interrupted: true } }); await f.event({ serverContent: { turnComplete: true } });
+  await f.event(spoken("The old dog found a pear.", 1));
+  assert.ok(f.gaps[0][0] > 1 && f.gaps[0][0] <= 1.5);
+});
+
+test("sound that arrives too slowly is reported as a gap", async t => {
+  const f = fixture(t, undefined, undefined, { holdSeconds: 1.5 }); await f.connect();
+  await f.event(spoken("One", 1)); f.context.currentTime = 4; await f.event(spoken(" two", 1));
+  assert.deepEqual(f.gaps, [[2, "dry"]]);
 });

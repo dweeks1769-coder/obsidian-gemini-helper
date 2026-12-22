@@ -9,6 +9,7 @@ import type { LiveCallbacks, LiveOptions, LiveSession, LiveTranscript } from "./
 import { LiveToolDispatcher } from "./live-tool-definitions";
 import { LiveTimingMeter } from "./live-timing";
 import { LiveHold } from "./live-hold";
+import { planCut, type QueuedSound } from "./live-cut";
 import { LiveWordCheck, redoInstruction, type LiveSlip } from "./live-word-check";
 
 interface GeminiLiveMessage {
@@ -43,7 +44,7 @@ export class GeminiLiveSession implements LiveSession {
   private microphone: MediaStream | null = null;
   private input: MediaStreamAudioSourceNode | null = null;
   private recorder: AudioWorkletNode | null = null;
-  private playback = new Set<AudioBufferSourceNode>();
+  private playback = new Map<AudioBufferSourceNode, QueuedSound>();
   private hold = new LiveHold();
   private abort: AbortController | null = null;
   private timeout: number | null = null;
@@ -75,13 +76,34 @@ export class GeminiLiveSession implements LiveSession {
   private stoppedSlip: LiveSlip | null = null;
   /** A redo was requested and she has not started it, so the next interruption is ours, not the player's. */
   private redoing = false;
+  /** When this reply's first sound plays, which can be before its first words arrive. */
+  private replyAt: number | null = null;
+  /** Where her voice stopped for a redo, until the redo is heard. */
+  private cutAt: number | null = null;
 
   constructor(private callbacks: LiveCallbacks, private connection: LiveConnectionConfig) {}
 
   private clearPlayback() {
-    for (const source of this.playback) { source.onended = null; source.stop(); source.disconnect(); }
+    for (const source of this.playback.keys()) { source.onended = null; source.stop(); source.disconnect(); }
     this.playback.clear();
-    this.hold.clear();
+    this.hold.clear(); this.replyAt = null; this.cutAt = null;
+  }
+
+  /** Throws away her sound from the bad sentence on. What came before it is still heard. */
+  private cutPlayback(slip: LiveSlip) {
+    const now = this.context?.currentTime ?? 0;
+    const cut = planCut([...this.playback.values()], {
+      wordAt: now + slip.spare, opensReply: slip.opensReply,
+      sentenceAt: slip.opensReply ? Math.min(slip.sentenceAt, this.replyAt ?? Infinity) : slip.sentenceAt,
+    }, now);
+    for (const [source, sound] of this.playback) {
+      if (sound.start + sound.duration <= cut.at) continue;
+      if (sound.start < cut.at && cut.at > now) { source.stop(cut.at); sound.duration = cut.at - sound.start; continue; }
+      source.onended = null; source.stop(); source.disconnect(); this.playback.delete(source);
+    }
+    this.hold.cut(cut.at); this.replyAt = null;
+    this.cutAt = cut.kind !== "unheard" && slip.outcome === "redo" ? cut.at : null;
+    return cut.kind;
   }
 
   stop() {
@@ -196,7 +218,9 @@ export class GeminiLiveSession implements LiveSession {
       if (suggestions.length) this.callbacks.onSearchSuggestions(suggestions);
     }
     if (content.interrupted) {
-      this.clearPlayback(); this.reportTiming(true);
+      // Our own redo request interrupts her too, and the good sentences before the slip must still play.
+      if (!this.redoing) this.clearPlayback();
+      this.reportTiming(true);
       if (!this.redoing) { this.words.forgive(); this.stoppedSlip = null; }
       this.redoing = false; this.generated = false; this.cutConfirmed = this.dropping;
     }
@@ -210,7 +234,7 @@ export class GeminiLiveSession implements LiveSession {
     if (content.turnComplete) {
       if (this.leftover) this.callbacks.onLeftover?.(this.leftover);
       this.dropping = false; this.cutConfirmed = false; this.leftover = 0;
-      this.generated = false; this.hold.endTurn(); this.reportTiming();
+      this.generated = false; this.replyAt = null; this.hold.endTurn(); this.reportTiming();
     }
   }
 
@@ -235,13 +259,13 @@ export class GeminiLiveSession implements LiveSession {
     }
   }
 
-  /** Throws away everything not yet heard. True when she slipped. */
+  /** Stops her before the bad sentence. True when she slipped. */
   private judge(slip: LiveSlip | null) {
     if (!slip) return false;
-    this.clearPlayback(); this.reportTiming(true);
+    const cut = this.cutPlayback(slip); this.reportTiming(true);
     this.dropping = true; this.cutConfirmed = this.generated;
     this.stoppedSlip = slip.outcome === "stopped" ? slip : null;
-    this.callbacks.onSlip?.(slip);
+    this.callbacks.onSlip?.({ ...slip, cut });
     if (slip.outcome === "redo") this.askRedo(slip);
     return true;
   }
@@ -277,9 +301,12 @@ export class GeminiLiveSession implements LiveSession {
       channel[i] = (value >= 32768 ? value - 65536 : value) / 32768;
     }
     const start = this.hold.schedule(context.currentTime, buffer.duration);
+    this.replyAt ??= start;
+    if (this.cutAt !== null) { this.callbacks.onGap?.(start - this.cutAt, "redo"); this.cutAt = null; }
+    else if (this.hold.gap) this.callbacks.onGap?.(this.hold.gap, "dry");
     if (start - context.currentTime > 30 + this.hold.seconds) throw new Error("Gemini Live audio playback fell behind. Please reconnect.");
     const source = context.createBufferSource(); source.buffer = buffer;
-    source.connect(this.output); this.playback.add(source);
+    source.connect(this.output); this.playback.set(source, { start, duration: buffer.duration, samples: channel });
     source.onended = () => { this.playback.delete(source); source.disconnect(); };
     source.start(start); this.timing.sound(start, buffer.duration);
   }

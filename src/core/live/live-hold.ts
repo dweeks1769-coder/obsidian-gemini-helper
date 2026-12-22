@@ -13,6 +13,8 @@ export function parseLiveHold(value: unknown): number {
 export class LiveHold {
   private playAt = 0;
   private opening = true;
+  /** Seconds of silence the last scheduled sound left because the queue ran dry mid-speech. */
+  gap = 0;
 
   constructor(readonly seconds = 0) {}
 
@@ -23,6 +25,7 @@ export class LiveHold {
    */
   schedule(now: number, duration: number): number {
     const start = this.next(now);
+    this.gap = !this.opening && this.playAt < now ? start - this.playAt : 0;
     this.opening = false;
     this.playAt = start + duration;
     return start;
@@ -35,6 +38,9 @@ export class LiveHold {
 
   /** The next sound opens a new turn, but anything already queued still finishes first. */
   endTurn() { this.opening = true; }
+
+  /** Queued sound from this time on was thrown away; what comes next opens a new reply after it. */
+  cut(at: number) { this.playAt = at; this.opening = true; }
 
   /** Queued sound was thrown away. */
   clear() { this.playAt = 0; this.opening = true; }

@@ -50,7 +50,16 @@ test("an empty list checks nothing", () => {
 });
 
 test("the report says plainly whether it was caught in time", () => {
-  const slip = { word: "banana", sentence: "A banana.", strike: 1, spare: 1.25, outcome: "redo" as const };
+  const slip = { word: "banana", sentence: "A banana.", strike: 1, spare: 1.25, outcome: "redo" as const, sentenceAt: 11, opensReply: true };
   assert.match(formatLiveSlip(slip), /CAUGHT 1\.25s before/); assert.match(formatLiveSlip({ ...slip, spare: -0.5 }), /LATE by 0\.50s/);
+  assert.match(formatLiveSlip({ ...slip, cut: "restart" }), /start twice/);
   assert.match(redoInstruction(slip), /"A banana\."/);
+});
+
+test("says when the bad sentence starts, even in the middle of a piece", () => {
+  const check = new LiveWordCheck(["banana"]);
+  check.add("He sat down. ", 11, 10); check.add("Yes. He ate", 12, 10);
+  const slip = check.add(" a banana now", 13.1, 10)!;
+  assert.equal(slip.opensReply, false); assert.ok(Math.abs(slip.sentenceAt - 12.5) < 1e-9);
+  assert.equal(new LiveWordCheck(["banana"]).add("A banana now", 11, 10)?.opensReply, true);
 });
