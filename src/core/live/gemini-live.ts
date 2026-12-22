@@ -61,8 +61,15 @@ export class GeminiLiveSession implements LiveSession {
   private handledTools = new Set<string>();
   private timing = new LiveTimingMeter();
   private words = new LiveWordCheck();
-  /** The rest of a stopped reply is still arriving and must not be played or shown. */
+  /**
+   * The rest of a stopped reply is still arriving and must not be played or shown. Google does not
+   * promise that words and sound arrive in step, so only the end of that turn shows it is over: its
+   * sound can still come in after "interrupted" or "generationComplete".
+   */
   private dropping = false;
+  /** Seconds of the stopped reply's sound that came in after the cut was confirmed. */
+  private leftover = 0;
+  private cutConfirmed = false;
   /** She has sent everything for this reply, so nothing is left to drop. */
   private generated = false;
   private stoppedSlip: LiveSlip | null = null;
@@ -191,16 +198,29 @@ export class GeminiLiveSession implements LiveSession {
     if (content.interrupted) {
       this.clearPlayback(); this.reportTiming(true);
       if (!this.redoing) { this.words.forgive(); this.stoppedSlip = null; }
-      this.redoing = false; this.dropping = false; this.generated = false;
+      this.redoing = false; this.generated = false; this.cutConfirmed = this.dropping;
     }
     // Leftovers of a stopped reply lose their words and sound; turn boundaries still count.
     this.transcribe(this.dropping ? { ...content, outputTranscription: undefined, modelTurn: undefined } : content);
-    if (!this.dropping) this.speak(content);
+    if (this.dropping) this.discard(content); else this.speak(content);
     if (content.generationComplete || content.turnComplete) {
-      if (this.dropping) this.dropping = false;
+      if (this.dropping) this.cutConfirmed = true;
       else { this.generated = true; this.judge(this.words.end(this.context?.currentTime ?? 0)); }
     }
-    if (content.turnComplete) { this.generated = false; this.hold.endTurn(); this.reportTiming(); }
+    if (content.turnComplete) {
+      if (this.leftover) this.callbacks.onLeftover?.(this.leftover);
+      this.dropping = false; this.cutConfirmed = false; this.leftover = 0;
+      this.generated = false; this.hold.endTurn(); this.reportTiming();
+    }
+  }
+
+  private discard(content: NonNullable<GeminiLiveMessage["serverContent"]>) {
+    if (!this.cutConfirmed) return;
+    for (const { inlineData } of content.modelTurn?.parts || []) {
+      if (!inlineData?.data || !inlineData.mimeType?.startsWith("audio/pcm")) continue;
+      const rate = Number(/rate=(\d+)/.exec(inlineData.mimeType)?.[1] || 24000);
+      this.leftover += atob(inlineData.data).length / 2 / rate;
+    }
   }
 
   private speak(content: NonNullable<GeminiLiveMessage["serverContent"]>) {
@@ -219,7 +239,7 @@ export class GeminiLiveSession implements LiveSession {
   private judge(slip: LiveSlip | null) {
     if (!slip) return false;
     this.clearPlayback(); this.reportTiming(true);
-    this.dropping = !this.generated;
+    this.dropping = true; this.cutConfirmed = this.generated;
     this.stoppedSlip = slip.outcome === "stopped" ? slip : null;
     this.callbacks.onSlip?.(slip);
     if (slip.outcome === "redo") this.askRedo(slip);
@@ -271,7 +291,7 @@ export class GeminiLiveSession implements LiveSession {
     this.active = true; this.muted = false;
     this.tools = new LiveToolDispatcher(options, this.callbacks.onToolCall); this.handledTools.clear(); this.timing = new LiveTimingMeter();
     this.hold = new LiveHold(options.holdSeconds);
-    this.words = new LiveWordCheck(options.stopWords); this.dropping = false; this.generated = false; this.stoppedSlip = null; this.redoing = false;
+    this.words = new LiveWordCheck(options.stopWords); this.dropping = false; this.cutConfirmed = false; this.leftover = 0; this.generated = false; this.stoppedSlip = null; this.redoing = false;
     this.transcriptTurns = []; this.inputTurn = null; this.responseTurn = null; this.outputTranscript = null; this.nextTranscriptId = 0;
     this.callbacks.onTranscript([]); this.callbacks.onState("connecting");
     this.abort = new AbortController();

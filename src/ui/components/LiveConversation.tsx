@@ -50,6 +50,7 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
   const [slips, setSlips] = useState<(LiveSlip & { id: number })[]>([]);
   const [slipTotal, setSlipTotal] = useState(0);
   const slipIdRef = useRef(0);
+  const [leftoverSeconds, setLeftoverSeconds] = useState(0);
   const [awaitingRedo, setAwaitingRedo] = useState(false);
   const [state, setState] = useState<LiveState>("idle");
   const [muted, setMuted] = useState(false);
@@ -202,7 +203,7 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
     const previousTranscript = [...transcriptRef.current];
     const current = () => !finishedRef.current && runSequenceRef.current === run;
     setError(""); setMuted(false); setRagReport(null); setTimings([]);
-    setSlips([]); setSlipTotal(0); setAwaitingRedo(false);
+    setSlips([]); setSlipTotal(0); setLeftoverSeconds(0); setAwaitingRedo(false);
     setWebTranscript([]); setSearchSuggestions([]);
     setInSidebar(true); setSetupOpen(false);
     onStart(); onRevealRef.current();
@@ -224,6 +225,7 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
         setSlips(previous => [...previous, slip].slice(-5)); setSlipTotal(previous => previous + 1);
         setAwaitingRedo(value.outcome === "stopped");
       },
+      onLeftover: seconds => { if (current()) setLeftoverSeconds(previous => previous + seconds); },
       onSearchSuggestions: useGoogleSearch ? suggestions => {
         if (current()) setSearchSuggestions(previous => [...new Set([...previous, ...suggestions])]);
       } : undefined,
@@ -301,6 +303,7 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
       {report}
       <p role="status">{stopWordList.length ? `Word check on · ${slipTotal} ${slipTotal === 1 ? "slip" : "slips"}` : "Word check off"}</p>
       {slips.map(item => <p key={item.id} className="gemini-helper-live-error">{formatLiveSlip(item)}</p>)}
+      {leftoverSeconds > 0 && <p className="gemini-helper-live-description">{`Late sound thrown away: ${leftoverSeconds.toFixed(2)}s`}</p>}
       {timings.map(item => <p key={item.turn} className="gemini-helper-live-description">{formatLiveTiming(item)}</p>)}
       {hasWebResults && <div className="gemini-helper-live-search-results" tabIndex={0}>
         {webTranscript.length > 0 && <div className="gemini-helper-live-transcript" role="log" aria-label={t("live.webSearch")}>

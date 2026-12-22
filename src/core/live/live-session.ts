@@ -22,6 +22,8 @@ export interface LiveCallbacks {
   onError: (message: string) => void;
   onTiming?: (report: LiveTimingReport) => void;
   onSlip?: (slip: LiveSlip) => void;
+  /** Seconds of a stopped reply's sound that came in late and was thrown away unheard. */
+  onLeftover?: (seconds: number) => void;
   onSearchSuggestions?: (html: string[]) => void;
   onToolCall?: (call: LiveToolCall, signal: AbortSignal) => Promise<unknown>;
 }

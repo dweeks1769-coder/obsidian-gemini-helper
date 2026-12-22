@@ -25,7 +25,7 @@ function fixture(t: import("vitest").TestContext, pendingMic?: Promise<unknown>,
   const getUserMedia = vi.fn(async (_constraints: MediaStreamConstraints) => { micRequests++; return pendingMic || stream; });
   const states: LiveState[] = [], errors: string[] = [];
   let transcript: LiveTranscript[] = [];
-  const searchSuggestions: string[][] = [];
+  const searchSuggestions: string[][] = [], leftovers: number[] = [];
   const sources: { buffer?: { duration: number }; startTime?: number; stopped: boolean; connect(): void; disconnect(): void; start(time: number): void; stop(): void; onended: (() => void) | null }[] = [];
   const recorder = { port: { onmessage: null as ((event: { data: ArrayBuffer }) => void) | null, postMessage() {}, close() {} }, connect() {}, disconnect() {} };
   const context = {
@@ -52,7 +52,7 @@ function fixture(t: import("vitest").TestContext, pendingMic?: Promise<unknown>,
   }
   requestToken.mockReset();
   requestToken.mockImplementation(async () => Response.json({ name: "auth_tokens/synthetic-token" }));
-  const session = new GeminiLiveSession({ audio: audio as unknown as HTMLAudioElement, onToolCall, onState: state => states.push(state), onError: error => errors.push(error), onTranscript: items => { transcript = items; }, onSearchSuggestions: items => searchSuggestions.push(items) }, { apiKey: "test-key" });
+  const session = new GeminiLiveSession({ audio: audio as unknown as HTMLAudioElement, onToolCall, onState: state => states.push(state), onError: error => errors.push(error), onTranscript: items => { transcript = items; }, onSearchSuggestions: items => searchSuggestions.push(items), onLeftover: seconds => leftovers.push(seconds) }, { apiKey: "test-key" });
   t.onTestFinished(() => session.stop());
   const event = async (body: unknown) => { sockets[0].onmessage?.({ data: JSON.stringify(body) }); await tick(); };
   const connect = async () => {
@@ -62,7 +62,7 @@ function fixture(t: import("vitest").TestContext, pendingMic?: Promise<unknown>,
     assert.equal(states.at(-1), "connecting");
     await event({ setupComplete: {} }); await starting;
   };
-  return { session, audio, getUserMedia, states, errors, sockets, sources, recorder, track, context, stream, event, connect, searchSuggestions,
+  return { session, audio, getUserMedia, states, errors, sockets, sources, recorder, track, context, stream, event, connect, searchSuggestions, leftovers,
     get transcript() { return transcript; }, get microphoneStops() { return microphoneStops; }, get outputStops() { return outputStops; }, get contextCloses() { return contextCloses; }, get micRequests() { return micRequests; } };
 }
 
@@ -361,6 +361,7 @@ test("a slip in her last word is caught, and the redo is not mistaken for a left
   const f = fixture(t, undefined, undefined, { holdSeconds: 1.5, stopWords: ["banana"] }); await f.connect();
   await f.event(said("It is a banana")); await f.event({ serverContent: { generationComplete: true } });
   assert.equal(f.sources[0].stopped, true); assert.equal(redoRequests(f.sockets[0].sent).length, 1);
+  await f.event({ serverContent: { turnComplete: true } });
   await f.event(said("It is a pear."));
   assert.equal(f.sources.length, 2); assert.equal(f.sources[1].stopped, false);
 });
@@ -391,4 +392,29 @@ test("our own redo request never clears the strikes, even after she had finished
   }
   // Two redos, then stopped. The next interruption is the player talking, which starts a fresh count: two more.
   assert.equal(redoRequests(f.sockets[0].sent).length, 4);
+});
+
+test("sound from the stopped sentence that arrives after the cut is never heard", async t => {
+  const f = fixture(t, undefined, undefined, { holdSeconds: 1.5, stopWords: ["banana"] }); await f.connect();
+  // Her words can run ahead of her sound, so the sound that says "banana" is still on its way when she is cut.
+  await f.event({ serverContent: { outputTranscription: { text: "Once a banana named" } } });
+  assert.equal(redoRequests(f.sockets[0].sent).length, 1);
+  await f.event({ serverContent: { interrupted: true } });
+  await f.event(said(" Barnaby sat"));
+  assert.equal(f.sources.length, 0);
+  assert.equal(f.leftovers.length, 0);
+  await f.event({ serverContent: { turnComplete: true } });
+  assert.equal(f.leftovers.length, 1); assert.ok(f.leftovers[0] > 0);
+  await f.event(said("Once a fellow named Barnaby sat."));
+  assert.equal(f.sources.length, 1); assert.equal(f.sources[0].stopped, false);
+  assert.equal(f.transcript.at(-1)?.text, "Once a fellow named Barnaby sat.");
+});
+
+test("a stopped reply that had finished generating stays silent until its turn closes", async t => {
+  const f = fixture(t, undefined, undefined, { holdSeconds: 1.5, stopWords: ["banana"] }); await f.connect();
+  await f.event({ serverContent: { outputTranscription: { text: "It is a banana" } } });
+  await f.event({ serverContent: { generationComplete: true } });
+  await f.event(said("")); assert.equal(f.sources.length, 0);
+  await f.event({ serverContent: { turnComplete: true } });
+  await f.event(said("It is a pear.")); assert.equal(f.sources.length, 1);
 });
