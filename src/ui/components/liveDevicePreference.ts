@@ -1,5 +1,6 @@
 import type { App } from "obsidian";
 import { parseLiveHold } from "src/core/live/live-hold";
+import { DEFAULT_STOP_WORDS } from "src/core/live/live-word-check";
 
 export type LiveDeviceKind = "input" | "output";
 
@@ -27,4 +28,16 @@ export function getLiveHoldPreference(app: App): number {
 
 export function setLiveHoldPreference(app: App, seconds: number): void {
   app.saveLocalStorage(LIVE_HOLD_KEY, String(seconds));
+}
+
+const LIVE_STOP_WORDS_KEY = "fallout-live-stop-words";
+
+/** Words she may not say, as typed. An emptied box stays empty, which turns the check off. */
+export function getLiveStopWordsPreference(app: App): string {
+  const saved: unknown = app.loadLocalStorage(LIVE_STOP_WORDS_KEY);
+  return typeof saved === "string" ? saved : DEFAULT_STOP_WORDS;
+}
+
+export function setLiveStopWordsPreference(app: App, words: string): void {
+  app.saveLocalStorage(LIVE_STOP_WORDS_KEY, words);
 }

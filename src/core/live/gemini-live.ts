@@ -9,6 +9,7 @@ import type { LiveCallbacks, LiveOptions, LiveSession, LiveTranscript } from "./
 import { LiveToolDispatcher } from "./live-tool-definitions";
 import { LiveTimingMeter } from "./live-timing";
 import { LiveHold } from "./live-hold";
+import { LiveWordCheck, redoInstruction, type LiveSlip } from "./live-word-check";
 
 interface GeminiLiveMessage {
   setupComplete?: unknown;
@@ -19,6 +20,7 @@ interface GeminiLiveMessage {
     groundingMetadata?: unknown;
     interrupted?: boolean;
     turnComplete?: boolean;
+    generationComplete?: boolean;
     interactionStatus?: string;
     inputTranscription?: { text?: string; finished?: boolean };
     outputTranscription?: { text?: string; finished?: boolean };
@@ -58,6 +60,14 @@ export class GeminiLiveSession implements LiveSession {
   private tools: LiveToolDispatcher | null = null;
   private handledTools = new Set<string>();
   private timing = new LiveTimingMeter();
+  private words = new LiveWordCheck();
+  /** The rest of a stopped reply is still arriving and must not be played or shown. */
+  private dropping = false;
+  /** She has sent everything for this reply, so nothing is left to drop. */
+  private generated = false;
+  private stoppedSlip: LiveSlip | null = null;
+  /** A redo was requested and she has not started it, so the next interruption is ours, not the player's. */
+  private redoing = false;
 
   constructor(private callbacks: LiveCallbacks, private connection: LiveConnectionConfig) {}
 
@@ -178,13 +188,55 @@ export class GeminiLiveSession implements LiveSession {
       const suggestions = extractGoogleSearchSuggestions({ candidates: [content] });
       if (suggestions.length) this.callbacks.onSearchSuggestions(suggestions);
     }
-    if (content.interrupted) { this.clearPlayback(); this.reportTiming(true); }
-    this.transcribe(content);
-    if (content.outputTranscription?.text && this.context) this.timing.text(content.outputTranscription.text, this.context.currentTime);
+    if (content.interrupted) {
+      this.clearPlayback(); this.reportTiming(true);
+      if (!this.redoing) { this.words.forgive(); this.stoppedSlip = null; }
+      this.redoing = false; this.dropping = false; this.generated = false;
+    }
+    // Leftovers of a stopped reply lose their words and sound; turn boundaries still count.
+    this.transcribe(this.dropping ? { ...content, outputTranscription: undefined, modelTurn: undefined } : content);
+    if (!this.dropping) this.speak(content);
+    if (content.generationComplete || content.turnComplete) {
+      if (this.dropping) this.dropping = false;
+      else { this.generated = true; this.judge(this.words.end(this.context?.currentTime ?? 0)); }
+    }
+    if (content.turnComplete) { this.generated = false; this.hold.endTurn(); this.reportTiming(); }
+  }
+
+  private speak(content: NonNullable<GeminiLiveMessage["serverContent"]>) {
+    const text = content.outputTranscription?.text, now = this.context?.currentTime;
+    if (text) this.redoing = false;
+    if (text && now !== undefined) {
+      this.timing.text(text, now);
+      if (this.judge(this.words.add(text, this.hold.next(now), now))) return;
+    }
     for (const part of content.modelTurn?.parts || []) {
       if (part.inlineData?.data && part.inlineData.mimeType?.startsWith("audio/pcm")) this.playAudio(part.inlineData.data, part.inlineData.mimeType);
     }
-    if (content.turnComplete) { this.hold.endTurn(); this.reportTiming(); }
+  }
+
+  /** Throws away everything not yet heard. True when she slipped. */
+  private judge(slip: LiveSlip | null) {
+    if (!slip) return false;
+    this.clearPlayback(); this.reportTiming(true);
+    this.dropping = !this.generated;
+    this.stoppedSlip = slip.outcome === "stopped" ? slip : null;
+    this.callbacks.onSlip?.(slip);
+    if (slip.outcome === "redo") this.askRedo(slip);
+    return true;
+  }
+
+  /** Text sent this way cuts off whatever she is still generating and starts a new reply. */
+  private askRedo(slip: LiveSlip) {
+    if (this.socket?.readyState !== WebSocket.OPEN) return;
+    this.redoing = true;
+    this.socket.send(JSON.stringify({ clientContent: { turns: [{ role: "user", parts: [{ text: redoInstruction(slip) }] }], turnComplete: true } }));
+  }
+
+  redo() {
+    const slip = this.stoppedSlip;
+    if (!slip) return;
+    this.stoppedSlip = null; this.words.forgive(); this.askRedo(slip);
   }
 
   private reportTiming(interrupted = false) {
@@ -219,6 +271,7 @@ export class GeminiLiveSession implements LiveSession {
     this.active = true; this.muted = false;
     this.tools = new LiveToolDispatcher(options, this.callbacks.onToolCall); this.handledTools.clear(); this.timing = new LiveTimingMeter();
     this.hold = new LiveHold(options.holdSeconds);
+    this.words = new LiveWordCheck(options.stopWords); this.dropping = false; this.generated = false; this.stoppedSlip = null; this.redoing = false;
     this.transcriptTurns = []; this.inputTurn = null; this.responseTurn = null; this.outputTranscript = null; this.nextTranscriptId = 0;
     this.callbacks.onTranscript([]); this.callbacks.onState("connecting");
     this.abort = new AbortController();

@@ -16,7 +16,8 @@ import { createLiveVaultToolRunner, liveTranscriptMessages } from "src/core/live
 import { LIVE_HOLD_CHOICES, parseLiveHold } from "src/core/live/live-hold";
 import { formatLiveTiming, type LiveTimingReport } from "src/core/live/live-timing";
 import { listLiveAudioDevices, supportsLiveAudioOutput } from "src/core/live/live-audio";
-import { getLiveDevicePreference, getLiveHoldPreference, setLiveDevicePreference, setLiveHoldPreference, type LiveDeviceKind } from "./liveDevicePreference";
+import { formatLiveSlip, parseStopWords, type LiveSlip } from "src/core/live/live-word-check";
+import { getLiveDevicePreference, getLiveHoldPreference, getLiveStopWordsPreference, setLiveDevicePreference, setLiveHoldPreference, setLiveStopWordsPreference, type LiveDeviceKind } from "./liveDevicePreference";
 
 /** Chromium emits several devicechange events per plug or unplug; coalesce them into one enumeration. */
 const DEVICE_CHANGE_DEBOUNCE_MS = 200;
@@ -44,6 +45,12 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
   const [thinkingLevel, setThinkingLevel] = useState<GeminiLiveThinkingLevel | undefined>();
   const supportsThinking = model === GEMINI_4_LIVE || model === EXTENDED_THINKING_MODEL;
   const [holdSeconds, setHoldSeconds] = useState(() => getLiveHoldPreference(plugin.app));
+  const [stopWords, setStopWords] = useState(() => getLiveStopWordsPreference(plugin.app));
+  const stopWordList = parseStopWords(stopWords);
+  const [slips, setSlips] = useState<(LiveSlip & { id: number })[]>([]);
+  const [slipTotal, setSlipTotal] = useState(0);
+  const slipIdRef = useRef(0);
+  const [awaitingRedo, setAwaitingRedo] = useState(false);
   const [state, setState] = useState<LiveState>("idle");
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState("");
@@ -195,6 +202,7 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
     const previousTranscript = [...transcriptRef.current];
     const current = () => !finishedRef.current && runSequenceRef.current === run;
     setError(""); setMuted(false); setRagReport(null); setTimings([]);
+    setSlips([]); setSlipTotal(0); setAwaitingRedo(false);
     setWebTranscript([]); setSearchSuggestions([]);
     setInSidebar(true); setSetupOpen(false);
     onStart(); onRevealRef.current();
@@ -209,7 +217,13 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
         transcriptRef.current = combined;
         onTranscriptRef.current(liveTranscriptMessages(combined, transcriptTimeRef.current));
       },
-      onTiming: value => { if (current()) setTimings(previous => [...previous, value].slice(-5)); },
+      onTiming: value => { if (current()) { setTimings(previous => [...previous, value].slice(-5)); setAwaitingRedo(false); } },
+      onSlip: value => {
+        if (!current()) return;
+        const slip = { ...value, id: ++slipIdRef.current };
+        setSlips(previous => [...previous, slip].slice(-5)); setSlipTotal(previous => previous + 1);
+        setAwaitingRedo(value.outcome === "stopped");
+      },
       onSearchSuggestions: useGoogleSearch ? suggestions => {
         if (current()) setSearchSuggestions(previous => [...new Set([...previous, ...suggestions])]);
       } : undefined,
@@ -255,7 +269,7 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
     const contextMessages = linkChat && chatAgent ? chatAgent.messages : [...messages, ...liveTranscriptMessages(previousTranscript)];
     const context = linkChat || includeContext ? contextMessages.slice(-20).map(item => `${item.role}: ${item.content}`).join("\n").slice(-40_000) : "";
     void session.start({
-      ...access, model, voice, holdSeconds, language: getLocale() === "ja" ? "ja" : "en",
+      ...access, model, voice, holdSeconds, stopWords: stopWordList, language: getLocale() === "ja" ? "ja" : "en",
       ...(supportsThinking ? { thinkingLevel } : {}),
       inputDeviceId, outputDeviceId: outputSupported ? outputDeviceId : "",
       instructions: [
@@ -285,6 +299,8 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
       <div className="gemini-helper-live-call-info"><Mic size={16} /><strong>{t("live.title")}</strong><span>{providerName} · {model}</span></div>
       <p role="status">{statusLabel} · {holdSeconds ? `Voice hold ${holdSeconds}s` : "Voice hold off"}</p>
       {report}
+      <p role="status">{stopWordList.length ? `Word check on · ${slipTotal} ${slipTotal === 1 ? "slip" : "slips"}` : "Word check off"}</p>
+      {slips.map(item => <p key={item.id} className="gemini-helper-live-error">{formatLiveSlip(item)}</p>)}
       {timings.map(item => <p key={item.turn} className="gemini-helper-live-description">{formatLiveTiming(item)}</p>)}
       {hasWebResults && <div className="gemini-helper-live-search-results" tabIndex={0}>
         {webTranscript.length > 0 && <div className="gemini-helper-live-transcript" role="log" aria-label={t("live.webSearch")}>
@@ -298,6 +314,7 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
           <button type="button" onClick={() => setSetupOpen(true)}><Settings2 size={16} />{t("live.settings")}</button>
         </> : <>
           <button type="button" disabled={state !== "connected"} aria-pressed={muted} onClick={() => { sessionRef.current?.mute(!muted); setMuted(!muted); }}>{muted ? <MicOff size={16} /> : <Mic size={16} />}{t(muted ? "live.unmute" : "live.mute")}</button>
+          {awaitingRedo && <button type="button" className="mod-cta" onClick={() => { sessionRef.current?.redo(); setAwaitingRedo(false); }}>Redo</button>}
           <button type="button" onClick={stop}>{t("live.stop")}</button>
         </>}
         <button type="button" className={state === "idle" ? "" : "mod-warning"} onClick={finish}><PhoneOff size={16} />{t(state === "idle" ? "live.returnToChat" : "live.end")}</button>
@@ -336,6 +353,9 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
           }}>
             {LIVE_HOLD_CHOICES.map(value => <option key={value} value={value}>{value ? `${value} seconds` : "Off"}</option>)}
           </select></label>
+          <label>Stop words (commas between)<input type="text" aria-label="Stop words" value={stopWords} disabled={state !== "idle"} onChange={event => {
+            setStopWords(event.target.value); setLiveStopWordsPreference(plugin.app, event.target.value);
+          }} /></label>
         </div>
         <div className="gemini-helper-live-options gemini-helper-live-devices">
           <label>{t("live.microphone")}<select aria-label={t("live.microphone")} value={inputDeviceId} disabled={state !== "idle" || refreshingDevices} onChange={event => chooseDevice("input", event.target.value)}>

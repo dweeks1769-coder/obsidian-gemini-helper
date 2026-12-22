@@ -22,10 +22,15 @@ export class LiveHold {
    * Holding every piece separately would turn ordinary network jitter into stutter.
    */
   schedule(now: number, duration: number): number {
-    const start = this.opening || this.playAt < now ? Math.max(this.playAt, now + this.seconds) : this.playAt;
+    const start = this.next(now);
     this.opening = false;
     this.playAt = start + duration;
     return start;
+  }
+
+  /** When a piece of sound arriving now would start, without queuing anything. */
+  next(now: number): number {
+    return this.opening || this.playAt < now ? Math.max(this.playAt, now + this.seconds) : this.playAt;
   }
 
   /** The next sound opens a new turn, but anything already queued still finishes first. */

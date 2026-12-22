@@ -1,5 +1,6 @@
 import type { LiveFileAccess, LiveToolCall } from "./live-tool-definitions";
 import type { LiveTimingReport } from "./live-timing";
+import type { LiveSlip } from "./live-word-check";
 
 export type LiveState = "idle" | "connecting" | "connected";
 export type GeminiLiveThinkingLevel = "LOW" | "MEDIUM" | "HIGH";
@@ -10,6 +11,8 @@ export interface LiveOptions extends LiveFileAccess {
   thinkingLevel?: GeminiLiveThinkingLevel;
   /** Seconds to hold her voice back before it plays. */
   holdSeconds?: number;
+  /** Words she may not say. Checked while her voice is held. */
+  stopWords?: string[];
 }
 export interface LiveConnectionConfig { apiKey: string }
 export interface LiveCallbacks {
@@ -18,7 +21,8 @@ export interface LiveCallbacks {
   onTranscript: (transcript: LiveTranscript[]) => void;
   onError: (message: string) => void;
   onTiming?: (report: LiveTimingReport) => void;
+  onSlip?: (slip: LiveSlip) => void;
   onSearchSuggestions?: (html: string[]) => void;
   onToolCall?: (call: LiveToolCall, signal: AbortSignal) => Promise<unknown>;
 }
-export interface LiveSession { start(options: LiveOptions): Promise<void>; stop(): void; mute(muted: boolean): void }
+export interface LiveSession { start(options: LiveOptions): Promise<void>; stop(): void; mute(muted: boolean): void; /** Give her another try after she was stopped. */ redo(): void }

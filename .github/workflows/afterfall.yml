@@ -27,5 +27,5 @@ jobs:
           if gh release view "$VERSION" >/dev/null 2>&1; then
             echo "$VERSION already published"
           else
-            gh release create "$VERSION" main.js manifest.json styles.css --target "$GITHUB_SHA" --title "Fallout $VERSION" --notes "Test build: holds her voice (1.5 seconds by default, adjustable in Call settings) so her words arrive before her sound."
+            gh release create "$VERSION" main.js manifest.json styles.css --target "$GITHUB_SHA" --title "Fallout $VERSION" --notes "Test build: holds her voice, checks her words against the Stop words list in Call settings, and makes her redo a sentence that uses one (three strikes, then it is up to you)."
           fi

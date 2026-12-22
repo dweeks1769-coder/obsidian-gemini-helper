@@ -335,3 +335,60 @@ test("Gemini's voice is held, and an interruption during the hold means it is ne
   await f.event({ serverContent: { modelTurn: { parts: [part] }, turnComplete: true } });
   assert.equal(f.sources[2].startTime, 2.5);
 });
+
+const said = (text: string, extra = {}) => ({ serverContent: { outputTranscription: { text }, modelTurn: { parts: [{ inlineData: { data: "AAAAAA==", mimeType: "audio/pcm;rate=24000" } }] }, ...extra } });
+const redoRequests = (sent: string[]) => sent.map(body => JSON.parse(body)).filter(body => body.clientContent);
+
+test("a word that is not allowed is thrown out before it is heard, and the redo plays", async t => {
+  const f = fixture(t, undefined, undefined, { holdSeconds: 1.5, stopWords: ["banana"] }); await f.connect();
+  await f.event(said("He eats a banana"));
+  assert.equal(redoRequests(f.sockets[0].sent).length, 0);
+  await f.event(said(" quickly."));
+  assert.ok(f.sources.length === 1 && f.sources[0].stopped);
+  const requests = redoRequests(f.sockets[0].sent);
+  assert.equal(requests.length, 1); assert.equal(requests[0].clientContent.turnComplete, true);
+  assert.match(requests[0].clientContent.turns[0].parts[0].text, /He eats a banana quickly\./);
+  await f.event(said(" Leftover banana.")); // still arriving from the stopped reply
+  assert.equal(f.sources.length, 1);
+  await f.event({ serverContent: { interrupted: true } }); await f.event({ serverContent: { turnComplete: true } });
+  await f.event(said("He eats a pear.", { generationComplete: true })); await f.event({ serverContent: { turnComplete: true } });
+  assert.equal(f.sources.length, 2); assert.equal(f.sources[1].stopped, false); assert.equal(f.sources[1].startTime, 2.5);
+  assert.equal(redoRequests(f.sockets[0].sent).length, 1);
+  assert.equal(f.transcript.at(-1)?.text, "He eats a pear.");
+});
+
+test("a slip in her last word is caught, and the redo is not mistaken for a leftover", async t => {
+  const f = fixture(t, undefined, undefined, { holdSeconds: 1.5, stopWords: ["banana"] }); await f.connect();
+  await f.event(said("It is a banana")); await f.event({ serverContent: { generationComplete: true } });
+  assert.equal(f.sources[0].stopped, true); assert.equal(redoRequests(f.sockets[0].sent).length, 1);
+  await f.event(said("It is a pear."));
+  assert.equal(f.sources.length, 2); assert.equal(f.sources[1].stopped, false);
+});
+
+test("after three slips she stays quiet until the player taps Redo or talks", async t => {
+  const f = fixture(t, undefined, undefined, { holdSeconds: 1.5, stopWords: ["banana"] }); await f.connect();
+  const slip = async () => { await f.event(said("A banana here.")); };
+  const cut = async () => { await f.event({ serverContent: { interrupted: true } }); await f.event({ serverContent: { turnComplete: true } }); };
+  await slip(); await cut(); await slip(); await cut(); await slip();
+  assert.equal(redoRequests(f.sockets[0].sent).length, 2);
+  await f.event(said("More words.")); assert.equal(f.sources.length, 0);
+  f.session.redo(); f.session.redo();
+  assert.equal(redoRequests(f.sockets[0].sent).length, 3);
+  await cut(); await f.event(said("A pear.")); assert.equal(f.sources.length, 1);
+});
+
+test("without a word list nothing is checked", async t => {
+  const f = fixture(t); await f.connect();
+  await f.event(said("A banana here.", { turnComplete: true }));
+  assert.equal(f.sources.length, 1); assert.equal(redoRequests(f.sockets[0].sent).length, 0);
+});
+
+test("our own redo request never clears the strikes, even after she had finished generating", async t => {
+  const f = fixture(t, undefined, undefined, { holdSeconds: 1.5, stopWords: ["banana"] }); await f.connect();
+  for (let i = 0; i < 5; i++) {
+    await f.event(said("It is a banana", { generationComplete: true }));
+    await f.event({ serverContent: { interrupted: true } }); await f.event({ serverContent: { turnComplete: true } });
+  }
+  // Two redos, then stopped. The next interruption is the player talking, which starts a fresh count: two more.
+  assert.equal(redoRequests(f.sockets[0].sent).length, 4);
+});
