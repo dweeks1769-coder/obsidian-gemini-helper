@@ -9486,7 +9486,7 @@ button.gemini-helper-fork-btn {
   padding: 0 !important;
   overflow: visible;
 }
-.internal-embed[src*="Dashboard Links"] p { margin: 0; padding: 12px 0; font-size: 1.35em; line-height: 1.3; }
+.internal-embed[src*="Dashboard Links"] p { margin: 0; padding: 17px 0; font-size: 1.35em; line-height: 1.3; }
 /* The link typed on the front page itself, such as the Roadmap, matches the rest */
 .cm-content:has(.internal-embed[src*="Dashboard Links"]) > .cm-line:has(.cm-hmd-internal-link),
 .markdown-preview-sizer:has(.internal-embed[src*="Dashboard Links"]) > div > p:has(> a.internal-link:only-child) {
