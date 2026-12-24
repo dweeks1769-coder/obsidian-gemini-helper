@@ -60,20 +60,42 @@ export async function openHome(app: App): Promise<void> {
   if (Platform.isMobile) await closePanels(app);
 }
 
-interface SettingWindow { open?: () => void; close?: () => void; containerEl?: HTMLElement; modalEl?: HTMLElement }
+interface SettingWindow { open?: () => void; close?: () => void; onHistoryBack?: () => void; containerEl?: HTMLElement; modalEl?: HTMLElement }
 
-/** Closes settings and any pop-ups on every page, top one first, the same way a tap on their X does. */
-function closePopups(app: App, docs: Iterable<Document>): void {
-  for (const doc of docs) {
+/** Whether settings is showing on a live page. A page that has closed can leave its pieces behind. */
+function settingsOpen(setting: SettingWindow | undefined): boolean {
+  return [setting?.containerEl, setting?.modalEl].some(element => element?.isConnected && element.ownerDocument.defaultView);
+}
+
+/** One failed close must never stop the job the finger asked for. */
+function attempt(action: () => void): void {
+  try {
+    action();
+  } catch (error) {
+    console.error("Couldn't close what was in the way", error);
+  }
+}
+
+/** Closes settings and any pop-ups on every page. Settings can be several screens deep, and a close may only go back one. */
+async function closePopups(app: App, tappedOn: Document): Promise<void> {
+  const { setting } = app as App & { setting?: SettingWindow };
+  const inSettings = [setting?.containerEl, setting?.modalEl].some(element => element?.ownerDocument === tappedOn)
+    && tappedOn !== app.workspace.containerEl.ownerDocument;
+  for (const doc of openDocuments(app)) {
     const open = Array.from(doc.querySelectorAll<HTMLElement>(".modal-container")).reverse();
     for (const popup of open) {
       const close = popup.querySelector<HTMLElement>(".modal-close-button") ?? popup.querySelector<HTMLElement>(".modal-bg");
-      close?.click();
+      attempt(() => { close?.click(); });
     }
   }
-  // With the phone's native interface, settings is a page of its own and may have no X to tap.
-  const { setting } = app as App & { setting?: SettingWindow };
-  if (setting?.containerEl?.isConnected) setting.close?.();
+  if (settingsOpen(setting)) attempt(() => { setting?.close?.(); });
+  // Every other try goes back a screen instead, for when close alone doesn't take.
+  for (let tries = 1; tries < 9 && settingsOpen(setting); tries++) {
+    await pause(120);
+    if (!settingsOpen(setting)) return;
+    attempt(() => { if (tries % 2) setting?.onHistoryBack?.(); else setting?.close?.(); });
+  }
+  if (inSettings && settingsOpen(setting)) new Notice("Settings wouldn't close. Tell Claude which page you were on.");
 }
 
 /** Obsidian's native phone interface gives the side panels and settings a page of their own, so find every page in use. */
@@ -197,10 +219,10 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   plugin.addCommand({ id: "go-home", name: "Go home", icon: "house", callback: goHome });
   plugin.addCommand({ id: "sync-and-update", name: "Sync and update", icon: "refresh-cw", callback: () => { syncAndUpdate(app); } });
   plugin.addRibbonIcon("house", "Go home", goHome);
-  const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }) => void; twice?: () => void }[] = [
+  const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void) => void; twice?: () => void }[] = [
     { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
     { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
-    { icon: "menu", label: "Open menu", act: at => { openLinesMenu(app, at, goHome, plugin.manifest.version); } },
+    { icon: "menu", label: "Open menu", act: (at, home) => { openLinesMenu(app, at, home, plugin.manifest.version); } },
     {
       icon: "audio-lines",
       label: "Open chat. Tap twice for a voice call",
@@ -221,7 +243,11 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       for (const { show } of houses.values()) show();
     };
     const foldAll = () => { showAll(false); };
-    const clearTheWay = () => { closePopups(app, openDocuments(app)); };
+    /** Closes whatever is in the way first, and does the job either way. */
+    const clearThen = (tappedOn: Document, action: () => void) => {
+      foldAll();
+      void closePopups(app, tappedOn).catch((error: unknown) => { console.error("Couldn't close a pop-up", error); }).then(action);
+    };
 
     const build = (doc: Document) => {
       const win = doc.defaultView ?? window;
@@ -273,9 +299,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
           showAll(true);
           return;
         }
-        foldAll();
-        clearTheWay();
-        goHome();
+        clearThen(doc, goHome);
       });
       // Tapping anywhere else folds the shortcuts away without going home.
       plugin.registerDomEvent(doc, "pointerdown", event => {
@@ -287,15 +311,11 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       stack.appendChild(extras);
       for (const { icon, label, act, twice } of shortcuts) {
         // Picking a shortcut closes whatever is in the way, does its job and folds the rest away again.
-        const pick = (action: () => void) => () => {
-          foldAll();
-          clearTheWay();
-          action();
-        };
-        const once = pick(() => {
+        const pick = (action: () => void) => () => { clearThen(doc, action); };
+        const once = () => {
           const { left, top } = stack.getBoundingClientRect();
-          act({ x: left, y: top });
-        });
+          clearThen(doc, () => { act({ x: left, y: top }, () => { clearThen(doc, goHome); }); });
+        };
         addButton(extras, icon, label, twice ? tapCounter(once, pick(twice), timers) : once);
       }
 
