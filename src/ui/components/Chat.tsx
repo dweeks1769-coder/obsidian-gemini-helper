@@ -959,6 +959,20 @@ const Chat = forwardRef<ChatRef, ChatProps>(({ plugin, onToggleSidebarWidth, onR
 		setShowHistory(false);
 	};
 
+	/** Says why a button is waiting, instead of sitting there dead. */
+	const callInTheWay = () => {
+		const call = liveCallRef.current;
+		if (!call) return false;
+		new Notice(call.started ? "Your voice call is still on. End it first, then tap this again." : "The voice call screen is still open. Close it first, then tap this again.", 8000);
+		return true;
+	};
+	const tapNewChat = () => {
+		if (callInTheWay()) return;
+		startNewChat();
+		// An empty chat looks the same as a new one, so say it worked.
+		new Notice("New chat started.");
+	};
+
 	// Decrypt and load encrypted chat
 	const decryptAndLoadChat = async (chatId: string, password: string) => {
 		if (liveCallRef.current) return;
@@ -1794,10 +1808,10 @@ const Chat = forwardRef<ChatRef, ChatProps>(({ plugin, onToggleSidebarWidth, onR
 						title={saveNoteState === "saved" ? t("chat.savedAsNote", { path: "" }) : autoSaveDisabledByGrounding ? t("grounding.save") : t("chat.saveAsNote")}
 						onClick={() => { void saveAsNote(messages); }}
 					/>
-					<HeaderButton classPrefix="gemini-helper" title={t("chat.newChat")} disabled={!!liveCall} onClick={startNewChat}>
+					<HeaderButton classPrefix="gemini-helper" title={t("chat.newChat")} onClick={tapNewChat}>
 						<Plus size={16} />
 					</HeaderButton>
-					<HeaderButton classPrefix="gemini-helper" title={t("chat.chatHistory")} disabled={!!liveCall} onClick={() => setShowHistory(!showHistory)}>
+					<HeaderButton classPrefix="gemini-helper" title={t("chat.chatHistory")} onClick={() => { if (!callInTheWay()) setShowHistory(!showHistory); }}>
 						<History size={16} />
 					</HeaderButton>
 					{(liveCall || plugin.settings.googleApiKey.trim()) && <HeaderButton classPrefix="gemini-helper" title={t(liveCall?.started ? "live.showCall" : "live.title")} disabled={isLoading || isCompacting} onClick={openLive}>

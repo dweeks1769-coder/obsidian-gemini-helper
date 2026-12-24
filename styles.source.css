@@ -2895,6 +2895,12 @@
 /* Settings a note asks for: a plain list, then big buttons that can't get cut off */
 .gemini-helper-engine-settings button { display: block; width: 100%; min-height: 48px; height: auto; margin-top: 10px; white-space: normal; }
 
+/* Chat's top buttons were half the size a finger needs, so taps missed. This goes by touch screen, because a side page may not know it's on a phone */
+@media (pointer: coarse) {
+  .gemini-helper-chat-header .gemini-helper-header-btn { min-width: 44px; min-height: 44px; justify-content: center; touch-action: manipulation; }
+}
+.gemini-helper-chat-header .gemini-helper-header-btn:disabled { opacity: 0.35; }
+
 /* Dashboard links: the note holding them is shown inside the vault's front page. No side line, one even stack, bigger words */
 .internal-embed.markdown-embed[src*="Dashboard Links"] {
   margin: 0;
