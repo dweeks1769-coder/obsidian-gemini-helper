@@ -1,0 +1,55 @@
+import { requestUrl, type App, type Plugin } from "obsidian";
+
+/** Where this plugin is published. These are plain download links, so GitHub's hourly limit on lookups doesn't apply. */
+const RELEASES = "https://github.com/dweeks1769-coder/obsidian-gemini-helper/releases";
+
+const numbers = (version: string) => /^\d+\.\d+\.\d+$/.test(version) ? version.split(".").map(Number) : undefined;
+
+/** True only when both are plain versions like 0.1.26 and the first is the newer one. */
+export function isNewer(candidate: string, current: string): boolean {
+  const a = numbers(candidate), b = numbers(current);
+  if (!a || !b) return false;
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
+  return false;
+}
+
+export interface Files { "main.js": string; "styles.css": string; "manifest.json": string }
+
+/** Downloads everything and checks it before anything is written, so a dropped connection can't leave half a plugin. */
+export async function download(get: (url: string) => Promise<string>, id: string, current: string, now: number): Promise<{ version: string; files?: Files }> {
+  // The time on the end asks for a fresh copy instead of one the phone remembers.
+  const manifest = await get(`${RELEASES}/latest/download/manifest.json?t=${now}`);
+  const { id: foundId, version } = JSON.parse(manifest) as { id?: unknown; version?: unknown };
+  if (foundId !== id || typeof version !== "string" || !numbers(version)) throw new Error("The update on GitHub doesn't look right.");
+  if (!isNewer(version, current)) return { version: current };
+  const main = await get(`${RELEASES}/download/${version}/main.js`);
+  const styles = await get(`${RELEASES}/download/${version}/styles.css`);
+  if (main.length < 100_000 || styles.length < 1000) throw new Error("The update didn't download all the way.");
+  return { version, files: { "main.js": main, "styles.css": styles, "manifest.json": manifest } };
+}
+
+interface Plugins { loadManifests?: () => Promise<void>; disablePlugin?: (id: string) => Promise<void>; enablePlugin?: (id: string) => Promise<void> }
+
+let running = false;
+
+/** Gets the newest version of this plugin and restarts it. Returns what happened, in plain words. */
+export async function updateSelf(plugin: Plugin): Promise<string> {
+  const { app, manifest } = plugin;
+  const { plugins } = app as App & { plugins?: Plugins };
+  if (running) return "Already looking for an update.";
+  running = true;
+  try {
+    const { version, files } = await download(async url => (await requestUrl({ url })).text, manifest.id, manifest.version, Date.now());
+    if (!files) return `You have the newest version, ${version}.`;
+    const folder = manifest.dir ?? `${app.vault.configDir}/plugins/${manifest.id}`;
+    // The manifest goes last: until it's there, Obsidian still sees the old version and the update runs again.
+    for (const name of ["main.js", "styles.css", "manifest.json"] as const) await app.vault.adapter.write(`${folder}/${name}`, files[name]);
+    if (!plugins?.disablePlugin || !plugins.enablePlugin) return `Version ${version} is ready. Close Obsidian and open it again.`;
+    await plugins.loadManifests?.();
+    await plugins.disablePlugin(manifest.id);
+    await plugins.enablePlugin(manifest.id);
+    return `Updated to ${version}.`;
+  } finally {
+    running = false;
+  }
+}

@@ -2,6 +2,7 @@ import { Menu, Notice, Platform, setIcon, type App, type Plugin, type TFile, typ
 import { HOUSE, isDrag, opensUp, pointToSpot, readSpot, spotToPixels } from "./homeButtonPosition";
 import { tapCounter } from "./tapCounter";
 import { registerHomeLock, type HomeLock } from "./homeLock";
+import { updateSelf } from "./selfUpdate";
 
 /**
  * Finds the vault's front door: a top-level note called "Home", or one whose
@@ -165,25 +166,28 @@ export function findSyncCommands(commands: NamedCommand[]): { update?: string; s
   };
 }
 
-/** One tap for both: bring notes up to date, then look for a new version of this plugin. */
-function syncAndUpdate(app: App): void {
+/** One tap for both: bring notes up to date, then get the newest version of this plugin and say how it went. */
+function syncAndUpdate(plugin: Plugin): void {
+  const { app } = plugin;
   const { commands } = app as App & {
     commands?: { commands?: Record<string, NamedCommand>; executeCommandById?: (id: string) => boolean };
   };
-  const { sync, update } = findSyncCommands(Object.values(commands?.commands ?? {}));
+  const { sync } = findSyncCommands(Object.values(commands?.commands ?? {}));
   if (sync) commands?.executeCommandById?.(sync);
   else new Notice("Couldn't find Easy Git's sync command. Check that Easy Git is on.");
-  if (update) commands?.executeCommandById?.(update);
-  else new Notice("Couldn't find BRAT's update command. Check that BRAT is on.");
+  updateSelf(plugin).then(message => { new Notice(message, 10_000); }, (error: unknown) => {
+    new Notice(`The update didn't work: ${error instanceof Error ? error.message : String(error)}`, 15_000);
+  });
 }
 
 /** The same list as Obsidian's three lines button. That list isn't in the public plugin API, so read it with care. */
-function openLinesMenu(app: App, at: { x: number; y: number }, goHome: () => void, version: string, lock: HomeLock): void {
+function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, goHome: () => void, version: string, lock: HomeLock): void {
+  const { app } = plugin;
   const { leftRibbon } = app.workspace as unknown as { leftRibbon?: { items?: RibbonItem[] } };
   const { commands } = app as App & { commands?: { executeCommandById?: (id: string) => boolean } };
   const menu = new Menu();
   menu.addItem(entry => entry.setTitle("Go home").setIcon("house").onClick(goHome));
-  menu.addItem(entry => entry.setTitle("Sync and update").setIcon("refresh-cw").onClick(() => { syncAndUpdate(app); }));
+  menu.addItem(entry => entry.setTitle("Sync and update").setIcon("refresh-cw").onClick(() => { syncAndUpdate(plugin); }));
   menu.addItem(entry => entry.setTitle(lock.isUnlocked() ? "Lock home page" : "Unlock home page to edit")
     .setIcon(lock.isUnlocked() ? "lock" : "lock-open").onClick(() => { lock.toggle(); }));
   menu.addSeparator();
@@ -221,12 +225,12 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   const lock = registerHomeLock(plugin);
   const goHome = run("Home button", () => openHome(app, lock.isUnlocked()));
   plugin.addCommand({ id: "go-home", name: "Go home", icon: "house", callback: goHome });
-  plugin.addCommand({ id: "sync-and-update", name: "Sync and update", icon: "refresh-cw", callback: () => { syncAndUpdate(app); } });
+  plugin.addCommand({ id: "sync-and-update", name: "Sync and update", icon: "refresh-cw", callback: () => { syncAndUpdate(plugin); } });
   plugin.addRibbonIcon("house", "Go home", goHome);
   const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void) => void; twice?: () => void }[] = [
     { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
     { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
-    { icon: "menu", label: "Open menu", act: (at, home) => { openLinesMenu(app, at, home, plugin.manifest.version, lock); } },
+    { icon: "menu", label: "Open menu", act: (at, home) => { openLinesMenu(plugin, at, home, plugin.manifest.version, lock); } },
     {
       icon: "audio-lines",
       label: "Open chat. Tap twice for a voice call",
