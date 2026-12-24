@@ -2738,7 +2738,8 @@
 .gemini-helper-live-backdrop {
   position: fixed;
   inset: 0;
-  z-index: var(--layer-modal, 1000);
+  /* Above the phone's side drawers, so an open call screen can't sit out of sight */
+  z-index: 10000;
   display: flex;
   align-items: center;
   justify-content: center;

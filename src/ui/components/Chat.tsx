@@ -178,8 +178,9 @@ const Chat = forwardRef<ChatRef, ChatProps>(({ plugin, onToggleSidebarWidth, onR
 	const [isCompacting, setIsCompacting] = useState(false);
 	const [liveCall, setLiveCall] = useState<{
 		messages: Message[]; chatId: string; ragSetting: string | null; historyEnabled: boolean;
-		started: boolean; history: LiveChatHistory;
+		started: boolean; history: LiveChatHistory; opening: number;
 	} | null>(null);
+	const callOpeningsRef = useRef(0);
 	const liveAgentRef = useRef<LiveAgentTurn | null>(null);
 	const liveCallRef = useRef(liveCall);
 	liveCallRef.current = liveCall;
@@ -959,11 +960,19 @@ const Chat = forwardRef<ChatRef, ChatProps>(({ plugin, onToggleSidebarWidth, onR
 		setShowHistory(false);
 	};
 
-	/** Says why a button is waiting, instead of sitting there dead. */
-	const callInTheWay = () => {
+	/** The call screen was opened but no call began, so there's nothing to lose by closing it. */
+	const dropUnstartedCall = () => {
 		const call = liveCallRef.current;
-		if (!call) return false;
-		new Notice(call.started ? "Your voice call is still on. End it first, then tap this again." : "The voice call screen is still open. Close it first, then tap this again.", 8000);
+		if (!call || call.started) return;
+		liveCallRef.current = null;
+		setLiveCall(null);
+		pendingLiveSaveRef.current = call.history.finish([]);
+	};
+	/** Only a call that has really started holds the buttons back, and it says so. */
+	const callInTheWay = () => {
+		dropUnstartedCall();
+		if (!liveCallRef.current) return false;
+		new Notice("Your voice call is still here. Tap End call or Return to chat first, then tap this again.", 8000);
 		return true;
 	};
 	const tapNewChat = () => {
@@ -1749,6 +1758,8 @@ const Chat = forwardRef<ChatRef, ChatProps>(({ plugin, onToggleSidebarWidth, onR
 	};
 
 	const openLive = () => {
+		// Start the screen fresh if it was left open, since it can be out of sight.
+		dropUnstartedCall();
 		if (liveCallRef.current) { onRevealChat(); return; }
 		if (!plugin.settings.googleApiKey.trim() || isLoading || isCompacting) return;
 		leaveCurrentChat();
@@ -1764,7 +1775,7 @@ const Chat = forwardRef<ChatRef, ChatProps>(({ plugin, onToggleSidebarWidth, onR
 		);
 		const call = { messages: [...messages], chatId, ragSetting: selectedRagSetting,
 			historyEnabled: plugin.settings.saveChatHistory && !getChatSession(chatId).autoSaveDisabledByGrounding,
-			started: false, history };
+			started: false, history, opening: ++callOpeningsRef.current };
 		liveCallRef.current = call;
 		setLiveCall(call);
 	};
@@ -1988,7 +1999,7 @@ const Chat = forwardRef<ChatRef, ChatProps>(({ plugin, onToggleSidebarWidth, onR
 					</div>
 				</div>
 			)}
-			{liveCall && <LiveConversation plugin={plugin} messages={liveCall.messages} historyEnabled={liveCall.historyEnabled}
+			{liveCall && <LiveConversation key={liveCall.opening} plugin={plugin} messages={liveCall.messages} historyEnabled={liveCall.historyEnabled}
 				chatWriteApproval={chatWriteApproval} onWriteApprovalChange={updateWriteApproval}
 				chatAgent={{
 					run: runLiveAgent, model: currentModel, vault: vaultToolMode,
