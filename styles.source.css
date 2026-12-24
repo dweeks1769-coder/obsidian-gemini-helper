@@ -2907,6 +2907,9 @@
   overflow: visible;
 }
 .internal-embed[src*="Dashboard Links"] p { margin: 0; padding: 21px 0; font-size: 1.7em; line-height: 1.2; }
+/* The welcome line sits small and close under the title, with the first link close under it */
+.internal-embed[src*="Dashboard Links"] p:not(:has(a)) { padding: 0; font-size: 1em; }
+.internal-embed[src*="Dashboard Links"] div:has(> p:not(:has(a))) + div > p { padding-top: 14px; }
 /* The link typed on the front page itself, such as the Roadmap, matches the rest */
 .cm-content:has(.internal-embed[src*="Dashboard Links"]) > .cm-line:has(.cm-hmd-internal-link),
 .markdown-preview-sizer:has(.internal-embed[src*="Dashboard Links"]) > div > p:has(> a.internal-link:only-child) {
