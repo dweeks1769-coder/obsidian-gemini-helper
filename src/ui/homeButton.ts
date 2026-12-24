@@ -1,6 +1,6 @@
 import { Menu, Notice, Platform, setIcon, type App, type Plugin, type TFile, type WorkspaceLeaf } from "obsidian";
 import { HOUSE, isDrag, opensUp, pointToSpot, readSpot, spotToPixels } from "./homeButtonPosition";
-import { houseTaps, tapCounter } from "./tapCounter";
+import { tapCounter } from "./tapCounter";
 
 /**
  * Finds the vault's front door: a top-level note called "Home", or one whose
@@ -40,6 +40,11 @@ export async function openHome(app: App): Promise<void> {
   const leaf = pickLeaf(app, home);
   await leaf.openFile(home, { active: true });
   await app.workspace.revealLeaf(leaf);
+  // Opening a note can bring a side panel back on a phone, so make sure home is what shows.
+  if (Platform.isMobile) {
+    if (!app.workspace.leftSplit.collapsed) app.workspace.leftSplit.collapse();
+    if (!app.workspace.rightSplit.collapsed) app.workspace.rightSplit.collapse();
+  }
 }
 
 interface SettingWindow { open?: () => void; close?: () => void; containerEl?: HTMLElement; modalEl?: HTMLElement }
@@ -165,7 +170,7 @@ export interface HomeStackActions {
   openVoiceCall: () => Promise<void>;
 }
 
-/** A house that floats over every screen. One tap shows or hides the other shortcuts, two quick taps go home, a drag moves it. */
+/** A house that floats over every screen. One tap shows the other shortcuts, the next tap goes home, a drag moves it. */
 export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): void {
   const { app } = plugin;
   const run = (name: string, action: () => void | Promise<void>) => () => {
@@ -242,15 +247,20 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         taps.set(button, tap);
         return button;
       };
-      const house = addButton(stack, "house", "Show shortcuts. Tap twice to go home", houseTaps(
-        () => { setOpen(!open); },
-        () => {
-          foldAll();
-          clearTheWay();
-          goHome();
-        },
-        () => win.performance.now(),
-      ));
+      // No timing here: the first tap opens the shortcuts, and the next one goes home, fast or slow.
+      const house = addButton(stack, "house", "Show shortcuts. Tap again to go home", () => {
+        if (!open) {
+          setOpen(true);
+          return;
+        }
+        foldAll();
+        clearTheWay();
+        goHome();
+      });
+      // Tapping anywhere else folds the shortcuts away without going home.
+      plugin.registerDomEvent(doc, "pointerdown", event => {
+        if (open && !stack.contains(event.target as Node)) setOpen(false);
+      }, { capture: true });
       house.classList.add("is-house");
       const extras = doc.createElement("div");
       extras.className = "gemini-helper-home-extras";

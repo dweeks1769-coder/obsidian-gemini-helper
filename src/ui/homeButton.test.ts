@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { findHomePath, findSyncCommands } from "./homeButton";
 import { DEFAULT_SPOT, isDrag, opensUp, pointToSpot, readSpot, spotToPixels, stackHeight } from "./homeButtonPosition";
 import { dueForUpdate } from "./autoUpdate";
-import { houseTaps, tapCounter } from "./tapCounter";
+import { tapCounter } from "./tapCounter";
 
 describe("findHomePath", () => {
   it("finds the vault's dashboard outside any folder", () => {
@@ -76,35 +76,6 @@ describe("tapCounter", () => {
     tap();
     vi.advanceTimersByTime(400);
     expect([once.mock.calls.length, twice.mock.calls.length]).toEqual([2, 0]);
-  });
-});
-
-describe("houseTaps", () => {
-  const setup = () => {
-    const toggle = vi.fn(), home = vi.fn();
-    let time = 0;
-    const tap = houseTaps(toggle, home, () => time);
-    return { toggle, home, tapAt: (at: number) => { time = at; tap(); } };
-  };
-  it("shows the shortcuts on the first tap without waiting", () => {
-    const { toggle, home, tapAt } = setup();
-    tapAt(0);
-    expect([toggle.mock.calls.length, home.mock.calls.length]).toEqual([1, 0]);
-  });
-  it("goes home on two quick taps", () => {
-    const { home, tapAt } = setup();
-    tapAt(0);
-    tapAt(350);
-    expect(home).toHaveBeenCalledTimes(1);
-  });
-  it("never goes home on slow taps, and a third quick tap starts over", () => {
-    const { toggle, home, tapAt } = setup();
-    tapAt(0);
-    tapAt(600);
-    expect(home).not.toHaveBeenCalled();
-    tapAt(700);
-    tapAt(800);
-    expect([toggle.mock.calls.length, home.mock.calls.length]).toEqual([3, 1]);
   });
 });
 
