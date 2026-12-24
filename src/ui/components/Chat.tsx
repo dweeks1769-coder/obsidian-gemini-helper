@@ -95,6 +95,7 @@ import { t } from "src/i18n";
 import type { LiveWorkflowOptions } from "obsidian-llm-hub-common/workflow";
 import { LiveAgentTurn } from "./liveAgentTurn";
 import LiveConversation from "./LiveConversation";
+import { onOpenLiveCall } from "../openLiveCall";
 import { LiveChatHistory } from "./liveChatHistory";
 import { PAID_RATE_LIMIT_RETRY_DELAYS_MS, buildErrorMessage, prepareGeminiChatHistory, shouldUseImageModel, type ChatHistory } from "./chat/chatUtils";
 import {
@@ -1756,14 +1757,10 @@ const Chat = forwardRef<ChatRef, ChatProps>(({ plugin, onToggleSidebarWidth, onR
 	const openLiveRef = useRef(openLive);
 	openLiveRef.current = openLive;
 	useEffect(() => {
-		const handleOpenLive = () => {
+		return onOpenLiveCall(() => {
 			if (!plugin.settings.googleApiKey.trim()) new Notice("Add the Google API key in this plugin's settings first.");
 			else openLiveRef.current();
-		};
-		plugin.settingsEmitter.on("open-live-call", handleOpenLive);
-		return () => {
-			plugin.settingsEmitter.off("open-live-call", handleOpenLive);
-		};
+		});
 	}, [plugin]);
 	const updateLiveTranscript = (transcript: Message[]) => {
 		const call = liveCallRef.current;

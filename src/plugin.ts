@@ -26,6 +26,7 @@ import { ChatView, VIEW_TYPE_GEMINI_CHAT } from "src/ui/ChatView";
 import { CryptView, CRYPT_VIEW_TYPE } from "src/ui/CryptView";
 import { SettingsTab } from "src/ui/SettingsTab";
 import { registerHomeButton } from "src/ui/homeButton";
+import { requestLiveCall } from "src/ui/openLiveCall";
 import {
   SKILLS_FOLDER,
   type GeminiHelperSettings,
@@ -398,7 +399,7 @@ export class GeminiHelperPlugin extends Plugin {
         await this.activateChatView();
         // The chat may have only just been created, so give it a moment to be ready.
         window.setTimeout(() => {
-          this.settingsEmitter.emit("open-live-call");
+          requestLiveCall();
         }, 400);
       },
     });
