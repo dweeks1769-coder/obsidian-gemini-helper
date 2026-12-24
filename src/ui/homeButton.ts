@@ -1,6 +1,7 @@
 import { Menu, Notice, Platform, setIcon, type App, type Plugin, type TFile, type WorkspaceLeaf } from "obsidian";
 import { HOUSE, isDrag, opensUp, pointToSpot, readSpot, spotToPixels } from "./homeButtonPosition";
 import { tapCounter } from "./tapCounter";
+import { registerHomeLock, type HomeLock } from "./homeLock";
 
 /**
  * Finds the vault's front door: a top-level note called "Home", or one whose
@@ -41,7 +42,7 @@ async function closePanels(app: App): Promise<void> {
   if (stuck.length) new Notice(`Home is open, but the ${stuck.join(" and ")} panel wouldn't close. Tell Claude.`);
 }
 
-export async function openHome(app: App): Promise<void> {
+export async function openHome(app: App, unlocked = false): Promise<void> {
   const files = app.vault.getMarkdownFiles();
   const path = findHomePath(files.map(file => file.path));
   const home = files.find(file => file.path === path);
@@ -55,7 +56,7 @@ export async function openHome(app: App): Promise<void> {
     app.workspace.rightSplit.collapse();
   }
   const leaf = pickLeaf(app, home);
-  await leaf.openFile(home, { active: true });
+  await leaf.openFile(home, unlocked ? { active: true } : { active: true, state: { mode: "preview" } });
   await app.workspace.revealLeaf(leaf);
   if (Platform.isMobile) await closePanels(app);
 }
@@ -177,12 +178,14 @@ function syncAndUpdate(app: App): void {
 }
 
 /** The same list as Obsidian's three lines button. That list isn't in the public plugin API, so read it with care. */
-function openLinesMenu(app: App, at: { x: number; y: number }, goHome: () => void, version: string): void {
+function openLinesMenu(app: App, at: { x: number; y: number }, goHome: () => void, version: string, lock: HomeLock): void {
   const { leftRibbon } = app.workspace as unknown as { leftRibbon?: { items?: RibbonItem[] } };
   const { commands } = app as App & { commands?: { executeCommandById?: (id: string) => boolean } };
   const menu = new Menu();
   menu.addItem(entry => entry.setTitle("Go home").setIcon("house").onClick(goHome));
   menu.addItem(entry => entry.setTitle("Sync and update").setIcon("refresh-cw").onClick(() => { syncAndUpdate(app); }));
+  menu.addItem(entry => entry.setTitle(lock.isUnlocked() ? "Lock home page" : "Unlock home page to edit")
+    .setIcon(lock.isUnlocked() ? "lock" : "lock-open").onClick(() => { lock.toggle(); }));
   menu.addSeparator();
   for (const item of leftRibbon?.items ?? []) {
     const { title, icon, hidden, callback } = item;
@@ -215,14 +218,15 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       new Notice(`${name}: ${error instanceof Error ? error.message : String(error)}`);
     });
   };
-  const goHome = run("Home button", () => openHome(app));
+  const lock = registerHomeLock(plugin);
+  const goHome = run("Home button", () => openHome(app, lock.isUnlocked()));
   plugin.addCommand({ id: "go-home", name: "Go home", icon: "house", callback: goHome });
   plugin.addCommand({ id: "sync-and-update", name: "Sync and update", icon: "refresh-cw", callback: () => { syncAndUpdate(app); } });
   plugin.addRibbonIcon("house", "Go home", goHome);
   const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void) => void; twice?: () => void }[] = [
     { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
     { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
-    { icon: "menu", label: "Open menu", act: (at, home) => { openLinesMenu(app, at, home, plugin.manifest.version); } },
+    { icon: "menu", label: "Open menu", act: (at, home) => { openLinesMenu(app, at, home, plugin.manifest.version, lock); } },
     {
       icon: "audio-lines",
       label: "Open chat. Tap twice for a voice call",

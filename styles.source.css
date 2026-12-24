@@ -2889,6 +2889,9 @@
 .is-mobile .vertical-tab-content .setting-item { flex-wrap: wrap; }
 .is-mobile .vertical-tab-content .setting-item-control { flex-wrap: wrap; max-width: 100%; min-width: 0; }
 
+/* The front page is read only until it's unlocked, and that includes its name */
+.gemini-helper-home-locked :is(.inline-title, .view-header-title) { pointer-events: none; }
+
 /* Dashboard links: the note holding them is shown inside the vault's front page. No side line, one even stack, bigger words */
 .internal-embed.markdown-embed[src*="Dashboard Links"] {
   margin: 0;
