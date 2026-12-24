@@ -9463,6 +9463,8 @@ button.gemini-helper-fork-btn {
   padding: 8px 0;
   background: var(--background-primary);
 }
+/* The call screen shrinks too, so Start conversation stays above the keyboard */
+.is-mobile .gemini-helper-live-dialog { max-height: calc(var(--gemini-helper-visible-height, 90dvh) - env(safe-area-inset-top, 0px) - 32px); }
 /* Settings rows, in every plugin's page: wrap onto a second line so no button is cut off */
 .is-mobile .vertical-tab-content .setting-item { flex-wrap: wrap; }
 .is-mobile .vertical-tab-content .setting-item-control { flex-wrap: wrap; max-width: 100%; min-width: 0; }

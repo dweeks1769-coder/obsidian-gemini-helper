@@ -18,6 +18,7 @@ import { formatLiveTiming, type LiveTimingReport } from "src/core/live/live-timi
 import { listLiveAudioDevices, supportsLiveAudioOutput } from "src/core/live/live-audio";
 import { formatLiveSlip, parseStopWords, type LiveSlip } from "src/core/live/live-word-check";
 import { getLiveDevicePreference, getLiveHoldPreference, getLiveStopWordsPreference, setLiveDevicePreference, setLiveHoldPreference, setLiveStopWordsPreference, type LiveDeviceKind } from "./liveDevicePreference";
+import { getLiveCallPreference, setLiveCallPreference } from "./liveCallPreference";
 
 /** Chromium emits several devicechange events per plug or unplug; coalesce them into one enumeration. */
 const DEVICE_CHANGE_DEBOUNCE_MS = 200;
@@ -40,9 +41,10 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
   const providerName = "Gemini";
   const models = GEMINI_LIVE_MODELS;
   const voices = GEMINI_LIVE_VOICES;
-  const [model, setModel] = useState<string>(models[0]);
-  const [voice, setVoice] = useState<string>(voices[0]);
-  const [thinkingLevel, setThinkingLevel] = useState<GeminiLiveThinkingLevel | undefined>();
+  const [remembered] = useState(() => getLiveCallPreference(plugin.app, models, voices));
+  const [model, setModel] = useState<string>(remembered.model ?? models[0]);
+  const [voice, setVoice] = useState<string>(remembered.voice ?? voices[0]);
+  const [thinkingLevel, setThinkingLevel] = useState<GeminiLiveThinkingLevel | undefined>(remembered.thinkingLevel);
   const supportsThinking = model === GEMINI_4_LIVE || model === EXTENDED_THINKING_MODEL;
   const [holdSeconds, setHoldSeconds] = useState(() => getLiveHoldPreference(plugin.app));
   const [stopWords, setStopWords] = useState(() => getLiveStopWordsPreference(plugin.app));
@@ -64,15 +66,20 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
   const [refreshingDevices, setRefreshingDevices] = useState(false);
   const [deviceError, setDeviceError] = useState("");
   const deviceRequestRef = useRef(0);
-  const [linkChat, setLinkChat] = useState(false);
+  const [linkChat, setLinkChat] = useState(remembered.linkChat ?? false);
   const [showWorkflowProgress, setShowWorkflowProgress] = useState(false);
   const agentRef = useRef(chatAgent);
   agentRef.current = chatAgent;
-  const [includeContext, setIncludeContext] = useState(true);
-  const [fileAccess, setFileAccess] = useState(initialFileAccess);
-  const [writeAccess, setWriteAccess] = useState(false);
-  const [webSearch, setWebSearch] = useState<LiveSearchProvider | "none">("none");
+  const [includeContext, setIncludeContext] = useState(remembered.includeContext ?? true);
+  const [fileAccess, setFileAccess] = useState(remembered.fileAccess ?? initialFileAccess);
+  const [writeAccess, setWriteAccess] = useState(remembered.writeAccess ?? false);
   const [searchSupported] = useState(canRenderGoogleSearchSuggestions);
+  const [webSearch, setWebSearch] = useState<LiveSearchProvider | "none">(
+    remembered.webSearch === "google" && !searchSupported ? "none" : remembered.webSearch ?? "none",
+  );
+  useEffect(() => {
+    setLiveCallPreference(plugin.app, { model, voice, thinkingLevel, linkChat, includeContext, fileAccess, writeAccess, webSearch });
+  }, [plugin.app, model, voice, thinkingLevel, linkChat, includeContext, fileAccess, writeAccess, webSearch]);
   const [webTranscript, setWebTranscript] = useState<LiveTranscript[]>([]);
   const [searchSuggestions, setSearchSuggestions] = useState<string[]>([]);
   const searchProvider = linkChat || webSearch === "none" ? undefined : webSearch;
