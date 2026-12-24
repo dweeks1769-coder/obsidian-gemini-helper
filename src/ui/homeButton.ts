@@ -1,4 +1,4 @@
-import { Notice, setIcon, type App, type Plugin, type TFile, type WorkspaceLeaf } from "obsidian";
+import { Notice, Platform, setIcon, type App, type Plugin, type TFile, type WorkspaceLeaf } from "obsidian";
 
 /**
  * Finds the vault's front door: a top-level note called "Home", or one whose
@@ -30,12 +30,17 @@ export async function openHome(app: App): Promise<void> {
     new Notice("No home note found. Name one Home, or end its name with Dashboard, outside any folder.");
     return;
   }
+  // On a phone the side panels cover the note, so close them first.
+  if (Platform.isMobile) {
+    app.workspace.leftSplit.collapse();
+    app.workspace.rightSplit.collapse();
+  }
   const leaf = pickLeaf(app, home);
   await leaf.openFile(home, { active: true });
   await app.workspace.revealLeaf(leaf);
 }
 
-/** A small house that floats over every note, even while editing. */
+/** A small house that floats over every note and side panel, even while editing. */
 export function registerHomeButton(plugin: Plugin): void {
   const go = () => {
     openHome(plugin.app).catch((error: unknown) => {
@@ -45,7 +50,7 @@ export function registerHomeButton(plugin: Plugin): void {
   plugin.addCommand({ id: "go-home", name: "Go home", icon: "house", callback: go });
   plugin.addRibbonIcon("house", "Go home", go);
   plugin.app.workspace.onLayoutReady(() => {
-    const button = plugin.app.workspace.containerEl.createEl("button", {
+    const button = plugin.app.workspace.containerEl.ownerDocument.body.createEl("button", {
       cls: "gemini-helper-home-button",
       attr: { type: "button", "aria-label": "Go home" },
     });
