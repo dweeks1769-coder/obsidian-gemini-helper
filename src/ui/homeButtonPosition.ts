@@ -3,17 +3,23 @@ export interface HomeSpot { x: number; y: number }
 
 export const DEFAULT_SPOT: HomeSpot = { x: 1, y: 0.42 };
 
-const SIZE = 44;
+export const BUTTON = 44;
+export const GAP = 8;
 const EDGE = 6;
 const TOP = 50; // keeps clear of the clock and the Dynamic Island
 
 const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), Math.max(low, high));
 
-/** Top-left corner in pixels, always fully on screen. */
-export function spotToPixels(spot: HomeSpot, width: number, height: number): { left: number; top: number } {
+/** How tall a stack of buttons is. */
+export function stackHeight(count: number): number {
+  return count * BUTTON + (count - 1) * GAP;
+}
+
+/** Top-left corner of the stack in pixels, always fully on screen. */
+export function spotToPixels(spot: HomeSpot, width: number, height: number, tall: number): { left: number; top: number } {
   return {
-    left: clamp(spot.x * width - SIZE / 2, EDGE, width - SIZE - EDGE),
-    top: clamp(spot.y * height - SIZE / 2, TOP, height - SIZE - EDGE),
+    left: clamp(spot.x * width - BUTTON / 2, EDGE, width - BUTTON - EDGE),
+    top: clamp(spot.y * height - tall / 2, TOP, height - tall - EDGE),
   };
 }
 

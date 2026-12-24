@@ -9399,25 +9399,33 @@ button.gemini-helper-fork-btn {
 .gemini-helper-live-transcript { user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
 .gemini-helper-live-transcript p { white-space: pre-wrap; }
 
-/* Floating home button: homeButton.ts places it, and Darren can drag it */
-.gemini-helper-home-button {
+/* Floating house, gear and folder: homeButton.ts places the stack, and it can be dragged */
+.gemini-helper-home-stack {
   position: fixed;
   /* Above the side panels, settings and pop-ups, below notices and menus */
   z-index: calc(var(--layer-modal, 50) + 5);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   touch-action: none;
-  -webkit-touch-callout: none;
-  user-select: none;
-  -webkit-user-select: none;
+}
+.gemini-helper-home-stack .gemini-helper-home-button {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 44px;
   height: 44px;
+  margin: 0;
   padding: 0;
   border: 1px solid var(--interactive-accent);
   border-radius: 50%;
   background: var(--background-secondary);
   color: var(--interactive-accent);
   opacity: 0.85;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .gemini-helper-home-button svg { width: 22px; height: 22px; }

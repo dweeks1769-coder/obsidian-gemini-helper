@@ -1,5 +1,5 @@
 import { Notice, Platform, setIcon, type App, type Plugin, type TFile, type WorkspaceLeaf } from "obsidian";
-import { isDrag, pointToSpot, readSpot, spotToPixels } from "./homeButtonPosition";
+import { BUTTON, isDrag, pointToSpot, readSpot, spotToPixels, stackHeight } from "./homeButtonPosition";
 
 /**
  * Finds the vault's front door: a top-level note called "Home", or one whose
@@ -50,64 +50,108 @@ function closePopups(doc: Document): void {
   }
 }
 
+/** Opens Obsidian's own settings. The settings window isn't in the public plugin API, so check before calling it. */
+function openSettings(app: App): void {
+  const { setting } = app as App & { setting?: { open?: () => void } };
+  if (setting?.open) setting.open();
+  else new Notice("Settings can't be opened from here. Swipe in from the left and tap the gear.");
+}
+
+/** Opens the file list, or closes it when it is already showing. */
+async function toggleFiles(app: App): Promise<void> {
+  const files = app.workspace.getLeavesOfType("file-explorer")[0];
+  if (!files) {
+    new Notice("The file list is turned off. Turn on Files in Settings, Core plugins.");
+    return;
+  }
+  if (!app.workspace.leftSplit.collapsed && files.view.containerEl.isShown()) {
+    app.workspace.leftSplit.collapse();
+    return;
+  }
+  if (Platform.isMobile) app.workspace.rightSplit.collapse();
+  await app.workspace.revealLeaf(files);
+}
+
 const SPOT_KEY = "gemini-helper-home-button-spot";
 
-/** A small house that floats over every screen. Tap it to go home, drag it to move it. */
+/** House, gear and folder in one stack that floats over every screen. Tap one to use it, drag to move them all. */
 export function registerHomeButton(plugin: Plugin): void {
   const { app } = plugin;
-  const go = () => {
-    openHome(app).catch((error: unknown) => {
-      new Notice(`Home button: ${error instanceof Error ? error.message : String(error)}`);
+  const run = (name: string, action: () => void | Promise<void>) => () => {
+    Promise.resolve().then(action).catch((error: unknown) => {
+      new Notice(`${name}: ${error instanceof Error ? error.message : String(error)}`);
     });
   };
-  plugin.addCommand({ id: "go-home", name: "Go home", icon: "house", callback: go });
-  plugin.addRibbonIcon("house", "Go home", go);
+  const goHome = run("Home button", () => openHome(app));
+  plugin.addCommand({ id: "go-home", name: "Go home", icon: "house", callback: goHome });
+  plugin.addRibbonIcon("house", "Go home", goHome);
+  const buttons = [
+    { icon: "house", label: "Go home", act: goHome },
+    { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
+    { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
+  ];
+
   app.workspace.onLayoutReady(() => {
     const doc = app.workspace.containerEl.ownerDocument;
     const win = doc.defaultView ?? window;
-    const button = doc.body.createEl("button", {
-      cls: "gemini-helper-home-button",
-      attr: { type: "button", "aria-label": "Go home" },
-    });
-    setIcon(button, "house");
-    plugin.register(() => button.remove());
+    const stack = doc.body.createDiv({ cls: "gemini-helper-home-stack" });
+    plugin.register(() => stack.remove());
+    const tall = stackHeight(buttons.length);
 
     let spot = readSpot(app.loadLocalStorage(SPOT_KEY));
     const place = () => {
-      const { left, top } = spotToPixels(spot, win.innerWidth, win.innerHeight);
-      button.setCssStyles({ left: `${left}px`, top: `${top}px` });
+      const { left, top } = spotToPixels(spot, win.innerWidth, win.innerHeight, tall);
+      stack.setCssStyles({ left: `${left}px`, top: `${top}px` });
     };
     place();
     plugin.registerDomEvent(win, "resize", place);
 
-    let start: { x: number; y: number } | undefined;
+    // Where the finger grabbed the stack, measured from its center, so it doesn't jump when a drag starts.
+    let grab: { x: number; y: number; dx: number; dy: number } | undefined;
     let dragged = false;
-    plugin.registerDomEvent(button, "pointerdown", event => {
-      start = { x: event.clientX, y: event.clientY };
+    plugin.registerDomEvent(stack, "pointerdown", event => {
+      const { left, top } = spotToPixels(spot, win.innerWidth, win.innerHeight, tall);
+      grab = {
+        x: event.clientX,
+        y: event.clientY,
+        dx: event.clientX - (left + BUTTON / 2),
+        dy: event.clientY - (top + tall / 2),
+      };
       dragged = false;
-      button.setPointerCapture(event.pointerId);
     });
-    plugin.registerDomEvent(button, "pointermove", event => {
-      if (!start) return;
-      if (!dragged && !isDrag(event.clientX - start.x, event.clientY - start.y)) return;
-      dragged = true;
-      spot = pointToSpot(event.clientX, event.clientY, win.innerWidth, win.innerHeight);
+    plugin.registerDomEvent(stack, "pointermove", event => {
+      if (!grab) return;
+      if (!dragged) {
+        if (!isDrag(event.clientX - grab.x, event.clientY - grab.y)) return;
+        dragged = true;
+        // Only once it is a real drag, so a plain tap still lands on its own button.
+        stack.setPointerCapture(event.pointerId);
+      }
+      spot = pointToSpot(event.clientX - grab.dx, event.clientY - grab.dy, win.innerWidth, win.innerHeight);
       place();
     });
     const drop = () => {
-      if (start && dragged) app.saveLocalStorage(SPOT_KEY, spot);
-      start = undefined;
+      if (grab && dragged) app.saveLocalStorage(SPOT_KEY, spot);
+      grab = undefined;
     };
-    plugin.registerDomEvent(button, "pointerup", drop);
-    plugin.registerDomEvent(button, "pointercancel", drop);
-    plugin.registerDomEvent(button, "click", () => {
-      // Letting go after a drag also fires a click; that one only moved the house.
-      if (dragged) {
-        dragged = false;
-        return;
-      }
-      closePopups(doc);
-      go();
-    });
+    plugin.registerDomEvent(stack, "pointerup", drop);
+    plugin.registerDomEvent(stack, "pointercancel", drop);
+
+    for (const { icon, label, act } of buttons) {
+      const button = stack.createEl("button", {
+        cls: "gemini-helper-home-button",
+        attr: { type: "button", "aria-label": label },
+      });
+      setIcon(button, icon);
+      plugin.registerDomEvent(button, "click", () => {
+        // Letting go after a drag can also fire a click; that one only moved the stack.
+        if (dragged) {
+          dragged = false;
+          return;
+        }
+        closePopups(doc);
+        act();
+      });
+    }
   });
 }
