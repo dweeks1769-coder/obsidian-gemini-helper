@@ -24,6 +24,23 @@ function pickLeaf(app: App, home: TFile): WorkspaceLeaf {
   return app.workspace.getLeaf("tab");
 }
 
+const pause = (ms: number) => new Promise<void>(resolve => { window.setTimeout(resolve, ms); });
+
+/** Makes sure no side panel is left covering home, and says which one is if it won't close. */
+async function closePanels(app: App): Promise<void> {
+  const { commands } = app as App & { commands?: { executeCommandById?: (id: string) => boolean } };
+  const panels = [
+    { split: app.workspace.leftSplit, name: "left", toggle: "app:toggle-left-sidebar" },
+    { split: app.workspace.rightSplit, name: "right", toggle: "app:toggle-right-sidebar" },
+  ];
+  for (const { split } of panels) split.collapse();
+  await pause(400);
+  for (const { split, toggle } of panels) if (!split.collapsed) commands?.executeCommandById?.(toggle);
+  await pause(400);
+  const stuck = panels.filter(({ split }) => !split.collapsed).map(({ name }) => name);
+  if (stuck.length) new Notice(`Home is open, but the ${stuck.join(" and ")} panel wouldn't close. Tell Claude.`);
+}
+
 export async function openHome(app: App): Promise<void> {
   const files = app.vault.getMarkdownFiles();
   const path = findHomePath(files.map(file => file.path));
@@ -40,11 +57,7 @@ export async function openHome(app: App): Promise<void> {
   const leaf = pickLeaf(app, home);
   await leaf.openFile(home, { active: true });
   await app.workspace.revealLeaf(leaf);
-  // Opening a note can bring a side panel back on a phone, so make sure home is what shows.
-  if (Platform.isMobile) {
-    if (!app.workspace.leftSplit.collapsed) app.workspace.leftSplit.collapse();
-    if (!app.workspace.rightSplit.collapsed) app.workspace.rightSplit.collapse();
-  }
+  if (Platform.isMobile) await closePanels(app);
 }
 
 interface SettingWindow { open?: () => void; close?: () => void; containerEl?: HTMLElement; modalEl?: HTMLElement }
@@ -142,7 +155,7 @@ function syncAndUpdate(app: App): void {
 }
 
 /** The same list as Obsidian's three lines button. That list isn't in the public plugin API, so read it with care. */
-function openLinesMenu(app: App, at: { x: number; y: number }, goHome: () => void): void {
+function openLinesMenu(app: App, at: { x: number; y: number }, goHome: () => void, version: string): void {
   const { leftRibbon } = app.workspace as unknown as { leftRibbon?: { items?: RibbonItem[] } };
   const { commands } = app as App & { commands?: { executeCommandById?: (id: string) => boolean } };
   const menu = new Menu();
@@ -160,10 +173,12 @@ function openLinesMenu(app: App, at: { x: number; y: number }, goHome: () => voi
   menu.addItem(entry => entry.setTitle("Open command palette").setIcon("terminal").onClick(() => {
     commands?.executeCommandById?.("command-palette:open");
   }));
+  menu.addItem(entry => entry.setTitle(`Fallout version ${version}`).setIcon("info").onClick(() => { new Notice(`Fallout version ${version}`); }));
   menu.showAtPosition(at);
 }
 
 const SPOT_KEY = "gemini-helper-home-button-spot";
+const VERSION_KEY = "gemini-helper-last-version";
 
 export interface HomeStackActions {
   openChat: () => Promise<void>;
@@ -185,7 +200,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }) => void; twice?: () => void }[] = [
     { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
     { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
-    { icon: "menu", label: "Open menu", act: at => { openLinesMenu(app, at, goHome); } },
+    { icon: "menu", label: "Open menu", act: at => { openLinesMenu(app, at, goHome, plugin.manifest.version); } },
     {
       icon: "audio-lines",
       label: "Open chat. Tap twice for a voice call",
@@ -197,9 +212,15 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   app.workspace.onLayoutReady(() => {
     const mainDoc = app.workspace.containerEl.ownerDocument;
     let spot = readSpot(app.loadLocalStorage(SPOT_KEY));
-    const houses = new Map<Document, { place: () => void; keepOnTop: () => void; fold: () => void; remove: () => void }>();
+    const houses = new Map<Document, { place: () => void; keepOnTop: () => void; show: () => void; remove: () => void }>();
     const placeAll = () => { for (const { place } of houses.values()) place(); };
-    const foldAll = () => { for (const { fold } of houses.values()) fold(); };
+    // One answer for every page. A side page can reload between two taps, and its new house must still know the menu was open.
+    let open = false;
+    const showAll = (value: boolean) => {
+      open = value;
+      for (const { show } of houses.values()) show();
+    };
+    const foldAll = () => { showAll(false); };
     const clearTheWay = () => { closePopups(app, openDocuments(app)); };
 
     const build = (doc: Document) => {
@@ -212,7 +233,6 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       doc.body.appendChild(stack);
       if (doc !== mainDoc && win.getComputedStyle(stack).touchAction !== "none") borrowStyles(mainDoc, doc);
 
-      let open = false;
       // The page's own width, not the window's: the window reports a wider number when something hangs off the side.
       const size = () => ({ width: doc.documentElement.clientWidth || win.innerWidth, height: win.innerHeight });
       const place = () => {
@@ -222,8 +242,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         stack.style.top = `${top}px`;
         stack.classList.toggle("opens-up", opensUp(top, height, shortcuts.length));
       };
-      const setOpen = (value: boolean) => {
-        open = value;
+      const show = () => {
         stack.classList.toggle("is-open", open);
         place();
       };
@@ -234,6 +253,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         place();
       };
       keepOnTop();
+      show();
       plugin.registerDomEvent(win, "resize", place);
 
       const taps = new Map<Element, () => void>();
@@ -250,7 +270,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       // No timing here: the first tap opens the shortcuts, and the next one goes home, fast or slow.
       const house = addButton(stack, "house", "Show shortcuts. Tap again to go home", () => {
         if (!open) {
-          setOpen(true);
+          showAll(true);
           return;
         }
         foldAll();
@@ -259,7 +279,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       });
       // Tapping anywhere else folds the shortcuts away without going home.
       plugin.registerDomEvent(doc, "pointerdown", event => {
-        if (open && !stack.contains(event.target as Node)) setOpen(false);
+        if (open && !stack.contains(event.target as Node)) foldAll();
       }, { capture: true });
       house.classList.add("is-house");
       const extras = doc.createElement("div");
@@ -331,7 +351,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         const button = buttonAt(event.target);
         if (button) taps.get(button)?.();
       });
-      return { place, keepOnTop, fold: () => { setOpen(false); }, remove: () => { stack.remove(); } };
+      return { place, keepOnTop, show, remove: () => { stack.remove(); } };
     };
 
     const refresh = () => {
@@ -348,6 +368,12 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       }
     };
     refresh();
+    // Says so when a new version is really running. BRAT can report "completed" without one.
+    const { version } = plugin.manifest;
+    if (app.loadLocalStorage(VERSION_KEY) !== version) {
+      app.saveLocalStorage(VERSION_KEY, version);
+      new Notice(`Fallout ${version} is on.`, 10_000);
+    }
     plugin.register(() => { for (const { remove } of houses.values()) remove(); });
     plugin.registerDomEvent(mainDoc, "visibilitychange", refresh);
     plugin.registerEvent(app.workspace.on("layout-change", refresh));
