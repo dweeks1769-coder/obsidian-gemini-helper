@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { findHomePath, findSyncCommands } from "./homeButton";
 import { DEFAULT_SPOT, isDrag, opensUp, pointToSpot, readSpot, spotToPixels, stackHeight } from "./homeButtonPosition";
+import { dueForUpdate } from "./autoUpdate";
 import { houseTaps, tapCounter } from "./tapCounter";
 
 describe("findHomePath", () => {
@@ -116,5 +117,17 @@ describe("findSyncCommands", () => {
       { id: "g1", name: "Easy Git: Sync mapping" },
     ])).toEqual({ update: "b2", sync: "g1" });
     expect(findSyncCommands([])).toEqual({ update: undefined, sync: undefined });
+  });
+});
+
+describe("dueForUpdate", () => {
+  const hour = 3_600_000;
+  it("looks the first time, then waits three hours", () => {
+    expect(dueForUpdate(null, hour)).toBe(true);
+    expect(dueForUpdate(hour, 2 * hour)).toBe(false);
+    expect(dueForUpdate(hour, 4 * hour)).toBe(true);
+  });
+  it("looks when the clock jumped backward", () => {
+    expect(dueForUpdate(9 * hour, hour)).toBe(true);
   });
 });

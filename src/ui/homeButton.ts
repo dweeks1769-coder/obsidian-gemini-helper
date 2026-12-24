@@ -42,18 +42,54 @@ export async function openHome(app: App): Promise<void> {
   await app.workspace.revealLeaf(leaf);
 }
 
-/** Closes settings and any pop-ups, top one first, the same way a tap on their X does. */
-function closePopups(doc: Document): void {
-  const open = Array.from(doc.querySelectorAll<HTMLElement>(".modal-container")).reverse();
-  for (const popup of open) {
-    const close = popup.querySelector<HTMLElement>(".modal-close-button") ?? popup.querySelector<HTMLElement>(".modal-bg");
-    close?.click();
+interface SettingWindow { open?: () => void; close?: () => void; containerEl?: HTMLElement; modalEl?: HTMLElement }
+
+/** Closes settings and any pop-ups on every page, top one first, the same way a tap on their X does. */
+function closePopups(app: App, docs: Iterable<Document>): void {
+  for (const doc of docs) {
+    const open = Array.from(doc.querySelectorAll<HTMLElement>(".modal-container")).reverse();
+    for (const popup of open) {
+      const close = popup.querySelector<HTMLElement>(".modal-close-button") ?? popup.querySelector<HTMLElement>(".modal-bg");
+      close?.click();
+    }
   }
+  // With the phone's native interface, settings is a page of its own and may have no X to tap.
+  const { setting } = app as App & { setting?: SettingWindow };
+  if (setting?.containerEl?.isConnected) setting.close?.();
+}
+
+/** Obsidian's native phone interface gives the side panels and settings a page of their own, so find every page in use. */
+export function openDocuments(app: App): Set<Document> {
+  const { setting } = app as App & { setting?: SettingWindow };
+  const { workspace } = app;
+  const parts = [workspace, workspace.leftSplit, workspace.rightSplit] as unknown as { containerEl?: HTMLElement }[];
+  const elements = [...parts.map(part => part.containerEl), setting?.containerEl, setting?.modalEl];
+  const docs = new Set<Document>([workspace.containerEl.ownerDocument]);
+  for (const element of elements) {
+    if (element?.isConnected && element.ownerDocument.defaultView) docs.add(element.ownerDocument);
+  }
+  return docs;
+}
+
+/** A page of its own may not carry the plugin's styles, so copy the few the house needs. */
+function borrowStyles(from: Document, to: Document): void {
+  const rules: string[] = [];
+  for (const sheet of Array.from(from.styleSheets)) {
+    try {
+      for (const rule of Array.from(sheet.cssRules)) if (rule.cssText.includes("gemini-helper-home")) rules.push(rule.cssText);
+    } catch {
+      // Sheets from another site can't be read, and none of them are ours.
+    }
+  }
+  const style = to.createElement("style");
+  style.dataset.geminiHelperHome = "";
+  style.textContent = rules.join("\n");
+  to.head.appendChild(style);
 }
 
 /** Opens Obsidian's own settings. The settings window isn't in the public plugin API, so check before calling it. */
 function openSettings(app: App): void {
-  const { setting } = app as App & { setting?: { open?: () => void } };
+  const { setting } = app as App & { setting?: SettingWindow };
   if (setting?.open) setting.open();
   else new Notice("Settings can't be opened from here. Swipe in from the left and tap the gear.");
 }
@@ -154,120 +190,159 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   ];
 
   app.workspace.onLayoutReady(() => {
-    const doc = app.workspace.containerEl.ownerDocument;
-    const win = doc.defaultView ?? window;
-    const timers = { set: (fn: () => void, ms: number) => win.setTimeout(fn, ms), clear: (id: number) => { win.clearTimeout(id); } };
-    const stack = doc.body.createDiv({ cls: "gemini-helper-home-stack", attr: { popover: "manual" } });
-    plugin.register(() => stack.remove());
-
-    let open = false;
+    const mainDoc = app.workspace.containerEl.ownerDocument;
     let spot = readSpot(app.loadLocalStorage(SPOT_KEY));
-    // The page's own width, not the window's: the window reports a wider number when something hangs off the side.
-    const size = () => ({ width: doc.documentElement.clientWidth || win.innerWidth, height: win.innerHeight });
-    const place = () => {
-      const { width, height } = size();
-      const { left, top } = spotToPixels(spot, width, height);
-      stack.setCssStyles({ left: `${left}px`, top: `${top}px` });
-      stack.toggleClass("opens-up", opensUp(top, height, shortcuts.length));
-    };
-    const setOpen = (value: boolean) => {
-      open = value;
-      stack.toggleClass("is-open", open);
-      place();
-    };
-    // The browser's top layer sits over side panels, settings and pop-ups, and doesn't slide away with them.
-    const keepOnTop = () => {
-      if (!stack.isConnected) doc.body.appendChild(stack);
-      if (typeof stack.showPopover === "function" && !stack.matches(":popover-open")) stack.showPopover();
-      place();
-    };
-    keepOnTop();
-    plugin.registerDomEvent(win, "resize", place);
-    plugin.registerDomEvent(doc, "visibilitychange", keepOnTop);
-    plugin.registerEvent(app.workspace.on("layout-change", keepOnTop));
-    plugin.registerEvent(app.workspace.on("active-leaf-change", keepOnTop));
+    const houses = new Map<Document, { place: () => void; keepOnTop: () => void; fold: () => void; remove: () => void }>();
+    const placeAll = () => { for (const { place } of houses.values()) place(); };
+    const foldAll = () => { for (const { fold } of houses.values()) fold(); };
+    const clearTheWay = () => { closePopups(app, openDocuments(app)); };
 
-    const taps = new Map<HTMLElement, () => void>();
-    const addButton = (parent: HTMLElement, icon: string, label: string, tap: () => void) => {
-      const button = parent.createEl("button", {
-        cls: "gemini-helper-home-button",
-        attr: { type: "button", "aria-label": label },
-      });
-      setIcon(button, icon);
-      taps.set(button, tap);
-      return button;
-    };
-    const house = addButton(stack, "house", "Show shortcuts. Tap twice to go home", houseTaps(
-      () => { setOpen(!open); },
-      () => {
-        setOpen(false);
-        closePopups(doc);
-        goHome();
-      },
-      () => win.performance.now(),
-    ));
-    house.addClass("is-house");
-    const extras = stack.createDiv({ cls: "gemini-helper-home-extras" });
-    for (const { icon, label, act, twice } of shortcuts) {
-      // Picking a shortcut closes whatever is in the way, does its job and folds the rest away again.
-      const pick = (action: () => void) => () => {
-        closePopups(doc);
-        setOpen(false);
-        action();
-      };
-      const once = pick(() => {
-        const { left, top } = stack.getBoundingClientRect();
-        act({ x: left, y: top });
-      });
-      addButton(extras, icon, label, twice ? tapCounter(once, pick(twice), timers) : once);
-    }
+    const build = (doc: Document) => {
+      const win = doc.defaultView ?? window;
+      const timers = { set: (fn: () => void, ms: number) => win.setTimeout(fn, ms), clear: (id: number) => { win.clearTimeout(id); } };
+      // Plain browser calls only: a page of its own may lack Obsidian's helpers.
+      const stack = doc.createElement("div");
+      stack.className = "gemini-helper-home-stack";
+      stack.setAttribute("popover", "manual");
+      doc.body.appendChild(stack);
+      if (doc !== mainDoc && win.getComputedStyle(stack).touchAction !== "none") borrowStyles(mainDoc, doc);
 
-    // Fingers are followed by hand: iPhones drop the browser's own click when a tap wobbles.
-    let press: { id: number; x: number; y: number; dx: number; dy: number; button?: HTMLElement; dragged: boolean } | undefined;
-    let lastPress = -Infinity;
-    plugin.registerDomEvent(stack, "pointerdown", event => {
-      if (!event.isPrimary || event.button !== 0) return;
-      const box = house.getBoundingClientRect();
-      const button = (event.target as Element).closest<HTMLElement>(".gemini-helper-home-button") ?? undefined;
-      press = {
-        id: event.pointerId,
-        x: event.clientX,
-        y: event.clientY,
-        // Where the finger grabbed, measured from the house, so it doesn't jump when a drag starts.
-        dx: event.clientX - (box.left + HOUSE / 2),
-        dy: event.clientY - (box.top + HOUSE / 2),
-        button,
-        dragged: false,
+      let open = false;
+      // The page's own width, not the window's: the window reports a wider number when something hangs off the side.
+      const size = () => ({ width: doc.documentElement.clientWidth || win.innerWidth, height: win.innerHeight });
+      const place = () => {
+        const { width, height } = size();
+        const { left, top } = spotToPixels(spot, width, height);
+        stack.style.left = `${left}px`;
+        stack.style.top = `${top}px`;
+        stack.classList.toggle("opens-up", opensUp(top, height, shortcuts.length));
       };
-      stack.setPointerCapture(event.pointerId);
-    });
-    plugin.registerDomEvent(stack, "pointermove", event => {
-      if (!press || event.pointerId !== press.id) return;
-      if (!press.dragged && !isDrag(event.clientX - press.x, event.clientY - press.y)) return;
-      press.dragged = true;
-      const { width, height } = size();
-      spot = pointToSpot(event.clientX - press.dx, event.clientY - press.dy, width, height);
-      place();
-    });
-    plugin.registerDomEvent(stack, "pointerup", event => {
-      if (!press || event.pointerId !== press.id) return;
-      const { dragged, button } = press;
-      press = undefined;
-      lastPress = win.performance.now();
-      if (dragged) app.saveLocalStorage(SPOT_KEY, spot);
-      else if (button) taps.get(button)?.();
-    });
-    plugin.registerDomEvent(stack, "pointercancel", () => {
-      if (press?.dragged) app.saveLocalStorage(SPOT_KEY, spot);
-      press = undefined;
-    });
-    // Stops the leftover click from landing on whatever is behind a button that just folded away.
-    plugin.registerDomEvent(stack, "touchend", event => { event.preventDefault(); }, { passive: false });
-    // A click with no finger behind it comes from a keyboard or VoiceOver.
-    plugin.registerDomEvent(stack, "click", event => {
-      if (win.performance.now() - lastPress < 700) return;
-      const button = (event.target as Element).closest<HTMLElement>(".gemini-helper-home-button");
-      if (button) taps.get(button)?.();
-    });
+      const setOpen = (value: boolean) => {
+        open = value;
+        stack.classList.toggle("is-open", open);
+        place();
+      };
+      // The browser's top layer sits over pop-ups on the same page, and doesn't slide away with them.
+      const keepOnTop = () => {
+        if (!stack.isConnected) doc.body.appendChild(stack);
+        if (typeof stack.showPopover === "function" && !stack.matches(":popover-open")) stack.showPopover();
+        place();
+      };
+      keepOnTop();
+      plugin.registerDomEvent(win, "resize", place);
+
+      const taps = new Map<Element, () => void>();
+      const addButton = (parent: HTMLElement, icon: string, label: string, tap: () => void) => {
+        const button = doc.createElement("button");
+        button.className = "gemini-helper-home-button";
+        button.type = "button";
+        button.setAttribute("aria-label", label);
+        parent.appendChild(button);
+        setIcon(button, icon);
+        taps.set(button, tap);
+        return button;
+      };
+      const house = addButton(stack, "house", "Show shortcuts. Tap twice to go home", houseTaps(
+        () => { setOpen(!open); },
+        () => {
+          foldAll();
+          clearTheWay();
+          goHome();
+        },
+        () => win.performance.now(),
+      ));
+      house.classList.add("is-house");
+      const extras = doc.createElement("div");
+      extras.className = "gemini-helper-home-extras";
+      stack.appendChild(extras);
+      for (const { icon, label, act, twice } of shortcuts) {
+        // Picking a shortcut closes whatever is in the way, does its job and folds the rest away again.
+        const pick = (action: () => void) => () => {
+          foldAll();
+          clearTheWay();
+          action();
+        };
+        const once = pick(() => {
+          const { left, top } = stack.getBoundingClientRect();
+          act({ x: left, y: top });
+        });
+        addButton(extras, icon, label, twice ? tapCounter(once, pick(twice), timers) : once);
+      }
+
+      // Fingers are followed by hand: iPhones drop the browser's own click when a tap wobbles.
+      let press: { id: number; x: number; y: number; dx: number; dy: number; button?: Element; dragged: boolean } | undefined;
+      let lastPress = -Infinity;
+      const buttonAt = (target: EventTarget | null) => (target as Element | null)?.closest(".gemini-helper-home-button") ?? undefined;
+      plugin.registerDomEvent(stack, "pointerdown", event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        const box = house.getBoundingClientRect();
+        press = {
+          id: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
+          // Where the finger grabbed, measured from the house, so it doesn't jump when a drag starts.
+          dx: event.clientX - (box.left + HOUSE / 2),
+          dy: event.clientY - (box.top + HOUSE / 2),
+          button: buttonAt(event.target),
+          dragged: false,
+        };
+        stack.setPointerCapture(event.pointerId);
+      });
+      plugin.registerDomEvent(stack, "pointermove", event => {
+        if (!press || event.pointerId !== press.id) return;
+        if (!press.dragged && !isDrag(event.clientX - press.x, event.clientY - press.y)) return;
+        press.dragged = true;
+        const { width, height } = size();
+        spot = pointToSpot(event.clientX - press.dx, event.clientY - press.dy, width, height);
+        place();
+      });
+      const saveSpot = () => {
+        app.saveLocalStorage(SPOT_KEY, spot);
+        placeAll();
+      };
+      plugin.registerDomEvent(stack, "pointerup", event => {
+        if (!press || event.pointerId !== press.id) return;
+        const { dragged, button } = press;
+        press = undefined;
+        lastPress = win.performance.now();
+        if (dragged) saveSpot();
+        // Waits for the finger to be fully up: closing a page any sooner lets the tap fall through to the one behind it.
+        else if (button) window.setTimeout(() => { taps.get(button)?.(); }, 20);
+      });
+      plugin.registerDomEvent(stack, "pointercancel", () => {
+        if (press?.dragged) saveSpot();
+        press = undefined;
+      });
+      // Stops the leftover click from landing on whatever is behind a button that just folded away.
+      plugin.registerDomEvent(stack, "touchend", event => { event.preventDefault(); }, { passive: false });
+      // A click with no finger behind it comes from a keyboard or VoiceOver.
+      plugin.registerDomEvent(stack, "click", event => {
+        if (win.performance.now() - lastPress < 700) return;
+        const button = buttonAt(event.target);
+        if (button) taps.get(button)?.();
+      });
+      return { place, keepOnTop, fold: () => { setOpen(false); }, remove: () => { stack.remove(); } };
+    };
+
+    const refresh = () => {
+      const docs = openDocuments(app);
+      for (const [doc, house] of houses) {
+        if (docs.has(doc)) continue;
+        house.remove();
+        houses.delete(doc);
+      }
+      for (const doc of docs) {
+        const house = houses.get(doc);
+        if (house) house.keepOnTop();
+        else if (doc.body) houses.set(doc, build(doc));
+      }
+    };
+    refresh();
+    plugin.register(() => { for (const { remove } of houses.values()) remove(); });
+    plugin.registerDomEvent(mainDoc, "visibilitychange", refresh);
+    plugin.registerEvent(app.workspace.on("layout-change", refresh));
+    plugin.registerEvent(app.workspace.on("active-leaf-change", refresh));
+    // Nothing announces settings or a side panel opening, so take a quick look now and then.
+    plugin.registerInterval(window.setInterval(refresh, 700));
   });
 }

@@ -27,6 +27,7 @@ import { CryptView, CRYPT_VIEW_TYPE } from "src/ui/CryptView";
 import { SettingsTab } from "src/ui/SettingsTab";
 import { registerHomeButton } from "src/ui/homeButton";
 import { registerScreenFit } from "src/ui/screenFit";
+import { registerAutoUpdate } from "src/ui/autoUpdate";
 import { requestLiveCall } from "src/ui/openLiveCall";
 import {
   SKILLS_FOLDER,
@@ -394,6 +395,7 @@ export class GeminiHelperPlugin extends Plugin {
     );
 
     registerScreenFit(this);
+    registerAutoUpdate(this);
 
     // Add ribbon icon
     registerHomeButton(this, {
