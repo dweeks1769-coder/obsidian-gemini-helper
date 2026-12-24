@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { App } from "obsidian";
-import { getLiveDevicePreference, setLiveDevicePreference } from "./liveDevicePreference";
+import { getLiveDevicePreference, getLiveHoldPreference, getLiveStopWordsPreference, setLiveDevicePreference, setLiveStopWordsPreference } from "./liveDevicePreference";
 
 function makeApp(initial: Record<string, unknown> = {}) {
   const storedValues = new Map<string, unknown>(Object.entries(initial));
@@ -10,6 +10,16 @@ function makeApp(initial: Record<string, unknown> = {}) {
   } as unknown as App;
   return { app, storedValues };
 }
+
+describe("the engine's neutral name", () => {
+  it("keeps the voice hold and word list saved under the old name", () => {
+    const { app } = makeApp({ "fallout-live-hold-seconds": "1.5", "fallout-live-stop-words": "banana, box" });
+    expect(getLiveHoldPreference(app)).toBe(1.5);
+    expect(getLiveStopWordsPreference(app)).toBe("banana, box");
+    setLiveStopWordsPreference(app, "");
+    expect(getLiveStopWordsPreference(app)).toBe("");
+  });
+});
 
 describe("live device preference", () => {
   it("defaults missing or malformed values to the system default", () => {

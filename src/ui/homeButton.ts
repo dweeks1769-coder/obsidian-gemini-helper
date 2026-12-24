@@ -6,7 +6,7 @@ import { updateSelf } from "./selfUpdate";
 
 /**
  * Finds the vault's front door: a top-level note called "Home", or one whose
- * name ends in "Dashboard" (such as "Fallout Dashboard"). No game names here,
+ * name ends in "Dashboard" (such as "Game Dashboard"). No game names here,
  * so the same button works in any vault.
  */
 export function findHomePath(paths: string[]): string | undefined {
@@ -202,7 +202,7 @@ function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, goHome: () 
   menu.addItem(entry => entry.setTitle("Open command palette").setIcon("terminal").onClick(() => {
     commands?.executeCommandById?.("command-palette:open");
   }));
-  menu.addItem(entry => entry.setTitle(`Fallout version ${version}`).setIcon("info").onClick(() => { new Notice(`Fallout version ${version}`); }));
+  menu.addItem(entry => entry.setTitle(`RPG Engine version ${version}`).setIcon("info").onClick(() => { new Notice(`RPG Engine version ${version}`); }));
   menu.showAtPosition(at);
 }
 
@@ -400,7 +400,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     const { version } = plugin.manifest;
     if (app.loadLocalStorage(VERSION_KEY) !== version) {
       app.saveLocalStorage(VERSION_KEY, version);
-      new Notice(`Fallout ${version} is on.`, 10_000);
+      new Notice(`RPG Engine ${version} is on.`, 10_000);
     }
     plugin.register(() => { for (const { remove } of houses.values()) remove(); });
     plugin.registerDomEvent(mainDoc, "visibilitychange", refresh);

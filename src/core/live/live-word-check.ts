@@ -1,4 +1,4 @@
-// Fallout: reads Gemini's words while her sound is still held, and catches ones that are not allowed.
+// RPG Engine: reads Gemini's words while her sound is still held, and catches ones that are not allowed.
 // Genre-neutral: the words come from the caller, never from here. Times are seconds on the AudioContext clock.
 
 import type { LiveCutKind } from "./live-cut";

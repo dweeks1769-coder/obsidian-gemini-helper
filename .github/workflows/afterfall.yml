@@ -1,4 +1,4 @@
-name: Fallout test build
+name: RPG Engine build
 
 on:
   push:
@@ -27,5 +27,5 @@ jobs:
           if gh release view "$VERSION" >/dev/null 2>&1; then
             echo "$VERSION already published"
           else
-            gh release create "$VERSION" main.js manifest.json styles.css --target "$GITHUB_SHA" --title "Fallout $VERSION" --notes "Floating house: one tap opens shortcuts, two taps go home. Fixes hidden buttons on phones. Test build: holds her voice, checks her words against the Stop words list in Call settings, and makes her redo a sentence that uses one (three strikes, then it is up to you)."
+            gh release create "$VERSION" main.js manifest.json styles.css --target "$GITHUB_SHA" --title "RPG Engine $VERSION" --notes "Floating house: one tap opens shortcuts, two taps go home. Fixes hidden buttons on phones. Test build: holds her voice, checks her words against the Stop words list in Call settings, and makes her redo a sentence that uses one (three strikes, then it is up to you)."
           fi

@@ -1,4 +1,4 @@
-// Fallout: decides where to stop her voice after a slip, so sentences that were fine are still heard
+// RPG Engine: decides where to stop her voice after a slip, so sentences that were fine are still heard
 // and she stops at a pause instead of in the middle of a word. Times are seconds on the AudioContext clock.
 
 export interface QueuedSound { start: number; duration: number; samples: Float32Array }

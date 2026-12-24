@@ -1,4 +1,4 @@
-// Afterfall: measures whether Gemini's words arrive before the matching sound plays.
+// RPG Engine: measures whether Gemini's words arrive before the matching sound plays.
 // All times are seconds on the AudioContext clock.
 
 export interface LiveTimingReport {

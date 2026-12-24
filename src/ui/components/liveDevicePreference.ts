@@ -19,25 +19,30 @@ export function setLiveDevicePreference(app: App, kind: LiveDeviceKind, deviceId
   app.saveLocalStorage(LIVE_DEVICE_KEYS[kind], deviceId);
 }
 
-const LIVE_HOLD_KEY = "fallout-live-hold-seconds";
+/** Names these were saved under before the engine got its neutral name. Read only, so nothing already set is lost. */
+const OLD_HOLD_KEY = "fallout-live-hold-seconds";
+const OLD_STOP_WORDS_KEY = "fallout-live-stop-words";
+const LIVE_HOLD_KEY = "rpg-engine-live-hold-seconds";
 
 /** Voice hold per vault, kept between calls. */
 export function getLiveHoldPreference(app: App): number {
-  return parseLiveHold(app.loadLocalStorage(LIVE_HOLD_KEY));
+  return parseLiveHold(app.loadLocalStorage(LIVE_HOLD_KEY) ?? app.loadLocalStorage(OLD_HOLD_KEY));
 }
 
 export function setLiveHoldPreference(app: App, seconds: number): void {
   app.saveLocalStorage(LIVE_HOLD_KEY, String(seconds));
+  app.saveLocalStorage(OLD_HOLD_KEY, null);
 }
 
-const LIVE_STOP_WORDS_KEY = "fallout-live-stop-words";
+const LIVE_STOP_WORDS_KEY = "rpg-engine-live-stop-words";
 
 /** Words she may not say, as typed. An emptied box stays empty, which turns the check off. */
 export function getLiveStopWordsPreference(app: App): string {
-  const saved: unknown = app.loadLocalStorage(LIVE_STOP_WORDS_KEY);
+  const saved: unknown = app.loadLocalStorage(LIVE_STOP_WORDS_KEY) ?? app.loadLocalStorage(OLD_STOP_WORDS_KEY);
   return typeof saved === "string" ? saved : DEFAULT_STOP_WORDS;
 }
 
 export function setLiveStopWordsPreference(app: App, words: string): void {
   app.saveLocalStorage(LIVE_STOP_WORDS_KEY, words);
+  app.saveLocalStorage(OLD_STOP_WORDS_KEY, null);
 }

@@ -1,4 +1,4 @@
-// Fallout: holds Gemini's voice back so her words can be checked before they are heard.
+// RPG Engine: holds Gemini's voice back so her words can be checked before they are heard.
 // All times are seconds on the AudioContext clock.
 
 export const LIVE_HOLD_CHOICES = [0, 0.5, 1, 1.5, 2] as const;

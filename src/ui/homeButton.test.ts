@@ -7,18 +7,18 @@ import { needsLock, registerHomeLock } from "./homeLock";
 
 describe("findHomePath", () => {
   it("finds the vault's dashboard outside any folder", () => {
-    expect(findHomePath(["Claude/For Darren/The Roadmap.md", "Notes.md", "Fallout Dashboard.md"])).toBe("Fallout Dashboard.md");
+    expect(findHomePath(["Claude/For Darren/The Roadmap.md", "Notes.md", "Game Dashboard.md"])).toBe("Game Dashboard.md");
   });
   it("prefers a note called Home", () => {
-    expect(findHomePath(["Fallout Dashboard.md", "Home.md"])).toBe("Home.md");
+    expect(findHomePath(["Game Dashboard.md", "Home.md"])).toBe("Home.md");
   });
   it("ignores dashboards inside folders and names that only contain the word", () => {
-    expect(findHomePath(["Old/Fallout Dashboard.md", "Dashboard ideas.md", "Homework.md"])).toBeUndefined();
+    expect(findHomePath(["Old/Game Dashboard.md", "Dashboard ideas.md", "Homework.md"])).toBeUndefined();
   });
 });
 
 describe("home page lock", () => {
-  const home = "Fallout Dashboard.md";
+  const home = "Game Dashboard.md";
   it("locks the home page only while it can be typed in", () => {
     expect(needsLock({ file: home, mode: "source" }, home, false)).toBe(true);
     expect(needsLock({ file: home, mode: "preview" }, home, false)).toBe(false);
