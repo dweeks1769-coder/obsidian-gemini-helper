@@ -26,6 +26,7 @@ import { ChatView, VIEW_TYPE_GEMINI_CHAT } from "src/ui/ChatView";
 import { CryptView, CRYPT_VIEW_TYPE } from "src/ui/CryptView";
 import { SettingsTab } from "src/ui/SettingsTab";
 import { registerHomeButton } from "src/ui/homeButton";
+import { registerScreenFit } from "src/ui/screenFit";
 import { requestLiveCall } from "src/ui/openLiveCall";
 import {
   SKILLS_FOLDER,
@@ -391,6 +392,8 @@ export class GeminiHelperPlugin extends Plugin {
         }
       })
     );
+
+    registerScreenFit(this);
 
     // Add ribbon icon
     registerHomeButton(this, {

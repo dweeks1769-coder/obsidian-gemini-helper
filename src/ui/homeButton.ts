@@ -1,6 +1,6 @@
 import { Menu, Notice, Platform, setIcon, type App, type Plugin, type TFile, type WorkspaceLeaf } from "obsidian";
-import { BUTTON, isDrag, pointToSpot, readSpot, spotToPixels, stackHeight } from "./homeButtonPosition";
-import { tapCounter } from "./tapCounter";
+import { HOUSE, isDrag, opensUp, pointToSpot, readSpot, spotToPixels } from "./homeButtonPosition";
+import { houseTaps, tapCounter } from "./tapCounter";
 
 /**
  * Finds the vault's front door: a top-level note called "Home", or one whose
@@ -75,11 +75,39 @@ async function toggleFiles(app: App): Promise<void> {
 
 interface RibbonItem { title?: string; icon?: string; hidden?: boolean; callback?: (event: MouseEvent) => unknown }
 
+interface NamedCommand { id: string; name: string }
+
+/** Finds BRAT's "check and update" command and Easy Git's sync command by name, so their ids can change. */
+export function findSyncCommands(commands: NamedCommand[]): { update?: string; sync?: string } {
+  const unsafe = /delete|reset|clear|force|restore|only check|don't/i;
+  const safe = commands.filter(command => !unsafe.test(command.name));
+  const git = safe.filter(command => /^easy git\b.*\bsync/i.test(command.name));
+  return {
+    update: safe.find(command => /^brat\b.*check for updates to all beta plugins/i.test(command.name))?.id,
+    sync: (git.find(command => /sync all/i.test(command.name)) ?? git[0])?.id,
+  };
+}
+
+/** One tap for both: bring notes up to date, then look for a new version of this plugin. */
+function syncAndUpdate(app: App): void {
+  const { commands } = app as App & {
+    commands?: { commands?: Record<string, NamedCommand>; executeCommandById?: (id: string) => boolean };
+  };
+  const { sync, update } = findSyncCommands(Object.values(commands?.commands ?? {}));
+  if (sync) commands?.executeCommandById?.(sync);
+  else new Notice("Couldn't find Easy Git's sync command. Check that Easy Git is on.");
+  if (update) commands?.executeCommandById?.(update);
+  else new Notice("Couldn't find BRAT's update command. Check that BRAT is on.");
+}
+
 /** The same list as Obsidian's three lines button. That list isn't in the public plugin API, so read it with care. */
-function openLinesMenu(app: App, at: { x: number; y: number }): void {
+function openLinesMenu(app: App, at: { x: number; y: number }, goHome: () => void): void {
   const { leftRibbon } = app.workspace as unknown as { leftRibbon?: { items?: RibbonItem[] } };
   const { commands } = app as App & { commands?: { executeCommandById?: (id: string) => boolean } };
   const menu = new Menu();
+  menu.addItem(entry => entry.setTitle("Go home").setIcon("house").onClick(goHome));
+  menu.addItem(entry => entry.setTitle("Sync and update").setIcon("refresh-cw").onClick(() => { syncAndUpdate(app); }));
+  menu.addSeparator();
   for (const item of leftRibbon?.items ?? []) {
     const { title, icon, hidden, callback } = item;
     if (hidden || !title || !callback) continue;
@@ -101,7 +129,7 @@ export interface HomeStackActions {
   openVoiceCall: () => Promise<void>;
 }
 
-/** A stack of shortcuts that floats over every screen. Tap one to use it, drag any of them to move them all. */
+/** A house that floats over every screen. One tap shows or hides the other shortcuts, two quick taps go home, a drag moves it. */
 export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): void {
   const { app } = plugin;
   const run = (name: string, action: () => void | Promise<void>) => () => {
@@ -111,116 +139,135 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   };
   const goHome = run("Home button", () => openHome(app));
   plugin.addCommand({ id: "go-home", name: "Go home", icon: "house", callback: goHome });
+  plugin.addCommand({ id: "sync-and-update", name: "Sync and update", icon: "refresh-cw", callback: () => { syncAndUpdate(app); } });
   plugin.addRibbonIcon("house", "Go home", goHome);
-  const settings = run("Settings button", () => openSettings(app));
-  const buttons: { icon: string; label: string; act: (event: MouseEvent) => void; twice?: () => void; keepPopups?: boolean }[] = [
-    { icon: "house", label: "Go home. Tap twice for more buttons", act: goHome, twice: () => { setOpen(!open); } },
-    { icon: "settings", label: "Open settings", act: settings },
+  const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }) => void; twice?: () => void }[] = [
+    { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
     { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
-    { icon: "menu", label: "Open menu", act: event => { openLinesMenu(app, { x: event.clientX, y: event.clientY }); } },
+    { icon: "menu", label: "Open menu", act: at => { openLinesMenu(app, at, goHome); } },
     {
       icon: "audio-lines",
       label: "Open chat. Tap twice for a voice call",
       act: run("Chat button", actions.openChat),
       twice: run("Voice button", actions.openVoiceCall),
     },
-    { icon: "x", label: "Close these buttons", act: () => { setOpen(false); }, keepPopups: true },
   ];
-  // Only the house shows until it is tapped twice.
-  let open = false;
-  let setOpen: (value: boolean) => void = () => {};
 
   app.workspace.onLayoutReady(() => {
     const doc = app.workspace.containerEl.ownerDocument;
     const win = doc.defaultView ?? window;
-    const stack = doc.body.createDiv({ cls: "gemini-helper-home-stack" });
+    const timers = { set: (fn: () => void, ms: number) => win.setTimeout(fn, ms), clear: (id: number) => { win.clearTimeout(id); } };
+    const stack = doc.body.createDiv({ cls: "gemini-helper-home-stack", attr: { popover: "manual" } });
     plugin.register(() => stack.remove());
-    const tall = () => stackHeight(open ? buttons.length : 1);
-    const extras: HTMLElement[] = [];
 
+    let open = false;
     let spot = readSpot(app.loadLocalStorage(SPOT_KEY));
+    // The page's own width, not the window's: the window reports a wider number when something hangs off the side.
+    const size = () => ({ width: doc.documentElement.clientWidth || win.innerWidth, height: win.innerHeight });
     const place = () => {
-      const { left, top } = spotToPixels(spot, win.innerWidth, win.innerHeight, tall());
+      const { width, height } = size();
+      const { left, top } = spotToPixels(spot, width, height);
       stack.setCssStyles({ left: `${left}px`, top: `${top}px` });
+      stack.toggleClass("opens-up", opensUp(top, height, shortcuts.length));
     };
-    place();
-    plugin.registerDomEvent(win, "resize", place);
-    setOpen = value => {
+    const setOpen = (value: boolean) => {
       open = value;
-      for (const extra of extras) extra.toggle(open);
+      stack.toggleClass("is-open", open);
       place();
     };
-
-    // Where the finger grabbed the stack, measured from the house, so it doesn't jump when a drag starts.
-    let grab: { x: number; y: number; dx: number; dy: number } | undefined;
-    let dragged = false;
-    plugin.registerDomEvent(stack, "pointerdown", event => {
-      const { left, top } = spotToPixels(spot, win.innerWidth, win.innerHeight, tall());
-      grab = {
-        x: event.clientX,
-        y: event.clientY,
-        dx: event.clientX - (left + BUTTON / 2),
-        dy: event.clientY - (top + BUTTON / 2),
-      };
-      dragged = false;
-    });
-    plugin.registerDomEvent(stack, "pointermove", event => {
-      if (!grab) return;
-      if (!dragged) {
-        if (!isDrag(event.clientX - grab.x, event.clientY - grab.y)) return;
-        dragged = true;
-        // Only once it is a real drag, so a plain tap still lands on its own button.
-        stack.setPointerCapture(event.pointerId);
-      }
-      spot = pointToSpot(event.clientX - grab.dx, event.clientY - grab.dy, win.innerWidth, win.innerHeight);
+    // The browser's top layer sits over side panels, settings and pop-ups, and doesn't slide away with them.
+    const keepOnTop = () => {
+      if (!stack.isConnected) doc.body.appendChild(stack);
+      if (typeof stack.showPopover === "function" && !stack.matches(":popover-open")) stack.showPopover();
       place();
-    });
-    const drop = () => {
-      if (grab && dragged) app.saveLocalStorage(SPOT_KEY, spot);
-      grab = undefined;
     };
-    plugin.registerDomEvent(stack, "pointerup", drop);
-    plugin.registerDomEvent(stack, "pointercancel", drop);
+    keepOnTop();
+    plugin.registerDomEvent(win, "resize", place);
+    plugin.registerDomEvent(doc, "visibilitychange", keepOnTop);
+    plugin.registerEvent(app.workspace.on("layout-change", keepOnTop));
+    plugin.registerEvent(app.workspace.on("active-leaf-change", keepOnTop));
 
-    for (const [index, { icon, label, act, twice, keepPopups }] of buttons.entries()) {
-      const button = stack.createEl("button", {
+    const taps = new Map<HTMLElement, () => void>();
+    const addButton = (parent: HTMLElement, icon: string, label: string, tap: () => void) => {
+      const button = parent.createEl("button", {
         cls: "gemini-helper-home-button",
         attr: { type: "button", "aria-label": label },
       });
       setIcon(button, icon);
-      const isHouse = index === 0;
-      if (!isHouse) {
-        extras.push(button);
-        button.hide();
-      }
-      let last: MouseEvent | undefined;
-      // Picking a button does its job and folds the rest away again.
-      const once = () => {
-        if (!keepPopups) closePopups(doc);
-        if (open) setOpen(false);
-        if (last) act(last);
+      taps.set(button, tap);
+      return button;
+    };
+    const house = addButton(stack, "house", "Show shortcuts. Tap twice to go home", houseTaps(
+      () => { setOpen(!open); },
+      () => {
+        setOpen(false);
+        closePopups(doc);
+        goHome();
+      },
+      () => win.performance.now(),
+    ));
+    house.addClass("is-house");
+    const extras = stack.createDiv({ cls: "gemini-helper-home-extras" });
+    for (const { icon, label, act, twice } of shortcuts) {
+      // Picking a shortcut closes whatever is in the way, does its job and folds the rest away again.
+      const pick = (action: () => void) => () => {
+        closePopups(doc);
+        setOpen(false);
+        action();
       };
-      const tap = twice
-        ? tapCounter(once, () => {
-          if (!isHouse) {
-            closePopups(doc);
-            setOpen(false);
-          }
-          twice();
-        }, {
-          set: (fn, ms) => win.setTimeout(fn, ms),
-          clear: id => win.clearTimeout(id),
-        })
-        : once;
-      plugin.registerDomEvent(button, "click", event => {
-        // Letting go after a drag can also fire a click; that one only moved the stack.
-        if (dragged) {
-          dragged = false;
-          return;
-        }
-        last = event;
-        tap();
+      const once = pick(() => {
+        const { left, top } = stack.getBoundingClientRect();
+        act({ x: left, y: top });
       });
+      addButton(extras, icon, label, twice ? tapCounter(once, pick(twice), timers) : once);
     }
+
+    // Fingers are followed by hand: iPhones drop the browser's own click when a tap wobbles.
+    let press: { id: number; x: number; y: number; dx: number; dy: number; button?: HTMLElement; dragged: boolean } | undefined;
+    let lastPress = -Infinity;
+    plugin.registerDomEvent(stack, "pointerdown", event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      const box = house.getBoundingClientRect();
+      const button = (event.target as Element).closest<HTMLElement>(".gemini-helper-home-button") ?? undefined;
+      press = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        // Where the finger grabbed, measured from the house, so it doesn't jump when a drag starts.
+        dx: event.clientX - (box.left + HOUSE / 2),
+        dy: event.clientY - (box.top + HOUSE / 2),
+        button,
+        dragged: false,
+      };
+      stack.setPointerCapture(event.pointerId);
+    });
+    plugin.registerDomEvent(stack, "pointermove", event => {
+      if (!press || event.pointerId !== press.id) return;
+      if (!press.dragged && !isDrag(event.clientX - press.x, event.clientY - press.y)) return;
+      press.dragged = true;
+      const { width, height } = size();
+      spot = pointToSpot(event.clientX - press.dx, event.clientY - press.dy, width, height);
+      place();
+    });
+    plugin.registerDomEvent(stack, "pointerup", event => {
+      if (!press || event.pointerId !== press.id) return;
+      const { dragged, button } = press;
+      press = undefined;
+      lastPress = win.performance.now();
+      if (dragged) app.saveLocalStorage(SPOT_KEY, spot);
+      else if (button) taps.get(button)?.();
+    });
+    plugin.registerDomEvent(stack, "pointercancel", () => {
+      if (press?.dragged) app.saveLocalStorage(SPOT_KEY, spot);
+      press = undefined;
+    });
+    // Stops the leftover click from landing on whatever is behind a button that just folded away.
+    plugin.registerDomEvent(stack, "touchend", event => { event.preventDefault(); }, { passive: false });
+    // A click with no finger behind it comes from a keyboard or VoiceOver.
+    plugin.registerDomEvent(stack, "click", event => {
+      if (win.performance.now() - lastPress < 700) return;
+      const button = (event.target as Element).closest<HTMLElement>(".gemini-helper-home-button");
+      if (button) taps.get(button)?.();
+    });
   });
 }

@@ -3,6 +3,7 @@ export interface HomeSpot { x: number; y: number }
 
 export const DEFAULT_SPOT: HomeSpot = { x: 1, y: 0.42 };
 
+export const HOUSE = 54;
 export const BUTTON = 44;
 export const GAP = 8;
 const EDGE = 6;
@@ -15,12 +16,19 @@ export function stackHeight(count: number): number {
   return count * BUTTON + (count - 1) * GAP;
 }
 
-/** Top-left corner of the stack in pixels, always fully on screen. The rest opens below the house, or lifts it when there's no room. */
-export function spotToPixels(spot: HomeSpot, width: number, height: number, tall: number): { left: number; top: number } {
+/** Top-left corner of the house in pixels, always fully on screen. It never moves when the shortcuts open. */
+export function spotToPixels(spot: HomeSpot, width: number, height: number): { left: number; top: number } {
   return {
-    left: clamp(spot.x * width - BUTTON / 2, EDGE, width - BUTTON - EDGE),
-    top: clamp(spot.y * height - BUTTON / 2, TOP, height - tall - EDGE),
+    left: clamp(spot.x * width - HOUSE / 2, EDGE, width - HOUSE - EDGE),
+    top: clamp(spot.y * height - HOUSE / 2, TOP, height - HOUSE - EDGE),
   };
+}
+
+/** The shortcuts open below the house, or above it when there isn't room below and there's more above. */
+export function opensUp(top: number, height: number, count: number): boolean {
+  const below = height - EDGE - (top + HOUSE + GAP);
+  const above = top - GAP - TOP;
+  return below < stackHeight(count) && above > below;
 }
 
 export function pointToSpot(x: number, y: number, width: number, height: number): HomeSpot {
@@ -36,5 +44,5 @@ export function readSpot(saved: unknown): HomeSpot {
 
 /** A finger always wobbles a little, so small moves still count as a tap. */
 export function isDrag(dx: number, dy: number): boolean {
-  return Math.hypot(dx, dy) > 8;
+  return Math.hypot(dx, dy) > 14;
 }
