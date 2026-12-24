@@ -9468,3 +9468,33 @@ button.gemini-helper-fork-btn {
 /* Settings rows, in every plugin's page: wrap onto a second line so no button is cut off */
 .is-mobile .vertical-tab-content .setting-item { flex-wrap: wrap; }
 .is-mobile .vertical-tab-content .setting-item-control { flex-wrap: wrap; max-width: 100%; min-width: 0; }
+
+/* Dashboard links: the note holding them is shown inside the vault's front page. No side line, one even stack, bigger words */
+.internal-embed.markdown-embed[src*="Dashboard Links"] {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  --embed-border-start: none;
+  --embed-padding: 0;
+}
+.internal-embed[src*="Dashboard Links"] :is(.markdown-embed-title, .markdown-embed-link, .inline-title, .mod-header) { display: none; }
+.internal-embed[src*="Dashboard Links"] :is(.markdown-embed-content, .markdown-preview-view, .markdown-preview-sizer) {
+  min-height: 0 !important;
+  max-height: none;
+  margin: 0;
+  padding: 0 !important;
+  overflow: visible;
+}
+.internal-embed[src*="Dashboard Links"] p { margin: 0; padding: 12px 0; font-size: 1.35em; line-height: 1.3; }
+/* The link typed on the front page itself, such as the Roadmap, matches the rest */
+.cm-content:has(.internal-embed[src*="Dashboard Links"]) > .cm-line:has(.cm-hmd-internal-link),
+.markdown-preview-sizer:has(.internal-embed[src*="Dashboard Links"]) > div > p:has(> a.internal-link:only-child) {
+  margin: 0;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  font-size: 1.35em;
+  line-height: 1.3;
+}
+/* Empty lines between the links would make the gaps uneven */
+.cm-content:has(.internal-embed[src*="Dashboard Links"]) > .cm-line:has(> br:only-child) { font-size: 4px; line-height: 1; }
