@@ -3,6 +3,8 @@ import { HOUSE, isDrag, opensUp, pointToSpot, readSpot, spotToPixels } from "./h
 import { tapCounter } from "./tapCounter";
 import { registerHomeLock, type HomeLock } from "./homeLock";
 import { updateSelf } from "./selfUpdate";
+import { registerNoteStamp, type Toggle } from "./noteStamp";
+import { registerHomeReturn } from "./homeReturn";
 
 /**
  * Finds the vault's front door: a top-level note called "Home", or one whose
@@ -181,7 +183,7 @@ function syncAndUpdate(plugin: Plugin): void {
 }
 
 /** The same list as Obsidian's three lines button. That list isn't in the public plugin API, so read it with care. */
-function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, goHome: () => void, version: string, lock: HomeLock): void {
+function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, goHome: () => void, version: string, lock: HomeLock, switches: { title: string; toggle: Toggle }[]): void {
   const { app } = plugin;
   const { leftRibbon } = app.workspace as unknown as { leftRibbon?: { items?: RibbonItem[] } };
   const { commands } = app as App & { commands?: { executeCommandById?: (id: string) => boolean } };
@@ -190,10 +192,17 @@ function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, goHome: () 
   menu.addItem(entry => entry.setTitle("Sync and update").setIcon("refresh-cw").onClick(() => { syncAndUpdate(plugin); }));
   menu.addItem(entry => entry.setTitle(lock.isUnlocked() ? "Lock home page" : "Unlock home page to edit")
     .setIcon(lock.isUnlocked() ? "lock" : "lock-open").onClick(() => { lock.toggle(); }));
+  for (const { title, toggle } of switches) {
+    menu.addItem(entry => entry.setTitle(title).setChecked(toggle.isOn()).onClick(() => {
+      toggle.toggle();
+      new Notice(`${title}: ${toggle.isOn() ? "on" : "off"}.`);
+    }));
+  }
   menu.addSeparator();
   for (const item of leftRibbon?.items ?? []) {
     const { title, icon, hidden, callback } = item;
-    if (hidden || !title || !callback) continue;
+    // Go home is already at the top.
+    if (hidden || !title || !callback || title === "Go home") continue;
     menu.addItem(entry => entry.setTitle(title).setIcon(icon ?? null).onClick(event => {
       callback(event instanceof MouseEvent ? event : new MouseEvent("click"));
     }));
@@ -224,13 +233,17 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   };
   const lock = registerHomeLock(plugin);
   const goHome = run("Home button", () => openHome(app, lock.isUnlocked()));
+  const switches = [
+    { title: "Open to home after a break", toggle: registerHomeReturn(plugin, goHome) },
+    { title: "Stamp new notes", toggle: registerNoteStamp(plugin) },
+  ];
   plugin.addCommand({ id: "go-home", name: "Go home", icon: "house", callback: goHome });
   plugin.addCommand({ id: "sync-and-update", name: "Sync and update", icon: "refresh-cw", callback: () => { syncAndUpdate(plugin); } });
   plugin.addRibbonIcon("house", "Go home", goHome);
   const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void) => void; twice?: () => void }[] = [
     { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
     { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
-    { icon: "menu", label: "Open menu", act: (at, home) => { openLinesMenu(plugin, at, home, plugin.manifest.version, lock); } },
+    { icon: "menu", label: "Open menu", act: (at, home) => { openLinesMenu(plugin, at, home, plugin.manifest.version, lock, switches); } },
     {
       icon: "audio-lines",
       label: "Open chat. Tap twice for a voice call",
