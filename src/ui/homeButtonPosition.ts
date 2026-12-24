@@ -1,4 +1,4 @@
-/** Where the house sits: its center, as a share of the screen, so it survives rotation and the keyboard. */
+/** Where the house sits: the house's own center, as a share of the screen, so it survives rotation and the keyboard. */
 export interface HomeSpot { x: number; y: number }
 
 export const DEFAULT_SPOT: HomeSpot = { x: 1, y: 0.42 };
@@ -15,11 +15,11 @@ export function stackHeight(count: number): number {
   return count * BUTTON + (count - 1) * GAP;
 }
 
-/** Top-left corner of the stack in pixels, always fully on screen. */
+/** Top-left corner of the stack in pixels, always fully on screen. The rest opens below the house, or lifts it when there's no room. */
 export function spotToPixels(spot: HomeSpot, width: number, height: number, tall: number): { left: number; top: number } {
   return {
     left: clamp(spot.x * width - BUTTON / 2, EDGE, width - BUTTON - EDGE),
-    top: clamp(spot.y * height - tall / 2, TOP, height - tall - EDGE),
+    top: clamp(spot.y * height - BUTTON / 2, TOP, height - tall - EDGE),
   };
 }
 

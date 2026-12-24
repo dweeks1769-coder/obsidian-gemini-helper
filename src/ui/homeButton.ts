@@ -113,8 +113,8 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   plugin.addCommand({ id: "go-home", name: "Go home", icon: "house", callback: goHome });
   plugin.addRibbonIcon("house", "Go home", goHome);
   const settings = run("Settings button", () => openSettings(app));
-  const buttons: { icon: string; label: string; act: (event: MouseEvent) => void; twice?: () => void }[] = [
-    { icon: "house", label: "Go home. Tap twice for settings", act: goHome, twice: settings },
+  const buttons: { icon: string; label: string; act: (event: MouseEvent) => void; twice?: () => void; keepPopups?: boolean }[] = [
+    { icon: "house", label: "Go home. Tap twice for more buttons", act: goHome, twice: () => { setOpen(!open); } },
     { icon: "settings", label: "Open settings", act: settings },
     { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
     { icon: "menu", label: "Open menu", act: event => { openLinesMenu(app, { x: event.clientX, y: event.clientY }); } },
@@ -124,33 +124,43 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       act: run("Chat button", actions.openChat),
       twice: run("Voice button", actions.openVoiceCall),
     },
+    { icon: "x", label: "Close these buttons", act: () => { setOpen(false); }, keepPopups: true },
   ];
+  // Only the house shows until it is tapped twice.
+  let open = false;
+  let setOpen: (value: boolean) => void = () => {};
 
   app.workspace.onLayoutReady(() => {
     const doc = app.workspace.containerEl.ownerDocument;
     const win = doc.defaultView ?? window;
     const stack = doc.body.createDiv({ cls: "gemini-helper-home-stack" });
     plugin.register(() => stack.remove());
-    const tall = stackHeight(buttons.length);
+    const tall = () => stackHeight(open ? buttons.length : 1);
+    const extras: HTMLElement[] = [];
 
     let spot = readSpot(app.loadLocalStorage(SPOT_KEY));
     const place = () => {
-      const { left, top } = spotToPixels(spot, win.innerWidth, win.innerHeight, tall);
+      const { left, top } = spotToPixels(spot, win.innerWidth, win.innerHeight, tall());
       stack.setCssStyles({ left: `${left}px`, top: `${top}px` });
     };
     place();
     plugin.registerDomEvent(win, "resize", place);
+    setOpen = value => {
+      open = value;
+      for (const extra of extras) extra.toggle(open);
+      place();
+    };
 
-    // Where the finger grabbed the stack, measured from its center, so it doesn't jump when a drag starts.
+    // Where the finger grabbed the stack, measured from the house, so it doesn't jump when a drag starts.
     let grab: { x: number; y: number; dx: number; dy: number } | undefined;
     let dragged = false;
     plugin.registerDomEvent(stack, "pointerdown", event => {
-      const { left, top } = spotToPixels(spot, win.innerWidth, win.innerHeight, tall);
+      const { left, top } = spotToPixels(spot, win.innerWidth, win.innerHeight, tall());
       grab = {
         x: event.clientX,
         y: event.clientY,
         dx: event.clientX - (left + BUTTON / 2),
-        dy: event.clientY - (top + tall / 2),
+        dy: event.clientY - (top + BUTTON / 2),
       };
       dragged = false;
     });
@@ -172,19 +182,32 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     plugin.registerDomEvent(stack, "pointerup", drop);
     plugin.registerDomEvent(stack, "pointercancel", drop);
 
-    for (const { icon, label, act, twice } of buttons) {
+    for (const [index, { icon, label, act, twice, keepPopups }] of buttons.entries()) {
       const button = stack.createEl("button", {
         cls: "gemini-helper-home-button",
         attr: { type: "button", "aria-label": label },
       });
       setIcon(button, icon);
+      const isHouse = index === 0;
+      if (!isHouse) {
+        extras.push(button);
+        button.hide();
+      }
       let last: MouseEvent | undefined;
+      // Picking a button does its job and folds the rest away again.
       const once = () => {
-        closePopups(doc);
+        if (!keepPopups) closePopups(doc);
+        if (open) setOpen(false);
         if (last) act(last);
       };
       const tap = twice
-        ? tapCounter(once, () => { closePopups(doc); twice(); }, {
+        ? tapCounter(once, () => {
+          if (!isHouse) {
+            closePopups(doc);
+            setOpen(false);
+          }
+          twice();
+        }, {
           set: (fn, ms) => win.setTimeout(fn, ms),
           clear: id => win.clearTimeout(id),
         })
