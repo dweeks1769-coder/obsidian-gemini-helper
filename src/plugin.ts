@@ -25,6 +25,7 @@ import { WorkspaceStateManager } from "src/core/workspaceStateManager";
 import { ChatView, VIEW_TYPE_GEMINI_CHAT } from "src/ui/ChatView";
 import { CryptView, CRYPT_VIEW_TYPE } from "src/ui/CryptView";
 import { SettingsTab } from "src/ui/SettingsTab";
+import { registerHomeButton } from "src/ui/homeButton";
 import {
   SKILLS_FOLDER,
   type GeminiHelperSettings,
@@ -391,6 +392,8 @@ export class GeminiHelperPlugin extends Plugin {
     );
 
     // Add ribbon icon
+    registerHomeButton(this);
+
     this.addRibbonIcon("message-square", "Open chat", () => {
       void this.activateChatView();
     });
