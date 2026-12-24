@@ -972,7 +972,7 @@ const Chat = forwardRef<ChatRef, ChatProps>(({ plugin, onToggleSidebarWidth, onR
 	const callInTheWay = () => {
 		dropUnstartedCall();
 		if (!liveCallRef.current) return false;
-		new Notice("Your voice call is still here. Tap End call or Return to chat first, then tap this again.", 8000);
+		new Notice("Your voice call is still here. Tap End conversation or Return to chat first, then tap this again.", 8000);
 		return true;
 	};
 	const tapNewChat = () => {
