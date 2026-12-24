@@ -1,5 +1,6 @@
-import { Notice, Platform, setIcon, type App, type Plugin, type TFile, type WorkspaceLeaf } from "obsidian";
+import { Menu, Notice, Platform, setIcon, type App, type Plugin, type TFile, type WorkspaceLeaf } from "obsidian";
 import { BUTTON, isDrag, pointToSpot, readSpot, spotToPixels, stackHeight } from "./homeButtonPosition";
+import { tapCounter } from "./tapCounter";
 
 /**
  * Finds the vault's front door: a top-level note called "Home", or one whose
@@ -72,10 +73,36 @@ async function toggleFiles(app: App): Promise<void> {
   await app.workspace.revealLeaf(files);
 }
 
+interface RibbonItem { title?: string; icon?: string; hidden?: boolean; callback?: (event: MouseEvent) => unknown }
+
+/** The same list as Obsidian's three lines button. That list isn't in the public plugin API, so read it with care. */
+function openLinesMenu(app: App, at: { x: number; y: number }): void {
+  const { leftRibbon } = app.workspace as unknown as { leftRibbon?: { items?: RibbonItem[] } };
+  const { commands } = app as App & { commands?: { executeCommandById?: (id: string) => boolean } };
+  const menu = new Menu();
+  for (const item of leftRibbon?.items ?? []) {
+    const { title, icon, hidden, callback } = item;
+    if (hidden || !title || !callback) continue;
+    menu.addItem(entry => entry.setTitle(title).setIcon(icon ?? null).onClick(event => {
+      callback(event instanceof MouseEvent ? event : new MouseEvent("click"));
+    }));
+  }
+  menu.addSeparator();
+  menu.addItem(entry => entry.setTitle("Open command palette").setIcon("terminal").onClick(() => {
+    commands?.executeCommandById?.("command-palette:open");
+  }));
+  menu.showAtPosition(at);
+}
+
 const SPOT_KEY = "gemini-helper-home-button-spot";
 
-/** House, gear and folder in one stack that floats over every screen. Tap one to use it, drag to move them all. */
-export function registerHomeButton(plugin: Plugin): void {
+export interface HomeStackActions {
+  openChat: () => Promise<void>;
+  openVoiceCall: () => Promise<void>;
+}
+
+/** A stack of shortcuts that floats over every screen. Tap one to use it, drag any of them to move them all. */
+export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): void {
   const { app } = plugin;
   const run = (name: string, action: () => void | Promise<void>) => () => {
     Promise.resolve().then(action).catch((error: unknown) => {
@@ -85,10 +112,18 @@ export function registerHomeButton(plugin: Plugin): void {
   const goHome = run("Home button", () => openHome(app));
   plugin.addCommand({ id: "go-home", name: "Go home", icon: "house", callback: goHome });
   plugin.addRibbonIcon("house", "Go home", goHome);
-  const buttons = [
-    { icon: "house", label: "Go home", act: goHome },
-    { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
+  const settings = run("Settings button", () => openSettings(app));
+  const buttons: { icon: string; label: string; act: (event: MouseEvent) => void; twice?: () => void }[] = [
+    { icon: "house", label: "Go home. Tap twice for settings", act: goHome, twice: settings },
+    { icon: "settings", label: "Open settings", act: settings },
     { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
+    { icon: "menu", label: "Open menu", act: event => { openLinesMenu(app, { x: event.clientX, y: event.clientY }); } },
+    {
+      icon: "audio-lines",
+      label: "Open chat. Tap twice for a voice call",
+      act: run("Chat button", actions.openChat),
+      twice: run("Voice button", actions.openVoiceCall),
+    },
   ];
 
   app.workspace.onLayoutReady(() => {
@@ -137,20 +172,31 @@ export function registerHomeButton(plugin: Plugin): void {
     plugin.registerDomEvent(stack, "pointerup", drop);
     plugin.registerDomEvent(stack, "pointercancel", drop);
 
-    for (const { icon, label, act } of buttons) {
+    for (const { icon, label, act, twice } of buttons) {
       const button = stack.createEl("button", {
         cls: "gemini-helper-home-button",
         attr: { type: "button", "aria-label": label },
       });
       setIcon(button, icon);
-      plugin.registerDomEvent(button, "click", () => {
+      let last: MouseEvent | undefined;
+      const once = () => {
+        closePopups(doc);
+        if (last) act(last);
+      };
+      const tap = twice
+        ? tapCounter(once, () => { closePopups(doc); twice(); }, {
+          set: (fn, ms) => win.setTimeout(fn, ms),
+          clear: id => win.clearTimeout(id),
+        })
+        : once;
+      plugin.registerDomEvent(button, "click", event => {
         // Letting go after a drag can also fire a click; that one only moved the stack.
         if (dragged) {
           dragged = false;
           return;
         }
-        closePopups(doc);
-        act();
+        last = event;
+        tap();
       });
     }
   });

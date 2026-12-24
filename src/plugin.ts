@@ -392,7 +392,16 @@ export class GeminiHelperPlugin extends Plugin {
     );
 
     // Add ribbon icon
-    registerHomeButton(this);
+    registerHomeButton(this, {
+      openChat: () => this.activateChatView(),
+      openVoiceCall: async () => {
+        await this.activateChatView();
+        // The chat may have only just been created, so give it a moment to be ready.
+        window.setTimeout(() => {
+          this.settingsEmitter.emit("open-live-call");
+        }, 400);
+      },
+    });
 
     this.addRibbonIcon("message-square", "Open chat", () => {
       void this.activateChatView();

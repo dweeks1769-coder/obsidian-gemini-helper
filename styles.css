@@ -9399,7 +9399,7 @@ button.gemini-helper-fork-btn {
 .gemini-helper-live-transcript { user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
 .gemini-helper-live-transcript p { white-space: pre-wrap; }
 
-/* Floating house, gear and folder: homeButton.ts places the stack, and it can be dragged */
+/* Floating shortcut buttons: homeButton.ts places the stack, and it can be dragged */
 .gemini-helper-home-stack {
   position: fixed;
   /* Above the side panels, settings and pop-ups, below notices and menus */
@@ -9419,7 +9419,7 @@ button.gemini-helper-fork-btn {
   margin: 0;
   padding: 0;
   border: 1px solid var(--interactive-accent);
-  border-radius: 50%;
+  border-radius: 10px;
   background: var(--background-secondary);
   color: var(--interactive-accent);
   opacity: 0.85;

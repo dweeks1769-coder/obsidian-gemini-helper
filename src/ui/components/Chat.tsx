@@ -1753,6 +1753,18 @@ const Chat = forwardRef<ChatRef, ChatProps>(({ plugin, onToggleSidebarWidth, onR
 		liveCallRef.current = call;
 		setLiveCall(call);
 	};
+	const openLiveRef = useRef(openLive);
+	openLiveRef.current = openLive;
+	useEffect(() => {
+		const handleOpenLive = () => {
+			if (!plugin.settings.googleApiKey.trim()) new Notice("Add the Google API key in this plugin's settings first.");
+			else openLiveRef.current();
+		};
+		plugin.settingsEmitter.on("open-live-call", handleOpenLive);
+		return () => {
+			plugin.settingsEmitter.off("open-live-call", handleOpenLive);
+		};
+	}, [plugin]);
 	const updateLiveTranscript = (transcript: Message[]) => {
 		const call = liveCallRef.current;
 		if (!call) return;
