@@ -2819,13 +2819,15 @@
 .gemini-helper-live-transcript { user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
 .gemini-helper-live-transcript p { white-space: pre-wrap; }
 
-/* Floating home button: right edge, above where the keyboard comes up */
+/* Floating home button: homeButton.ts places it, and Darren can drag it */
 .gemini-helper-home-button {
   position: fixed;
-  top: 38%;
-  right: calc(8px + env(safe-area-inset-right, 0px));
-  /* Above the side panels, just below settings and pop-ups */
-  z-index: calc(var(--layer-modal, 50) - 1);
+  /* Above the side panels, settings and pop-ups, below notices and menus */
+  z-index: calc(var(--layer-modal, 50) + 5);
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
   display: flex;
   align-items: center;
   justify-content: center;
