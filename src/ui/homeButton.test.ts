@@ -3,7 +3,7 @@ import { findHomePath, findSyncCommands } from "./homeButton";
 import { DEFAULT_SPOT, isDrag, opensUp, pointToSpot, readSpot, spotToPixels, stackHeight } from "./homeButtonPosition";
 import { dueForUpdate } from "./autoUpdate";
 import { tapCounter } from "./tapCounter";
-import { needsLock, registerHomeLock } from "./homeLock";
+import { needsLock, needsRelease, registerHomeLock } from "./homeLock";
 
 describe("findHomePath", () => {
   it("finds the vault's dashboard outside any folder", () => {
@@ -81,6 +81,67 @@ describe("home page lock", () => {
     await settle();
     expect(lock.isUnlocked()).toBe(false);
     expect(dashboard.getViewState().state.mode).toBe("preview");
+  });
+});
+
+describe("notes opened from the home page", () => {
+  const home = "Game Dashboard.md";
+  it("hands back only other notes left in Reading view, unless that's how all notes open", () => {
+    expect(needsRelease({ file: "Notes.md", mode: "preview" }, home, false)).toBe(true);
+    expect(needsRelease({ file: "Notes.md", mode: "preview" }, home, true)).toBe(false);
+    expect(needsRelease({ file: "Notes.md", mode: "source" }, home, false)).toBe(false);
+    expect(needsRelease({ file: home, mode: "preview" }, home, false)).toBe(false);
+  });
+
+  const setup = (defaultViewMode: string) => {
+    let state = { type: "markdown", state: { file: home, mode: "source" } };
+    const leaf = {
+      view: { containerEl: { classList: { toggle: vi.fn(), remove: vi.fn() }, ownerDocument: { activeElement: null }, contains: () => false } },
+      getViewState: () => state,
+      setViewState: (next: typeof state) => { state = next; return Promise.resolve(); },
+    };
+    const events: Record<string, () => void> = {};
+    const app = {
+      vault: { getMarkdownFiles: () => [{ path: home }, { path: "Notes.md" }], getConfig: () => defaultViewMode },
+      workspace: {
+        getActiveFile: () => ({ path: state.state.file }),
+        getLeavesOfType: () => [leaf],
+        onLayoutReady: (fn: () => void) => { fn(); },
+        on: (name: string, fn: () => void) => { events[name] = fn; },
+      },
+    };
+    const plugin = { app, addCommand: vi.fn(), registerEvent: vi.fn(), register: vi.fn() };
+    registerHomeLock(plugin as unknown as Parameters<typeof registerHomeLock>[0]);
+    const settle = () => new Promise<void>(resolve => { setTimeout(resolve, 0); });
+    /** Obsidian keeps the tab's mode when a link opens in it. */
+    const go = async (file: string, mode = state.state.mode) => {
+      state = { ...state, state: { file, mode } };
+      events["file-open"]();
+      events["layout-change"]();
+      await settle();
+    };
+    return { settle, go, mode: () => state.state.mode };
+  };
+
+  it("can be typed in, and the home page locks again on the way back", async () => {
+    const { settle, go, mode } = setup("source");
+    await settle();
+    expect(mode()).toBe("preview");
+    await go("Notes.md");
+    expect(mode()).toBe("source");
+    await go("Notes.md", "preview");
+    expect(mode()).toBe("preview");
+    await go(home);
+    expect(mode()).toBe("preview");
+    await go("Notes.md");
+    expect(mode()).toBe("source");
+  });
+
+  it("stays in Reading view when that's how notes are set to open", async () => {
+    const { settle, go, mode } = setup("preview");
+    await settle();
+    await go("Notes.md");
+    expect(mode()).toBe("preview");
   });
 });
 

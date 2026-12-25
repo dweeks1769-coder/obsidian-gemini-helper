@@ -8,6 +8,11 @@ export function needsLock(state: { file?: unknown; mode?: unknown } | undefined,
   return !unlocked && home !== undefined && state?.file === home && state.mode !== "preview";
 }
 
+/** Whether a note opened from the locked front page got stuck in its read-only mode. Obsidian carries the mode along when a link is tapped. */
+export function needsRelease(state: { file?: unknown; mode?: unknown } | undefined, home: string | undefined, readsByDefault: boolean): boolean {
+  return !readsByDefault && typeof state?.file === "string" && state.file !== home && state.mode === "preview";
+}
+
 export interface HomeLock {
   isUnlocked: () => boolean;
   /** Lets the front page be edited until another note is opened, or locks it again. */
@@ -18,6 +23,8 @@ export interface HomeLock {
 export function registerHomeLock(plugin: Plugin): HomeLock {
   const { app } = plugin;
   const busy = new Set<WorkspaceLeaf>();
+  // Tabs this lock put in Reading view, so only those are handed back for typing.
+  const held = new WeakSet<WorkspaceLeaf>();
   let unlocked = false;
   const homePath = () => findHomePath(app.vault.getMarkdownFiles().map(file => file.path));
 
@@ -38,6 +45,26 @@ export function registerHomeLock(plugin: Plugin): HomeLock {
     }
   };
 
+  /** Whether notes are set to open in Reading view anyway. The setting isn't in the public plugin API, so read it with care. */
+  const readsByDefault = () => {
+    const vault = app.vault as unknown as { getConfig?: (key: string) => unknown };
+    return vault.getConfig?.("defaultViewMode") === "preview";
+  };
+
+  /** Gives a note back its cursor after the front page's lock came along with the link. */
+  const release = async (leaf: WorkspaceLeaf) => {
+    if (busy.has(leaf)) return;
+    busy.add(leaf);
+    try {
+      const viewState = leaf.getViewState();
+      await leaf.setViewState({ ...viewState, state: { ...viewState.state, mode: "source" } });
+    } catch (error) {
+      console.error("Couldn't make the note editable", error);
+    } finally {
+      busy.delete(leaf);
+    }
+  };
+
   const check = () => {
     const home = homePath();
     const active = app.workspace.getActiveFile();
@@ -46,7 +73,15 @@ export function registerHomeLock(plugin: Plugin): HomeLock {
       const { state } = leaf.getViewState();
       // The title can be renamed even in Reading view, so the stylesheet stops taps on it while locked.
       leaf.view.containerEl.classList.toggle(LOCKED, !unlocked && home !== undefined && state?.file === home);
-      if (needsLock(state, home, unlocked)) void lock(leaf);
+      if (home !== undefined && state?.file === home) {
+        if (unlocked) held.delete(leaf);
+        else held.add(leaf);
+        if (needsLock(state, home, unlocked)) void lock(leaf);
+      } else if (held.has(leaf) && !busy.has(leaf) && typeof state?.file === "string") {
+        // Once only: if he switches the note to Reading view himself, it stays that way.
+        held.delete(leaf);
+        if (needsRelease(state, home, readsByDefault())) void release(leaf);
+      }
     }
   };
 
