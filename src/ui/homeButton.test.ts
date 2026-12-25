@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { findHomePath, findSyncCommands } from "./homeButton";
-import { DEFAULT_SPOT, isDrag, opensUp, pointToSpot, readSpot, spotToPixels, stackHeight } from "./homeButtonPosition";
+import { BOTTOM, DEFAULT_SPOT, isDrag, opensUp, pointToSpot, readSpot, spotToPixels, stackHeight, TOP } from "./homeButtonPosition";
 import { dueForUpdate } from "./autoUpdate";
 import { tapCounter } from "./tapCounter";
 import { needsLock, needsRelease, registerHomeLock } from "./homeLock";
@@ -151,8 +151,14 @@ describe("home button position", () => {
       const { left, top } = spotToPixels({ x, y }, 393, height);
       expect(left).toBeGreaterThanOrEqual(6);
       expect(left + 54).toBeLessThanOrEqual(393 - 6);
-      expect(top).toBeGreaterThanOrEqual(50);
+      expect(top).toBeGreaterThanOrEqual(TOP);
       expect(top + 54).toBeLessThanOrEqual(height - 6);
+    }
+  });
+  it("comes back out from behind the three dots and the bottom buttons", () => {
+    for (const x of [0, 1]) {
+      expect(spotToPixels({ x, y: 0 }, 430, 932).top).toBe(TOP);
+      expect(spotToPixels({ x, y: 1 }, 430, 932).top + 54).toBe(932 - BOTTOM);
     }
   });
   it("lands with the house where it was dropped", () => {

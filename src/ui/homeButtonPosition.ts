@@ -7,7 +7,12 @@ export const HOUSE = 54;
 export const BUTTON = 44;
 export const GAP = 8;
 const EDGE = 6;
-const TOP = 50; // keeps clear of the clock and the Dynamic Island
+// Obsidian's native phone buttons sit over every page, so a house underneath them can't be tapped or dragged out.
+export const TOP = 112; // the clock, the Dynamic Island and the row with the three dots
+export const BOTTOM = 96; // the row with the tabs, search and plus buttons
+const TALL = 600; // a shorter page is one with the keyboard up or turned sideways, where room matters more
+
+const lowEdge = (height: number) => height - (height >= TALL ? BOTTOM : EDGE);
 
 const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), Math.max(low, high));
 
@@ -16,17 +21,17 @@ export function stackHeight(count: number): number {
   return count * BUTTON + (count - 1) * GAP;
 }
 
-/** Top-left corner of the house in pixels, always fully on screen. It never moves when the shortcuts open. */
+/** Top-left corner of the house in pixels, always fully on screen and clear of the native buttons. It never moves when the shortcuts open. */
 export function spotToPixels(spot: HomeSpot, width: number, height: number): { left: number; top: number } {
   return {
     left: clamp(spot.x * width - HOUSE / 2, EDGE, width - HOUSE - EDGE),
-    top: clamp(spot.y * height - HOUSE / 2, TOP, height - HOUSE - EDGE),
+    top: clamp(spot.y * height - HOUSE / 2, TOP, lowEdge(height) - HOUSE),
   };
 }
 
 /** The shortcuts open below the house, or above it when there isn't room below and there's more above. */
 export function opensUp(top: number, height: number, count: number): boolean {
-  const below = height - EDGE - (top + HOUSE + GAP);
+  const below = lowEdge(height) - (top + HOUSE + GAP);
   const above = top - GAP - TOP;
   return below < stackHeight(count) && above > below;
 }
