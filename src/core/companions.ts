@@ -34,7 +34,7 @@ export const DOORS: Door[] = [
     id: "openrouter",
     name: "OpenRouter",
     url: OPENROUTER,
-    models: ["google/gemma-4-31b-it:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "openrouter/free"],
+    models: ["nvidia/nemotron-3.5-super-vl:free", "particle-ai/particle-1:free", "openrouter/free"],
     extra: { reasoning: { exclude: true } },
     secretId: COMPANION_SECRETS[1].id,
   },
