@@ -2911,15 +2911,16 @@
 .gemini-helper-home-locked .inline-title::before { content: none !important; display: none !important; }
 /* Which version is on the phone, small, right under the title */
 .gemini-helper-front-version { color: var(--text-muted); font-size: var(--font-ui-small); }
-/* One box for each vault, beside the versions so the page gets no longer */
-.gemini-helper-front-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.gemini-helper-front-version { flex: 0 0 auto; }
-.gemini-helper-vaults { display: flex; flex: 1 1 auto; justify-content: flex-end; gap: 5px; min-width: 0; }
-.gemini-helper-vaults button { flex: 0 1 84px; min-width: 0; min-height: 44px; height: auto; padding: 0 2px; border: 1px solid var(--interactive-accent); border-radius: 6px; background: transparent; box-shadow: none; color: var(--text-normal); font-size: 11px; font-weight: 700; }
-.gemini-helper-rooms { margin-top: 8px; }
-.gemini-helper-rooms button { flex: 1 1 0; }
-.gemini-helper-vaults button.is-here { background: var(--interactive-accent); color: var(--text-on-accent); }
-.gemini-helper-vaults button.is-missing { border-style: dashed; color: var(--text-muted); }
+/* Vaults and 3D rooms: small boxes in one column down the right side, beside the links, so the page gets no longer */
+.gemini-helper-front-side { position: relative; z-index: 2; height: 0; }
+.gemini-helper-front-side + .gemini-helper-front-version { margin: 14px 0 -8px; }
+.gemini-helper-side-boxes { position: absolute; top: 0; right: 0; width: 86px; display: flex; flex-direction: column; gap: 12px; }
+.gemini-helper-side-boxes > div { display: flex; flex-direction: column; gap: 4px; }
+.gemini-helper-side-boxes button { width: 100%; height: 40px; min-height: 40px; margin: 0; padding: 0 2px; border: 1px solid var(--interactive-accent); border-radius: 6px; background: var(--background-primary); box-shadow: none; color: var(--text-normal); font-size: 11px; font-weight: 700; }
+.gemini-helper-side-boxes button.is-here { background: var(--interactive-accent); color: var(--text-on-accent); }
+.gemini-helper-side-boxes button.is-missing { border-style: dashed; color: var(--text-muted); }
+div:has(> .gemini-helper-front-side) { min-height: 380px; }
+div:has(> .gemini-helper-front-side) .internal-embed[src*="Dashboard Links"] { margin-right: 94px; }
 
 /* The 3D test room fills the whole screen */
 .gemini-helper-room-page .modal-bg { background: #000; opacity: 1 !important; }

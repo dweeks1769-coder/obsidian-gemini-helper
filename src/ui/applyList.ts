@@ -223,16 +223,17 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     if (!section || !belongsHere(section.text, section.lineStart, section.lineEnd)) return;
     const spot = el.createDiv({ cls: "gemini-helper-apply-spot" });
     if (!ROADMAP.test(section.text)) el.prepend(spot);
-    // Right under the page's title: which versions are on the phone, with the vaults beside them.
-    const head = createDiv({ cls: "gemini-helper-front-head" });
+    // The engine's version goes right under the page's title, and the Roadmap's right above the Roadmap link.
+    const head = createDiv({ cls: "gemini-helper-front-version", text: `${plugin.manifest.name} ${plugin.manifest.version}` });
     el.prepend(head);
-    const versions = head.createDiv({ cls: "gemini-helper-front-version" });
-    versions.createDiv({ text: `${plugin.manifest.name} ${plugin.manifest.version}` });
-    const line = versions.createDiv();
-    const row = head.createDiv({ cls: "gemini-helper-vaults" });
-    // The 3D rooms, one tap away, so nobody has to dig through a menu.
-    const doors = createDiv({ cls: "gemini-helper-vaults gemini-helper-rooms" });
-    head.after(doors);
+    const line = createDiv({ cls: "gemini-helper-front-version" });
+    spot.after(line);
+    // The vaults and the 3D rooms stand in one column down the right side, beside the links, so the page gets no longer.
+    const side = createDiv({ cls: "gemini-helper-front-side" });
+    spot.after(side);
+    const column = side.createDiv({ cls: "gemini-helper-side-boxes" });
+    const row = column.createDiv();
+    const doors = column.createDiv();
     for (const { name, open: enter } of rooms()) doors.createEl("button", { text: name }).addEventListener("click", enter);
     const showVersion = () => {
       const roadmap = findRoadmap(app, ctx.sourcePath);
