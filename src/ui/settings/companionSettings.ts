@@ -19,15 +19,33 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
 
   for (const { id, name, start } of COMPANION_SECRETS) {
     const help = "Stays in this phone's keychain. It never goes in a note or a sync.";
-    const setting = new Setting(containerEl).setName(`${name} key`).setDesc(help);
+    // The dots in the box are easy to miss, so say plainly whether a key is in there.
+    const status = () => secretStorage.getSecret(id) ? "A key is saved." : "No key yet.";
+    const setting = new Setting(containerEl).setName(`${name} key`).setDesc(`${status()} ${help}`);
+    /** Saves a good key and says so, or says what's wrong with it. */
+    const keep = (value: string): boolean => {
+      const problem = keyProblem(value, start);
+      if (!problem) secretStorage.setSecret(id, value.trim());
+      setting.setDesc(problem ?? `${status()} ${help}`);
+      return !problem;
+    };
+    let box: HTMLInputElement | undefined;
     setting.addText(text => {
-      text.setPlaceholder("Paste the key here").setValue(secretStorage.getSecret(id) ?? "").onChange(value => {
-        const problem = keyProblem(value, start);
-        setting.setDesc(problem ?? (value.trim() ? "Saved." : help));
-        if (!problem) secretStorage.setSecret(id, value.trim());
-      });
+      text.setPlaceholder("Paste the key here").setValue(secretStorage.getSecret(id) ?? "").onChange(keep);
       text.inputEl.type = "password";
+      box = text.inputEl;
     });
+    // On an iPhone, Paste in a hidden box can do nothing at all. This reads the copied key straight from the phone.
+    setting.addButton(button => button.setButtonText("Paste key").onClick(async () => {
+      try {
+        const page = button.buttonEl.ownerDocument.defaultView ?? window;
+        const copied = (await page.navigator.clipboard.readText()).trim();
+        if (!copied) setting.setDesc("Nothing is copied. Copy the key in Passwords, then tap Paste key again.");
+        else if (keep(copied) && box) box.value = copied;
+      } catch {
+        setting.setDesc("The phone didn't let the key through. Tap Paste key again, then tap Paste if the phone asks.");
+      }
+    }));
   }
 
   const results = containerEl.createEl("ul");
