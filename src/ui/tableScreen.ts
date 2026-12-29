@@ -8,6 +8,9 @@ const TABLE = "Workspace/Table.md";
 const SPOTS = "Workspace/Table Layout.json";
 /** Farther than this and a tap was really a drag. */
 const WOBBLE = 5;
+/** Held this long without moving, anywhere on a card, and it lifts, the way apps do on the Home Screen. Any sooner is a scroll or a spin. */
+const HOLD_MS = 280;
+const STEADY = 9;
 const SAVE_MS = 1500;
 const PICTURES = { words: "list-checks", note: "notebook-text", person: "person-standing" } as const;
 
@@ -26,6 +29,7 @@ class TableScreen extends Modal {
   private top = 1;
   private opened = false;
   private lastLift = 0;
+  private lastHold = 0;
 
   constructor(app: App, private readonly plugin: Plugin) { super(app); }
 
@@ -48,7 +52,7 @@ class TableScreen extends Modal {
       containerEl.addEventListener(type, event => {
         event.stopPropagation();
         // Left alone, the phone takes a drag for one of its own halfway through, and the card stops dead.
-        if (event.cancelable && (event.target as Element).closest?.(".gemini-helper-card-bar, .gemini-helper-card-corner, .gemini-helper-card-person")) event.preventDefault();
+        if (event.cancelable && (event.target as Element).closest?.(".gemini-helper-card-bar, .gemini-helper-card-grip, .gemini-helper-card-corner, .gemini-helper-card-person, .gemini-helper-card.is-held")) event.preventDefault();
       }, { passive: false });
     }
     life.load();
@@ -122,8 +126,15 @@ class TableScreen extends Modal {
     // Fingers are followed by hand in drag(). A click with no finger just before it comes from a keyboard or VoiceOver.
     shrink.addEventListener("click", () => { if (Date.now() - this.lastLift > 700) this.size(shown, true); });
     toss.addEventListener("click", () => { if (Date.now() - this.lastLift > 700) this.putAway(shown); });
-    this.drag(shown, bar, false);
-    this.drag(shown, corner, true);
+    this.drag(shown, bar, "move");
+    this.drag(shown, corner, "stretch");
+    this.drag(shown, box, "hold");
+    // Letting go of a lifted card isn't a tap on whatever was under the finger.
+    box.addEventListener("click", event => {
+      if (Date.now() - this.lastHold > 400) return;
+      event.preventDefault();
+      event.stopPropagation();
+    }, true);
     this.place(shown);
     this.fill(shown);
     if (this.opened) this.glow(shown);
@@ -225,13 +236,26 @@ class TableScreen extends Modal {
     }
   }
 
-  /** One finger moves a card by its bar, or resizes it by its corner. A tap on a small one opens it, and a quick flick sideways puts it away. */
-  private drag(shown: Shown, handle: HTMLElement, resize: boolean): void {
+  /** One finger moves a card by its bar, by the strip under a person, or by holding still on it anywhere, and resizes it by its corner. A tap on a small one opens it, and a quick flick sideways puts it away. */
+  private drag(shown: Shown, handle: HTMLElement, how: "move" | "stretch" | "hold"): void {
     const { box } = shown;
+    const resize = how === "stretch";
+    let waiting: { id: number; x: number; y: number; timer: number } | undefined;
+    const calm = () => { if (waiting) window.clearTimeout(waiting.timer); waiting = undefined; };
     let grab: { id: number; x: number; y: number; dx: number; dy: number; from: Spot; tall: number; moved: boolean; shrink: boolean; toss: boolean; trail: Step[] } | undefined;
     handle.addEventListener("pointerdown", event => {
       if (grab) return;
-      event.preventDefault();
+      if (how !== "hold") { event.preventDefault(); take(event); return; }
+      calm();
+      // The other handles answer right away, and a typing box needs its own long press.
+      if (shown.spot.small || (event.target as Element).closest(".gemini-helper-card-bar, .gemini-helper-card-grip, .gemini-helper-card-corner, input, textarea")) return;
+      waiting = { id: event.pointerId, x: event.clientX, y: event.clientY, timer: window.setTimeout(() => {
+        waiting = undefined;
+        take(event);
+        box.addClass("is-held");
+      }, HOLD_MS) };
+    });
+    const take = (event: PointerEvent) => {
       const { clientWidth: width, clientHeight: height } = this.table;
       const on = (button: HTMLElement) => button.contains(event.target as Node);
       grab = {
@@ -241,8 +265,9 @@ class TableScreen extends Modal {
         moved: false, shrink: on(shown.shrink), toss: on(shown.toss), trail: [{ x: event.clientX, y: event.clientY, at: event.timeStamp }],
       };
       try { handle.setPointerCapture(event.pointerId); } catch { /* the finger is already up */ }
-    });
+    };
     handle.addEventListener("pointermove", event => {
+      if (waiting?.id === event.pointerId && Math.hypot(event.clientX - waiting.x, event.clientY - waiting.y) > STEADY) calm();
       if (!grab || event.pointerId !== grab.id) return;
       grab.dx = event.clientX - grab.x;
       grab.dy = event.clientY - grab.y;
@@ -259,10 +284,12 @@ class TableScreen extends Modal {
       box.setCssStyles({ transform: `translate3d(${grab.dx}px, ${grab.dy}px, 0)` });
     });
     const drop = (event: PointerEvent) => {
+      if (waiting?.id === event.pointerId) calm();
       if (!grab || event.pointerId !== grab.id) return;
       const { moved, shrink, toss, dx, dy, from, trail } = grab;
       grab = undefined;
       this.lastLift = Date.now();
+      if (how === "hold") this.lastHold = this.lastLift;
       box.removeClass("is-held");
       const { clientWidth: width, clientHeight: height } = this.table;
       if (moved && !resize) {
@@ -277,6 +304,7 @@ class TableScreen extends Modal {
         shown.spot = land(box.offsetLeft / width, box.offsetTop / height);
       }
       if (moved) this.keep(shown);
+      else if (how === "hold") return;
       else if (event.type !== "pointerup") return;
       else if (toss) this.putAway(shown);
       else if (shrink || shown.spot.small) this.size(shown, !shown.spot.small);
@@ -345,7 +373,8 @@ class TableScreen extends Modal {
   }
 
   /** One of the 3D people, moving. A finger spins them. */
-  private async person({ card, spot, body, life }: Shown): Promise<void> {
+  private async person(shown: Shown): Promise<void> {
+    const { card, spot, body, box, life } = shown;
     body.empty();
     if (spot.small || spot.away) return;
     const person = PEOPLE.find(({ name }) => name.toLowerCase() === card.who.toLowerCase());
@@ -353,13 +382,14 @@ class TableScreen extends Modal {
     const move = (MOVES.find(({ id, label }) => [id, label.toLowerCase()].includes(card.move.toLowerCase()))?.id ?? "idle") as MoveId;
     const view = body.createDiv({ cls: "gemini-helper-card-person" });
     const wait = body.createDiv({ cls: "gemini-helper-card-wait", text: `${person.name} is on the way...` });
-    if (card.body) body.createDiv({ text: card.body });
+    // There's always a strip under a person to grab, since a finger on the person spins them.
+    this.drag(shown, body.createDiv({ cls: "gemini-helper-card-grip", text: card.body || "Grab here to move" }), "move");
     const stage = openPeopleStage(view.createEl("canvas"));
     const page = view.ownerDocument.defaultView ?? window;
     let frame = 0, started = 0, size = "", spin = 0.35, finger: { id: number; x: number } | undefined;
     life.register(() => { page.cancelAnimationFrame(frame); stage.close(); });
     view.addEventListener("pointerdown", event => { finger = { id: event.pointerId, x: event.clientX }; try { view.setPointerCapture(event.pointerId); } catch { /* already up */ } });
-    view.addEventListener("pointermove", event => { if (finger?.id === event.pointerId) { spin -= (event.clientX - finger.x) * 0.011; finger.x = event.clientX; } });
+    view.addEventListener("pointermove", event => { if (finger?.id === event.pointerId && !box.hasClass("is-held")) { spin -= (event.clientX - finger.x) * 0.011; finger.x = event.clientX; } });
     for (const type of ["pointerup", "pointercancel"] as const) view.addEventListener(type, () => { finger = undefined; });
     const loop = (now: number) => {
       frame = page.requestAnimationFrame(loop);

@@ -3014,7 +3014,7 @@ div:has(> .gemini-helper-front-side) .internal-embed[src*="Dashboard Links"] { m
 /* The table: a dark felt top, cards he can slide, shrink and stretch. Small controls, so the table gets the room */
 .gemini-helper-table .modal-content { display: flex; flex-direction: column; background: #17201b; }
 .gemini-helper-table-bar { flex: none; display: flex; align-items: center; gap: 6px; padding: calc(env(safe-area-inset-top, 0px) + 2px) 8px 4px; color: rgba(255, 226, 173, 0.7); font-size: 11px; }
-.gemini-helper-table-bar span { flex: 1 1 auto; min-width: 0; }
+.gemini-helper-table-bar span { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* They look small, but the space around them counts as the button too */
 .gemini-helper-table-bar button { position: relative; flex: none; width: auto; height: 28px; min-height: 0; margin: 0; padding: 0 9px; border: 1px solid rgba(255, 226, 173, 0.35); border-radius: 14px; background: #231d16; box-shadow: none; color: #ffe2ad; font-size: 12px; line-height: 1; }
 .gemini-helper-table-bar button::after { content: ""; position: absolute; inset: -8px -3px; }
@@ -3025,14 +3025,18 @@ div:has(> .gemini-helper-front-side) .internal-embed[src*="Dashboard Links"] { m
 .gemini-helper-card-title { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .gemini-helper-card-bar button { flex: none; width: 40px; height: 38px; margin: 0; padding: 0; border: none; background: transparent; box-shadow: none; color: var(--text-muted); font-size: 18px; }
 .gemini-helper-card-body { flex: 1 1 auto; min-height: 0; padding: 2px 14px 20px; overflow-y: auto; overscroll-behavior: contain; }
+/* A long press lifts the card, so it mustn't pick out words or pop up a menu */
+.gemini-helper-card-body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.gemini-helper-card-body :is(input, textarea) { user-select: text; -webkit-user-select: text; }
 .gemini-helper-card-body img { max-width: 100%; border-radius: 6px; }
 .gemini-helper-card-corner { position: absolute; right: 0; bottom: 0; width: 40px; height: 40px; touch-action: none; cursor: nwse-resize; }
 .gemini-helper-card-corner::after { content: ""; position: absolute; right: 5px; bottom: 5px; width: 11px; height: 11px; border: solid var(--interactive-accent); border-width: 0 3px 3px 0; border-radius: 0 0 5px 0; }
 /* A person fills whatever room the card has */
-.gemini-helper-card.is-person .gemini-helper-card-body { display: flex; flex-direction: column; overflow: hidden; }
-.gemini-helper-card-person { position: relative; flex: 1 1 280px; min-height: 120px; margin: 0 -14px 6px; touch-action: none; }
+.gemini-helper-card.is-person .gemini-helper-card-body { display: flex; flex-direction: column; padding-bottom: 0; overflow: hidden; }
+.gemini-helper-card-person { position: relative; flex: 1 1 280px; min-height: 120px; margin: 0 -14px; touch-action: none; }
+.gemini-helper-card-grip { flex: none; margin: 0 -14px; padding: 11px 44px 11px 14px; background: var(--background-secondary); color: var(--text-muted); font-size: 13px; line-height: 1.25; touch-action: none; cursor: grab; }
 .gemini-helper-card-person canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.gemini-helper-card.is-held { will-change: transform; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.65); }
+.gemini-helper-card.is-held { will-change: transform; border-color: #ffb000; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.65), 0 0 0 2px #ffb000; }
 .gemini-helper-card.is-flying { transition: transform 0.2s ease-in; }
 .gemini-helper-card.is-gliding { transition: left 0.22s ease-out, top 0.22s ease-out, width 0.22s ease-out; }
 /* Shrunk: a little square with a picture and its name. Tap it to open it again */
