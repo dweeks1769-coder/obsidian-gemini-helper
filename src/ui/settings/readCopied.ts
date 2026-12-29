@@ -17,6 +17,7 @@ export async function readCopied(ways: [string, () => Promise<string | undefined
 export function withLimit<T>(work: Promise<T>, ms: number): Promise<T | undefined> {
   return new Promise((resolve, reject) => {
     const timer = window.setTimeout(() => { resolve(undefined); }, ms);
-    work.then(resolve, reject).finally(() => { window.clearTimeout(timer); });
+    const stop = () => { window.clearTimeout(timer); };
+    work.then(value => { stop(); resolve(value); }, (error: unknown) => { stop(); reject(error instanceof Error ? error : new Error(String(error))); });
   });
 }

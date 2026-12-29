@@ -295,7 +295,14 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       twice: run("Chat button", actions.openChat),
     },
     // Leaves settings and pop-ups open, since those are what Claude needs to see.
-    { icon: "eye", label: "Show Claude this screen", act: () => { phoneMap.showScreen(); }, stay: true },
+    {
+      icon: "eye",
+      label: "Show Claude this screen. Tap twice to open the Claude app, to send a picture",
+      act: () => { phoneMap.showScreen(); },
+      // Claude's app has no link of its own for photos, so this goes as far as it can: the app itself.
+      twice: () => { window.open("claude://"); },
+      stay: true,
+    },
   ];
 
   app.workspace.onLayoutReady(() => {
@@ -392,7 +399,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
           }
           clearThen(doc, () => { act({ x: left, y: top }, () => { clearThen(doc, goHome); }); });
         };
-        addButton(extras, icon, label, twice ? tapCounter(once, pick(twice), timers) : once);
+        addButton(extras, icon, label, twice ? tapCounter(once, stay ? () => { foldAll(); twice(); } : pick(twice), timers) : once);
       }
 
       // Fingers are followed by hand: iPhones drop the browser's own click when a tap wobbles.
