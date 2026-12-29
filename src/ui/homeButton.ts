@@ -11,6 +11,7 @@ import { registerPhoneMap } from "./phoneMap";
 import { registerApplyList } from "./applyList";
 import { findHomePath } from "./homePath";
 import { registerWantedUpdate } from "./wantedUpdate";
+import { openVaultMenu, vaultDoor } from "./vaultBoxes";
 import { registerRooms } from "../rooms/roomScreen";
 import { testOnce } from "./settings/companionSettings";
 
@@ -284,6 +285,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
     { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
     { icon: "menu", label: "Open menu", act: (at, home) => { openLinesMenu(plugin, at, home, plugin.manifest.version, lock, switches, phoneMap.showScreen, ready, rooms); } },
+    { icon: vaultDoor(), label: "Go to another vault", act: at => { openVaultMenu(app, ready.vaults(), at); } },
     {
       icon: "audio-lines",
       label: "Start a conversation. Tap twice to open the chat instead",

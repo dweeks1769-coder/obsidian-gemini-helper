@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { parseVaults, vaultLink } from "../vaultBoxes";
 
-vi.mock("obsidian", () => ({ Notice: class { /* nothing to show in a test */ } }));
+vi.mock("obsidian", () => ({ addIcon: vi.fn(), Menu: class { /* nothing to show in a test */ }, Notice: class { /* nothing to show in a test */ } }));
 
 describe("vault boxes", () => {
   it("reads the vaults and which ones aren't made yet", () => {

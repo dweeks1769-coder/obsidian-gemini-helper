@@ -34,7 +34,7 @@ function findRoadmap(app: App, page: string): TFile | null {
 }
 
 /** Everything Claude has ready, on the front page, with one button for all of it. */
-export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wants, rooms }: Tools): { open: () => void; count: () => number; safeJobs: Toggle } {
+export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wants, rooms }: Tools): { open: () => void; count: () => number; safeJobs: Toggle; vaults: () => Vault[] } {
   const { app } = plugin;
   const cards = new Set<() => void>();
   let jobs: Job[] = [];
@@ -281,5 +281,5 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     plugin.registerEvent(app.vault.on("delete", look));
   });
   const safeJobs = registerSafeJobs(plugin, { waiting: left, atHome: () => app.workspace.getActiveFile()?.path === homePath(), run: picked => run(picked, true) });
-  return { open, count: () => left().length, safeJobs };
+  return { vaults: () => vaults, open, count: () => left().length, safeJobs };
 }
