@@ -1,0 +1,31 @@
+<script type="importmap">{"imports":{"three":"/three/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three'; import {FBXLoader} from '/js/examples/jsm/loaders/FBXLoader.js'; import {mergeVertices} from '/js/examples/jsm/utils/BufferGeometryUtils.js';
+const L=new FBXLoader(); const get=async f=>L.parse(await (await fetch('/raw/'+f)).arrayBuffer(),'');
+const g=await get('Security_Male_01.fbx'); g.updateMatrixWorld(true);
+const m=g.children.find(c=>c.isSkinnedMesh), M=m.material;
+const info={meshMatrix:m.matrixWorld.toArray(),bind:m.bindMatrix.toArray(),mats:M.map(x=>x.name)};
+// sort triangles by material
+const G=m.geometry, order=[[],[],[]];
+for(const q of G.groups) for(let i=q.start;i<q.start+q.count;i++) order[q.materialIndex].push(i);
+let geo=G.clone(); geo.clearGroups(); geo=mergeVertices(geo,1e-4);
+const ix=geo.index.array, parts=order.map(o=>o.map(i=>ix[i]));
+const A=n=>Array.from(geo.attributes[n].array);
+const bones=[]; g.traverse(b=>{if(b.isBone)bones.push(b)});
+const sk=m.skeleton.bones; const list=bones;
+const P=new T.Vector3,Q=new T.Quaternion,S=new T.Vector3;
+const rest=list.map(b=>{b.matrixWorld.decompose(P,Q,S);return {name:b.name,parent:list.indexOf(b.parent),wp:P.toArray(),wq:Q.toArray(),ws:S.toArray(),lp:b.position.toArray(),lq:b.quaternion.toArray()}});
+const inv=sk.map((b,i)=>m.skeleton.boneInverses[i].toArray());
+const clips={};
+for(const [k,f,a,z,fps] of [['idle','m_idle_neutral_01.max.fbx',0,99,15],['look','m_idle_look_around_01.max.fbx',0,99,15],['walk','m_walk_neutral_01.max.fbx',0,99,30],['talk','m_gestic_talk_neutral_01.max.fbx',0,35.5,15]]){
+ const s=await get(f), by={}; s.traverse(b=>{if(!by[b.name])by[b.name]=b});
+ const mix=new T.AnimationMixer(s), c=s.animations[0]; mix.clipAction(c).play();
+ const end=Math.min(z,c.duration), n=Math.round((end-a)*fps), fr=[];
+ for(let i=0;i<=n;i++){ mix.setTime(Math.min(a+i*(end-a)/n, c.duration-1e-4)); s.updateMatrixWorld(true);
+  const row={q:[],p:[],h:null};
+  for(const b of list){const o=by[b.name]; if(!o){row.q.push(null);row.p.push(null);continue} o.matrixWorld.decompose(P,Q,S); row.q.push(Q.toArray()); row.p.push(P.toArray());}
+  const h=by.MotionExtractionHelper; if(h){h.matrixWorld.decompose(P,Q,S); row.h=[P.toArray(),Q.toArray()]} fr.push(row)}
+ clips[k]={duration:end-a,frames:fr,parents:list.map(b=>by[b.name]?.parent?.name)};
+}
+window.out={info,parts,position:A('position'),normal:A('normal'),uv:A('uv'),skinIndex:A('skinIndex'),skinWeight:A('skinWeight'),rest,skel:sk.map(b=>list.indexOf(b)),inv,clips};
+</script>
