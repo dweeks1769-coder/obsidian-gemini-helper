@@ -9521,6 +9521,22 @@ div:has(> .gemini-helper-front-side) .internal-embed[src*="Dashboard Links"] { m
 .gemini-helper-apply-buffer { min-height: 24px; margin: 28px 0 18px; text-align: center; font-weight: 700; }
 .gemini-helper-apply-list summary { min-height: 44px; padding: 10px 0; }
 
+/* The workbench: one question at a time, with buttons a thumb can't miss */
+.gemini-helper-bench { margin: 8px 0 24px; padding: 14px; border: 1px solid var(--interactive-accent); border-radius: 12px; }
+.gemini-helper-bench .gemini-helper-bench-ask { margin: 0 0 12px; font-size: 1.15em; font-weight: 700; }
+.gemini-helper-bench-options { display: flex; flex-direction: column; gap: 10px; }
+.gemini-helper-bench button { display: block; width: 100%; min-height: 56px; height: auto; margin: 0; padding: 10px 14px; border: 1px solid var(--interactive-accent); border-radius: 10px; background: var(--background-secondary); box-shadow: none; color: var(--text-normal); font-size: 1em; white-space: normal; text-align: left; }
+.gemini-helper-bench button.is-picked { border-width: 3px; }
+.gemini-helper-bench-tag { color: var(--text-muted); font-size: var(--font-ui-small); }
+.gemini-helper-bench-typed { display: flex; gap: 8px; }
+.gemini-helper-bench .gemini-helper-bench-typed input { flex: 1 1 auto; min-width: 0; height: 56px; padding: 0 12px; border: 1px solid var(--interactive-accent); border-radius: 10px; background: var(--background-primary); color: var(--text-normal); font-size: 16px; }
+.gemini-helper-bench .gemini-helper-bench-typed button { flex: 0 0 76px; width: 76px; text-align: center; }
+.gemini-helper-bench-note { margin-top: 12px; }
+.gemini-helper-bench-note:empty { display: none; }
+.gemini-helper-bench-done { padding: 12px 14px; border-radius: 10px; background: var(--interactive-accent); color: var(--text-on-accent); font-weight: 700; }
+.gemini-helper-bench-done .gemini-helper-bench-tag { color: inherit; font-weight: 400; }
+.gemini-helper-bench button.gemini-helper-bench-change { margin-top: 10px; min-height: 48px; text-align: center; }
+
 /* Chat's top buttons were half the size a finger needs, so taps missed. This goes by touch screen, because a side page may not know it's on a phone */
 @media (pointer: coarse) {
   .gemini-helper-chat-header .gemini-helper-header-btn { min-width: 44px; min-height: 44px; justify-content: center; touch-action: manipulation; }
