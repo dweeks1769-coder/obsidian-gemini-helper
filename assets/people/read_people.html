@@ -1,0 +1,30 @@
+<script type="importmap">{"imports":{"three":"/three/three.module.js"}}</script>
+<script type="module">
+// Reads one Rocketbox person (?person=Name) or one set of moves (?moves=m or f, with window.wanted filled in by dump_people.py) out of the FBX files.
+import * as T from 'three'; import {FBXLoader} from '/js/examples/jsm/loaders/FBXLoader.js'; import {mergeVertices} from '/js/examples/jsm/utils/BufferGeometryUtils.js';
+const L=new FBXLoader(), get=async f=>L.parse(await (await fetch('/raw/'+f)).arrayBuffer(),'');
+const P=new T.Vector3,Q=new T.Quaternion,S=new T.Vector3;
+window.readPerson=async name=>{
+ const g=await get(name+'.fbx'); g.updateMatrixWorld(true);
+ const skins=[]; g.traverse(c=>{if(c.isSkinnedMesh)skins.push(c)});
+ const m=skins[0], M=[m.material].flat(), G=m.geometry, order=M.map(()=>[]);
+ if(G.groups.length) for(const q of G.groups) for(let i=q.start;i<q.start+q.count;i++) order[q.materialIndex].push(i);
+ else for(let i=0;i<G.attributes.position.count;i++) order[0].push(i);
+ let geo=G.clone(); geo.clearGroups(); geo.morphAttributes={}; for(const k of Object.keys(geo.attributes)) if(!['position','normal','uv','skinIndex','skinWeight'].includes(k)) geo.deleteAttribute(k);
+ geo=mergeVertices(geo,1e-4);
+ const ix=geo.index.array, A=n=>Array.from(geo.attributes[n].array), bones=[]; g.traverse(b=>{if(b.isBone)bones.push(b)});
+ const sk=m.skeleton.bones;
+ const rest=bones.map(b=>{b.matrixWorld.decompose(P,Q,S);return {name:b.name,parent:bones.indexOf(b.parent),wp:P.toArray(),wq:Q.toArray(),ws:S.toArray(),lp:b.position.toArray(),lq:b.quaternion.toArray()}});
+ return {meshes:skins.length,materials:M.map(x=>({name:x.name,map:x.map?.name,transparent:x.transparent})),bind:m.bindMatrix.toArray(),parts:order.map(o=>o.map(i=>ix[i])),
+  position:A('position'),normal:A('normal'),uv:A('uv'),skinIndex:A('skinIndex'),skinWeight:A('skinWeight'),rest,skel:sk.map(b=>bones.indexOf(b)),inv:m.skeleton.boneInverses.map(i=>i.toArray())};
+};
+window.readMove=async(file,from,to,fps)=>{
+ const s=await get(file), list=[]; s.updateMatrixWorld(true); s.traverse(b=>{if(b.name)list.push(b)});
+ const mix=new T.AnimationMixer(s), c=s.animations[0]; mix.clipAction(c).play();
+ const end=Math.min(to,c.duration), n=Math.max(1,Math.round((end-from)*fps)), frames=[];
+ for(let i=0;i<=n;i++){ mix.setTime(Math.min(from+i*(end-from)/n,c.duration-1e-4)); s.updateMatrixWorld(true);
+  frames.push(list.map(o=>{o.matrixWorld.decompose(P,Q,S);return [...Q.toArray().map(v=>+v.toFixed(6)),...P.toArray().map(v=>+v.toFixed(4))]})); }
+ return {whole:c.duration,duration:end-from,names:list.map(o=>o.name),parents:list.map(o=>o.parent?.name??null),frames};
+};
+window.ready=true;
+</script>
