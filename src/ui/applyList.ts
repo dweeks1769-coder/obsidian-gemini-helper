@@ -220,6 +220,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
     if (frontPage) naming = nameFrontPage(app, frontPage);
     else new Notice("Claude hasn't picked a new name for the front page.");
   } });
+  // A job with files to move also runs this one. An older version doesn't have it, so it stops there instead of skipping the moves.
+  plugin.addCommand({ id: "ready-to-move", name: "Check that files can be moved", icon: "folder-input", callback: () => { filesFor(app); } });
   plugin.addCommand({ id: "open-apply-list", name: "What Claude has ready", icon: "list-checks", callback: open });
   app.workspace.onLayoutReady(() => {
     void read();
