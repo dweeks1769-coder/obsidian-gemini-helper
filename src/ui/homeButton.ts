@@ -15,6 +15,7 @@ import { registerWantedUpdate } from "./wantedUpdate";
 import { openVaultMenu, vaultDoor } from "./vaultBoxes";
 import { registerWorkbench } from "./workbench";
 import { registerTable } from "./tableScreen";
+import { sendPicture } from "./sendPicture";
 import { registerRooms } from "../rooms/roomScreen";
 import { testOnce } from "./settings/companionSettings";
 
@@ -189,14 +190,14 @@ function syncAndUpdate(plugin: Plugin): void {
 }
 
 /** The same list as Obsidian's three lines button. That list isn't in the public plugin API, so read it with care. */
-function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, goHome: () => void, version: string, lock: HomeLock, switches: { title: string; toggle: Toggle }[], showScreen: () => void, ready: { open: () => void; count: () => number }, rooms: { title: string; open: () => void }[]): Menu {
+function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, goHome: () => void, version: string, lock: HomeLock, switches: { title: string; toggle: Toggle }[], showScreen: () => void, ready: { open: () => void; count: () => number }, rooms: { title: string; open: () => void; tucked?: boolean }[]): Menu {
   const { app } = plugin;
   const { leftRibbon } = app.workspace as unknown as { leftRibbon?: { items?: RibbonItem[] } };
   const { commands } = app as App & { commands?: { executeCommandById?: (id: string) => boolean } };
   const menu = new Menu();
   menu.addItem(entry => entry.setTitle("Go home").setIcon("house").onClick(goHome));
   if (ready.count()) menu.addItem(entry => entry.setTitle(`Claude has ${ready.count()} ready`).setIcon("list-checks").onClick(ready.open));
-  for (const { title, open } of rooms) menu.addItem(entry => entry.setTitle(title).setIcon("box").onClick(open));
+  for (const { title, open, tucked } of rooms) if (!tucked) menu.addItem(entry => entry.setTitle(title).setIcon("box").onClick(open));
   menu.addItem(entry => entry.setTitle("Sync and update").setIcon("refresh-cw").onClick(() => { syncAndUpdate(plugin); }));
   menu.addItem(entry => entry.setTitle("Show Claude this screen").setIcon("eye").onClick(showScreen));
   menu.addItem(entry => entry.setTitle(lock.isUnlocked() ? "Lock home page" : "Unlock home page to edit")
@@ -283,6 +284,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     sync: () => startSync(app),
   });
   plugin.addCommand({ id: "go-home", name: "Go home", icon: "house", callback: goHome });
+  plugin.addCommand({ id: "send-picture", name: "Send Claude a picture", icon: "image", callback: () => { sendPicture(app, activeDocument, () => startSync(app)); } });
   plugin.addCommand({ id: "sync-and-update", name: "Sync and update", icon: "refresh-cw", callback: () => { syncAndUpdate(plugin); } });
   plugin.addRibbonIcon("house", "Go home", goHome);
   const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void) => void; twice?: () => void; stay?: boolean }[] = [
@@ -299,10 +301,9 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     // Leaves settings and pop-ups open, since those are what Claude needs to see.
     {
       icon: "eye",
-      label: "Show Claude this screen. Tap twice to open the Claude app, to send a picture",
+      label: "Show Claude this screen. Tap twice to send a picture from your photos",
       act: () => { phoneMap.showScreen(); },
-      // Claude's app has no link of its own for photos, so this goes as far as it can: the app itself.
-      twice: () => { window.open("claude://"); },
+      twice: () => { sendPicture(app, activeDocument, () => startSync(app)); },
       stay: true,
     },
   ];

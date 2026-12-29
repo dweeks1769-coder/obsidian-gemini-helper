@@ -19,7 +19,7 @@ const DONE_KEY = "rpg-engine-apply-list-done";
 const pause = (ms: number) => new Promise<void>(resolve => { window.setTimeout(resolve, ms); });
 const why = (error: unknown) => error instanceof Error ? error.message : String(error);
 
-interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void; wants: (version: string) => void; rooms: () => { name: string; open: () => void }[] }
+interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void; wants: (version: string) => void; rooms: () => { name: string; open: () => void; tucked?: boolean }[] }
 
 /** The Roadmap the front page links to, on the page itself or in a note shown inside it. */
 function findRoadmap(app: App, page: string): TFile | null {
@@ -234,7 +234,22 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     const column = side.createDiv({ cls: "gemini-helper-side-boxes" });
     const row = column.createDiv();
     const doors = column.createDiv();
-    for (const { name, open: enter } of rooms()) doors.createEl("button", { text: name }).addEventListener("click", enter);
+    const addDoor = (to: HTMLElement, { name, open: enter }: { name: string; open: () => void }) => { to.createEl("button", { text: name }).addEventListener("click", enter); };
+    for (const room of rooms()) if (!room.tucked) addDoor(doors, room);
+    // Things he isn't using now stay behind an arrow, one tap away.
+    const spare = rooms().filter(({ tucked }) => tucked);
+    if (spare.length) {
+      const arrow = doors.createEl("button", { text: "MORE ▾", attr: { "aria-expanded": "false" } });
+      const drawer = doors.createDiv({ cls: "gemini-helper-side-drawer" });
+      for (const room of spare) addDoor(drawer, room);
+      drawer.hide();
+      arrow.addEventListener("click", () => {
+        const open = !drawer.isShown();
+        drawer.toggle(open);
+        arrow.setText(open ? "LESS ▴" : "MORE ▾");
+        arrow.setAttribute("aria-expanded", String(open));
+      });
+    }
     const showVersion = () => {
       const roadmap = findRoadmap(app, ctx.sourcePath);
       if (!roadmap) return;

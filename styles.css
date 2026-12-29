@@ -9497,6 +9497,7 @@ button.gemini-helper-fork-btn {
 .gemini-helper-side-boxes { position: absolute; top: 0; right: 0; width: 86px; display: flex; flex-direction: column; gap: 12px; }
 .gemini-helper-side-boxes > div { display: flex; flex-direction: column; gap: 4px; }
 .gemini-helper-side-boxes button { width: 100%; height: 40px; min-height: 40px; margin: 0; padding: 0 2px; border: 1px solid var(--interactive-accent); border-radius: 6px; background: var(--background-primary); box-shadow: none; color: var(--text-normal); font-size: 11px; font-weight: 700; line-height: 1.1; white-space: normal; }
+.gemini-helper-side-drawer { display: flex; flex-direction: column; gap: 4px; }
 .gemini-helper-side-boxes button.is-here { background: var(--interactive-accent); color: var(--text-on-accent); }
 .gemini-helper-side-boxes button.is-missing { border-style: dashed; color: var(--text-muted); }
 div:has(> .gemini-helper-front-side) { min-height: 424px; }
@@ -9594,12 +9595,12 @@ div:has(> .gemini-helper-front-side) .internal-embed[src*="Dashboard Links"] { m
 .gemini-helper-table .modal-content { display: flex; flex-direction: column; background: #17201b; }
 .gemini-helper-table-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 6px) 10px 6px; color: #ffe2ad; font-size: 13px; }
 .gemini-helper-table-bar span { flex: 1 1 auto; }
-.gemini-helper-table-bar button { min-height: 44px; margin: 0; padding: 0 14px; border: 1px solid rgba(255, 226, 173, 0.4); border-radius: 8px; background: #231d16; box-shadow: none; color: #ffe2ad; }
+.gemini-helper-table-bar button { min-height: 44px; margin: 0; padding: 0 10px; border: 1px solid rgba(255, 226, 173, 0.4); border-radius: 8px; background: #231d16; box-shadow: none; color: #ffe2ad; }
 .gemini-helper-table-top { position: relative; flex: 1 1 auto; min-height: 0; margin-bottom: env(safe-area-inset-bottom, 0px); overflow: hidden; background: radial-gradient(rgba(255, 226, 173, 0.13) 1.5px, transparent 1.5px) 0 0 / 26px 26px; }
 .gemini-helper-card { position: absolute; display: flex; flex-direction: column; border: 1px solid var(--interactive-accent); border-radius: 12px; background: var(--background-primary); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); color: var(--text-normal); overflow: hidden; }
 .gemini-helper-card-bar { flex: none; display: flex; align-items: center; min-height: 46px; padding-left: 12px; background: var(--background-secondary); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
 .gemini-helper-card-title { flex: 1 1 auto; min-width: 0; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.gemini-helper-card-bar button { flex: none; width: 50px; height: 46px; margin: 0; border: none; background: transparent; box-shadow: none; color: inherit; font-size: 24px; }
+.gemini-helper-card-bar button { flex: none; width: 44px; height: 46px; margin: 0; padding: 0; border: none; background: transparent; box-shadow: none; color: inherit; font-size: 24px; }
 .gemini-helper-card-body { flex: 1 1 auto; min-height: 0; padding: 4px 14px 22px; overflow-y: auto; overscroll-behavior: contain; }
 .gemini-helper-card-body img { max-width: 100%; border-radius: 6px; }
 .gemini-helper-card-corner { position: absolute; right: 0; bottom: 0; width: 40px; height: 40px; touch-action: none; cursor: ew-resize; }
@@ -9615,3 +9616,4 @@ div:has(> .gemini-helper-front-side) .internal-embed[src*="Dashboard Links"] { m
 .gemini-helper-card.is-small.is-new { border-color: #ffb000; box-shadow: 0 0 0 4px rgba(255, 176, 0, 0.6); }
 @keyframes gemini-helper-card-new { from { box-shadow: 0 0 0 8px rgba(255, 176, 0, 0.75); } to { box-shadow: 0 0 0 0 rgba(255, 176, 0, 0); } }
 @media (prefers-reduced-motion: reduce) { .gemini-helper-card.is-new { animation: none; } }
+.gemini-helper-picture-picker { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

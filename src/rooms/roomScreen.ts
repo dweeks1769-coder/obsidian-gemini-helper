@@ -247,14 +247,14 @@ class RoomScreen extends Modal {
   }
 }
 
-interface Room { id: string; title: string; name: string; open3D: (canvas: HTMLCanvasElement) => Engine; compares?: boolean }
+interface Room { id: string; title: string; name: string; open3D: (canvas: HTMLCanvasElement) => Engine; compares?: boolean; /** Put behind the arrow on the Dashboard. */ tucked?: boolean }
 
 /** One command for each engine's room. They open the same way, so the test is fair. */
-export function registerRooms(plugin: Plugin): { title: string; name: string; open: () => void }[] {
+export function registerRooms(plugin: Plugin): { title: string; name: string; open: () => void; tucked?: boolean }[] {
   const rooms: Room[] = [
     { id: "test-room-three", title: "Test room: three.js", name: "three.js", open3D: openThreeRoom },
-    { id: "test-room-little", title: "Test room: LittleJS", name: "LittleJS", open3D: openLittleRoom },
-    { id: "test-room-babylon", title: "Test room: Babylon Lite", name: "Babylon Lite", open3D: openBabylonRoom },
+    { id: "test-room-little", title: "Test room: LittleJS", name: "LittleJS", open3D: openLittleRoom, tucked: true },
+    { id: "test-room-babylon", title: "Test room: Babylon Lite", name: "Babylon Lite", open3D: openBabylonRoom, tucked: true },
     // Kept apart from the speed tests, so all three engines are compared with the same stand-in.
     { id: "test-room-dutch", title: "Test room: the real Dutch", name: "Real Dutch", compares: false, open3D: (canvas: HTMLCanvasElement) => {
       const file = dutchFile(plugin);
@@ -284,10 +284,10 @@ export function registerRooms(plugin: Plugin): { title: string; name: string; op
   const allTitle = "Test room: crowd test for every engine";
   plugin.addCommand({ id: "test-room-all", name: allTitle, icon: "users", callback: openAll });
 
-  const doors = rooms.map(({ id, title, name, open3D, compares }: Room) => {
+  const doors = rooms.map(({ id, title, name, open3D, compares, tucked }: Room) => {
     const open = () => { new RoomScreen(plugin.app, name, open3D, compares).open(); };
     plugin.addCommand({ id, name: title, icon: "box", callback: open });
-    return { title, name, open };
+    return { title, name, open, tucked };
   });
   return [registerPeople(plugin), ...doors, { title: allTitle, name: "Test all", open: openAll }];
 }

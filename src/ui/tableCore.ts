@@ -2,7 +2,7 @@
 export type Kind = "words" | "note" | "person";
 export interface Card { id: string; title: string; kind: Kind; /** The note, for a note card. */ file: string; who: string; move: string; at: { x: number; y: number }; width: number; small: boolean; body: string; source: string }
 /** Where one card sits. x, y and width are shares of the table, so turning the phone keeps things in place. */
-export interface Spot { x: number; y: number; width: number; small: boolean }
+export interface Spot { x: number; y: number; width: number; small: boolean; /** Tossed off the table. It waits in the put away list. */ away?: boolean }
 
 export const TILE = 84;
 const KINDS: Kind[] = ["words", "note", "person"];
@@ -44,8 +44,8 @@ export function readSpots(text: string): Map<string, Spot> {
   try { data = JSON.parse(text); } catch { return spots; }
   if (typeof data !== "object" || data === null) return spots;
   for (const [id, value] of Object.entries(data as Record<string, Partial<Spot> | null>)) {
-    const { x, y, width, small } = value ?? {};
-    if ([x, y, width].every(number => typeof number === "number" && Number.isFinite(number))) spots.set(id, { x, y, width, small: small === true } as Spot);
+    const { x, y, width, small, away } = value ?? {};
+    if ([x, y, width].every(number => typeof number === "number" && Number.isFinite(number))) spots.set(id, { x, y, width, small: small === true, ...(away === true && { away }) } as Spot);
   }
   return spots;
 }
@@ -53,7 +53,7 @@ export function readSpots(text: string): Map<string, Spot> {
 const round = (value: number) => Math.round(value * 1000) / 1000;
 /** Easy for Claude to read: one line for each card. Spots for cards that were taken down stay, in case they come back. */
 export function writeSpots(spots: Map<string, Spot>): string {
-  const lines = Array.from(spots, ([id, { x, y, width, small }]) => `  ${JSON.stringify(id)}: ${JSON.stringify({ x: round(x), y: round(y), width: round(width), small })}`);
+  const lines = Array.from(spots, ([id, { x, y, width, small, away }]) => `  ${JSON.stringify(id)}: ${JSON.stringify({ x: round(x), y: round(y), width: round(width), small, ...(away && { away }) })}`);
   return `{\n${lines.join(",\n")}\n}\n`;
 }
 

@@ -1,4 +1,4 @@
-import { Component, MarkdownRenderer, Modal, normalizePath, Notice, TFile, type App, type Plugin } from "obsidian";
+import { Component, MarkdownRenderer, Menu, Modal, normalizePath, Notice, TFile, type App, type Plugin } from "obsidian";
 import { PEOPLE, personFiles } from "../rooms/peopleFiles";
 import { MOVES, openPeopleStage, type MoveId } from "../rooms/peopleStage";
 import { claudeFolder } from "./phoneMap";
@@ -10,7 +10,7 @@ const SPOTS = "Workspace/Table Layout.json";
 const WOBBLE = 8;
 const SAVE_MS = 1500;
 
-interface Shown { card: Card; spot: Spot; box: HTMLElement; title: HTMLElement; body: HTMLElement; shrink: HTMLElement; /** Notes and pictures this card draws from. */ from: Set<string>; life: Component; turn: number }
+interface Shown { card: Card; spot: Spot; box: HTMLElement; title: HTMLElement; body: HTMLElement; shrink: HTMLElement; toss: HTMLElement; /** Notes and pictures this card draws from. */ from: Set<string>; life: Component; turn: number }
 
 /** The table, full screen. Claude puts cards up through his note, and they change here as the note syncs in. */
 class TableScreen extends Modal {
@@ -19,6 +19,7 @@ class TableScreen extends Modal {
   private spots = new Map<string, Spot>();
   private table!: HTMLElement;
   private status!: HTMLElement;
+  private awayButton!: HTMLElement;
   private saving = 0;
   private reading: Promise<void> = Promise.resolve();
   private top = 1;
@@ -35,6 +36,9 @@ class TableScreen extends Modal {
     modalEl.addClasses(["gemini-helper-room", "gemini-helper-table"]);
     const bar = contentEl.createDiv({ cls: "gemini-helper-table-bar" });
     this.status = bar.createSpan({ text: "Setting the table..." });
+    this.awayButton = bar.createEl("button");
+    this.awayButton.addEventListener("click", () => { this.showAway(); });
+    this.countAway();
     bar.createEl("button", { text: "Shrink all" }).addEventListener("click", () => { this.shrinkAll(); });
     bar.createEl("button", { text: "Leave" }).addEventListener("click", () => { this.close(); });
     this.table = contentEl.createDiv({ cls: "gemini-helper-table-top" });
@@ -90,6 +94,7 @@ class TableScreen extends Modal {
       this.glow(shown);
     }
     this.opened = true;
+    this.countAway();
     const time = new Date(file instanceof TFile ? file.stat.mtime : Date.now()).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     this.status.setText(cards.length ? `Last change ${time}` : "The table is empty. Claude hasn't put anything up.");
   }
@@ -100,14 +105,16 @@ class TableScreen extends Modal {
     const bar = box.createDiv({ cls: "gemini-helper-card-bar" });
     const title = bar.createDiv({ cls: "gemini-helper-card-title", text: card.title });
     const shrink = bar.createEl("button", { text: "–", attr: { "aria-label": `Shrink ${card.title}` } });
+    const toss = bar.createEl("button", { text: "✕", attr: { "aria-label": `Put ${card.title} away` } });
     const body = box.createDiv({ cls: "gemini-helper-card-body" });
     const corner = box.createDiv({ cls: "gemini-helper-card-corner", attr: { "aria-label": `Resize ${card.title}` } });
-    const shown: Shown = { card, spot: spotFor(card, this.spots), box, title, body, shrink, from: new Set(), life: new Component(), turn: 0 };
+    const shown: Shown = { card, spot: spotFor(card, this.spots), box, title, body, shrink, toss, from: new Set(), life: new Component(), turn: 0 };
     this.cards.set(card.id, shown);
     this.lift(shown);
     box.addEventListener("pointerdown", () => { this.lift(shown); }, true);
     // Fingers are followed by hand in drag(). A click with no finger just before it comes from a keyboard or VoiceOver.
     shrink.addEventListener("click", () => { if (Date.now() - this.lastLift > 700) this.size(shown, true); });
+    toss.addEventListener("click", () => { if (Date.now() - this.lastLift > 700) this.putAway(shown); });
     this.drag(shown, bar, false);
     this.drag(shown, corner, true);
     this.place(shown);
@@ -129,6 +136,7 @@ class TableScreen extends Modal {
     if (!width || !height) return;
     const at = toPixels(spot, { width, height });
     box.toggleClass("is-small", spot.small);
+    box.toggle(!spot.away);
     box.setCssStyles({ left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, maxHeight: spot.small ? "" : `${height - at.top}px` });
   }
 
@@ -141,11 +149,45 @@ class TableScreen extends Modal {
     if (shown.card.kind === "person") this.fill(shown);
   }
 
+  /** Off the table, never gone. Claude's note isn't touched, and Put away brings it back. */
+  private putAway(shown: Shown): void {
+    shown.spot = { ...shown.spot, away: true };
+    this.keep(shown);
+    this.settle(shown);
+  }
+
+  private away(): Shown[] { return Array.from(this.cards.values()).filter(({ spot }) => spot.away); }
+
+  private countAway(): void {
+    const count = this.away().length;
+    this.awayButton.setText(`Put away (${count})`);
+    this.awayButton.toggle(count > 0);
+  }
+
+  private showAway(): void {
+    const menu = new Menu();
+    for (const shown of this.away()) menu.addItem(item => item.setTitle(shown.card.title).setIcon("undo-2").onClick(() => {
+      shown.spot = { ...shown.spot, away: false, small: false };
+      this.lift(shown);
+      this.keep(shown);
+      this.settle(shown);
+    }));
+    const { left, bottom } = this.awayButton.getBoundingClientRect();
+    menu.showAtPosition({ x: left, y: bottom + 4 }, this.awayButton.ownerDocument);
+  }
+
+  /** After a card leaves or comes back. A person stops moving while nobody can see them. */
+  private settle(shown: Shown): void {
+    this.place(shown);
+    this.countAway();
+    if (shown.card.kind === "person") this.fill(shown);
+  }
+
   private shrinkAll(): void {
     const { clientWidth: width, clientHeight: height } = this.table;
     if (!width || !height) return;
     const step = 92, across = Math.max(1, Math.floor(width / step));
-    Array.from(this.cards.values()).forEach((shown, i) => {
+    Array.from(this.cards.values()).filter(({ spot }) => !spot.away).forEach((shown, i) => {
       shown.spot = { ...shown.spot, x: (i % across) * step / width, y: (height - step * (1 + Math.floor(i / across))) / height };
       this.size(shown, true);
     });
@@ -153,13 +195,13 @@ class TableScreen extends Modal {
 
   /** One finger moves a card by its bar, or resizes it by its corner. A tap on a small one opens it. */
   private drag(shown: Shown, handle: HTMLElement, resize: boolean): void {
-    let grab: { id: number; x: number; y: number; from: Spot; moved: boolean; shrink: boolean } | undefined;
+    let grab: { id: number; x: number; y: number; from: Spot; moved: boolean; shrink: boolean; toss: boolean } | undefined;
     handle.addEventListener("pointerdown", event => {
       if (grab) return;
       event.preventDefault();
       const { clientWidth: width, clientHeight: height } = this.table;
       const { offsetLeft, offsetTop } = shown.box;
-      grab = { id: event.pointerId, x: event.clientX, y: event.clientY, from: { ...shown.spot, x: offsetLeft / width, y: offsetTop / height }, moved: false, shrink: shown.shrink.contains(event.target as Node) };
+      grab = { id: event.pointerId, x: event.clientX, y: event.clientY, from: { ...shown.spot, x: offsetLeft / width, y: offsetTop / height }, moved: false, shrink: shown.shrink.contains(event.target as Node), toss: shown.toss.contains(event.target as Node) };
       try { handle.setPointerCapture(event.pointerId); } catch { /* the finger is already up */ }
     });
     handle.addEventListener("pointermove", event => {
@@ -174,14 +216,15 @@ class TableScreen extends Modal {
     });
     const drop = (event: PointerEvent) => {
       if (!grab || event.pointerId !== grab.id) return;
-      const { moved, shrink } = grab;
+      const { moved, shrink, toss } = grab;
       grab = undefined;
       this.lastLift = Date.now();
       if (moved) {
         // What's kept is where it really landed, not how far past the edge the finger went.
         if (!resize) shown.spot = { ...shown.spot, x: shown.box.offsetLeft / this.table.clientWidth, y: shown.box.offsetTop / this.table.clientHeight };
         this.keep(shown);
-      } else if (event.type === "pointerup" && (shrink || shown.spot.small)) this.size(shown, !shown.spot.small);
+      } else if (event.type === "pointerup" && toss) this.putAway(shown);
+      else if (event.type === "pointerup" && (shrink || shown.spot.small)) this.size(shown, !shown.spot.small);
     };
     for (const type of ["pointerup", "pointercancel"] as const) handle.addEventListener(type, drop);
   }
@@ -237,7 +280,7 @@ class TableScreen extends Modal {
   /** One of the 3D people, moving. A finger spins them. */
   private async person({ card, spot, body, life }: Shown): Promise<void> {
     body.empty();
-    if (spot.small) return;
+    if (spot.small || spot.away) return;
     const person = PEOPLE.find(({ name }) => name.toLowerCase() === card.who.toLowerCase());
     if (!person) throw new Error(`there's nobody called ${card.who || "anything"}`);
     const move = (MOVES.find(({ id, label }) => [id, label.toLowerCase()].includes(card.move.toLowerCase()))?.id ?? "idle") as MoveId;
