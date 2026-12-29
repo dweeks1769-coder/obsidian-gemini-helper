@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { belongsHere, markDone, parseJobs, waiting } from "../applyListCore";
+import { belongsHere, markDone, parseBuffer, parseJobs, waiting } from "../applyListCore";
 
 const note = (data: unknown) => `# APPLY LIST\n\nWords.\n\n\`\`\`apply-list\n${JSON.stringify(data, null, 2)}\n\`\`\`\n`;
 const job = (id: string, extra = {}) => ({ id, title: `Job ${id}`, commands: ["fallout:map-phone"], ...extra });
@@ -29,6 +29,12 @@ describe("apply list", () => {
     expect(done).toEqual(["a"]);
     expect(waiting(jobs, done).map(({ id }) => id)).toEqual(["b"]);
     expect(waiting(jobs, null)).toHaveLength(2);
+  });
+
+  it("takes the words above Undo from the note, or none", () => {
+    expect(parseBuffer("# APPLY LIST\n\nBuffer: Hello there \n\n```apply-list\n[]\n```")).toBe("Hello there");
+    expect(parseBuffer("Buffer:\n\n```apply-list\n[]\n```")).toBe("");
+    expect(parseBuffer("No words.")).toBe("");
   });
 
   it("goes right under the Roadmap link, or on top without one", () => {

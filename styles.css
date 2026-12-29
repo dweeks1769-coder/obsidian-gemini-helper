@@ -9492,6 +9492,7 @@ button.gemini-helper-fork-btn {
 .gemini-helper-engine-settings button { display: block; width: 100%; min-height: 48px; height: auto; margin-top: 10px; white-space: normal; }
 .gemini-helper-apply-list { padding: 12px 14px; margin-bottom: 16px; border: 1px solid var(--interactive-accent); border-radius: 12px; }
 .gemini-helper-apply-list .gemini-helper-apply-title { margin: 0; font-weight: 700; }
+.gemini-helper-apply-buffer { min-height: 24px; margin: 28px 0 18px; text-align: center; font-weight: 700; }
 .gemini-helper-apply-list summary { min-height: 44px; padding: 10px 0; }
 
 /* Chat's top buttons were half the size a finger needs, so taps missed. This goes by touch screen, because a side page may not know it's on a phone */

@@ -1,5 +1,5 @@
 import { MarkdownRenderChild, Modal, normalizePath, Notice, TFile, type Plugin } from "obsidian";
-import { belongsHere, markDone, parseJobs, ROADMAP, waiting, type Job } from "./applyListCore";
+import { belongsHere, markDone, parseBuffer, parseJobs, ROADMAP, waiting, type Job } from "./applyListCore";
 import { describe as describeRow, hostFor, UNDO_KEY } from "./engineSettings";
 import { apply, check, putBack, readChanges, type Change } from "./engineSettingsCore";
 import { claudeFolder } from "./phoneMap";
@@ -18,6 +18,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
   const cards = new Set<() => void>();
   let jobs: Job[] = [];
   let problem = "";
+  let buffer = "";
   let busy = false;
   /** How the last run went, shown on the front page until he puts it away. */
   let result = "";
@@ -34,7 +35,9 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
     problem = "";
     try {
       const file = app.vault.getAbstractFileByPath(notePath());
-      jobs = file instanceof TFile ? parseJobs(await app.vault.read(file)) : [];
+      const text = file instanceof TFile ? await app.vault.read(file) : "";
+      buffer = parseBuffer(text);
+      jobs = parseJobs(text);
     } catch (error) {
       jobs = [];
       problem = why(error);
@@ -93,10 +96,11 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
     element.addEventListener("click", action);
   };
 
-  /** Puts the last settings change back, if there is one. */
-  const undoButton = (box: HTMLElement) => {
+  /** Puts the last settings change back, if there is one. With a gap above it, so a thumb can't hit it by mistake. */
+  const undoButton = (box: HTMLElement, gap = false) => {
     const undo = readChanges(app.loadLocalStorage(UNDO_KEY));
     if (!undo.length) return;
+    if (gap) box.createDiv({ cls: "gemini-helper-apply-buffer", text: buffer });
     button(box, "Undo the last settings change", () => {
       try {
         const stuck = putBack(undo, hostFor(app, claudeFolder(app)));
@@ -117,9 +121,14 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
     const box = el.createDiv({ cls: "gemini-helper-engine-settings gemini-helper-apply-list" });
     if (result) {
       box.createEl("p", { cls: "gemini-helper-apply-title", text: result });
-      undoButton(box);
       button(box, "OK, put this away", () => { result = ""; redraw(); });
     }
+    drawJobs(box, list, whenEmpty);
+    // Always last, under everything else.
+    if (result) undoButton(box, true);
+  };
+
+  const drawJobs = (box: HTMLElement, list: Job[], whenEmpty: string) => {
     if (problem || !list.length) {
       if (problem || !result) box.createEl("p", { text: problem || whenEmpty });
       return;

@@ -31,6 +31,11 @@ export function parseJobs(note: string): Job[] {
   });
 }
 
+/** The words between the put away button and Undo. They come from the vault, so the engine stays neutral. */
+export function parseBuffer(note: string): string {
+  return /^Buffer:[ \t]*(\S.*)$/m.exec(note)?.[1].trim() ?? "";
+}
+
 export function waiting(jobs: Job[], done: unknown): Job[] {
   const finished = new Set(strings(done));
   return jobs.filter(({ id }) => !finished.has(id));
