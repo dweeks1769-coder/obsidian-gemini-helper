@@ -247,6 +247,18 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   // Filled in once the house is built.
   let showNumber = () => { /* no house yet */ };
   const rooms = registerRooms(plugin);
+  // A room test is worth nothing until Claude can read it, so it goes out right away instead of waiting its turn.
+  let sending: number | undefined;
+  const send = (file: { path: string }) => {
+    if (!file.path.endsWith("/Workspace/Room Tests.md")) return;
+    window.clearTimeout(sending);
+    sending = window.setTimeout(() => { startSync(app); }, 3000);
+  };
+  app.workspace.onLayoutReady(() => {
+    plugin.registerEvent(app.vault.on("create", send));
+    plugin.registerEvent(app.vault.on("modify", send));
+  });
+  plugin.register(() => { window.clearTimeout(sending); });
   const ready = registerApplyList(plugin, {
     homePath: () => findHomePath(app.vault.getMarkdownFiles().map(file => file.path)),
     sync: () => startSync(app),

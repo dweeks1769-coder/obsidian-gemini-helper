@@ -2,9 +2,9 @@ import { Notice, type Plugin } from "obsidian";
 import { isNewer, updateSelf } from "./selfUpdate";
 
 /** Between tries, so a phone with no signal doesn't keep asking. */
-export const RETRY_MS = 10 * 60_000;
+export const RETRY_MS = 3 * 60_000;
 /** Hands off the screen this long first, since an update restarts the engine. */
-export const QUIET_MS = 15_000;
+export const QUIET_MS = 5_000;
 
 /** The version Claude has ready, from a line such as "Engine: 0.1.55" in the note that syncs by itself. */
 export function parseEngine(note: string): string {
@@ -32,6 +32,6 @@ export function registerWantedUpdate(plugin: Plugin, documents: () => Set<Docume
     if (!dueForWanted({ wanted, current: manifest.version, now, lastTry, lastTouch, visible: doc.visibilityState === "visible", busy })) return;
     lastTry = now;
     updateSelf(plugin).then(message => { new Notice(message, 10_000); }, (error: unknown) => { console.error("Couldn't get the new version", error); });
-  }, 5000));
+  }, 2000));
   return version => { wanted = version; };
 }
