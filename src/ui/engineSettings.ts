@@ -1,5 +1,6 @@
 import { MarkdownRenderChild, normalizePath, Notice, type App, type Plugin } from "obsidian";
 import { apply, check, parseRequest, putBack, readChanges, type Host, type Request, type Row, type Value } from "./engineSettingsCore";
+import { tapTwice } from "./tapTwice";
 
 export const UNDO_KEY = "gemini-helper-engine-settings-undo";
 const BACKUPS = "Settings Backups";
@@ -83,16 +84,18 @@ export function registerEngineSettings(plugin: Plugin): void {
         list.createEl("li", { text: reason ? `${describe(row)}. ${reason}` : describe(row) });
       }
       const ready = rows.filter(row => row.status === "change" || row.status === "run").length;
-      const press = (text: string, action: () => void | Promise<string | void>) => {
+      const press = (text: string, action: () => void | Promise<string | void>, twice = false) => {
         const button = box.createEl("button", { text });
-        button.addEventListener("click", () => {
+        const tapped = () => {
           if (busy) return;
           busy = true;
           button.disabled = true;
           Promise.resolve().then(action)
             .catch((error: unknown) => error instanceof Error ? error.message : String(error))
             .then(result => { busy = false; if (result) say(result); draw(result ?? ""); });
-        });
+        };
+        if (twice) tapTwice(button, tapped);
+        else button.addEventListener("click", tapped);
       };
       if (ready) press(`Apply ${ready} ${ready === 1 ? "change" : "changes"}`, async () => {
         const { changed, ran, backup } = await apply(request, host);
@@ -105,7 +108,7 @@ export function registerEngineSettings(plugin: Plugin): void {
         const left = putBack(undo, host);
         app.saveLocalStorage(UNDO_KEY, null);
         return Promise.resolve(left.length ? `Put back, except these, which changed since: ${left.join(", ")}` : "Put back the way it was.");
-      });
+      }, true);
       if (message) box.createEl("p", { text: message });
     };
     draw();

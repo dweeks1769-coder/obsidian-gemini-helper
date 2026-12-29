@@ -4,6 +4,7 @@ import { describe as describeRow, hostFor, UNDO_KEY } from "./engineSettings";
 import { apply, check, putBack, readChanges, type Change } from "./engineSettingsCore";
 import { nameFrontPage } from "./frontPageName";
 import { claudeFolder } from "./phoneMap";
+import { tapTwice } from "./tapTwice";
 
 const NOTE = "Apply List.md";
 const LOG = "Workspace/Apply Log.md";
@@ -98,10 +99,11 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
     }
   };
 
-  const button = (box: HTMLElement, text: string, action: () => void, main = false) => {
+  const button = (box: HTMLElement, text: string, action: () => void, main = false, twice = false) => {
     const element = box.createEl("button", { text, cls: main ? "mod-cta" : "" });
     element.disabled = busy;
-    element.addEventListener("click", action);
+    if (twice) tapTwice(element, action);
+    else element.addEventListener("click", action);
   };
 
   /** Puts the last settings change back, if there is one. With a gap above it, so a thumb can't hit it by mistake. */
@@ -119,7 +121,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
       }
       new Notice(result);
       redraw();
-    });
+    }, false, true);
   };
 
   const drawInto = (el: HTMLElement, whenEmpty: string) => {
