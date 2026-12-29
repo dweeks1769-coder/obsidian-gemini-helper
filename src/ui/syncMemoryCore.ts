@@ -18,6 +18,7 @@ export type Suspects = Record<string, { sha: string; seen: number }>;
 const MARGIN = 5000;
 const SHA = /^[0-9a-f]{40}$/;
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+const has = (record: object, path: string) => Object.prototype.hasOwnProperty.call(record, path);
 const isTime = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value > 0;
 const isFile = (value: unknown): value is FileRecord => isRecord(value) && typeof value.sha === "string" && SHA.test(value.sha) && typeof value.size === "number";
 
@@ -50,8 +51,8 @@ export function examine(remembered: Record<string, FileRecord>, local: Record<st
   const started = run.timestamp - run.durationMs;
   const changed = run.changedPaths ?? [];
   for (const [path, note] of Object.entries(local)) {
-    if (!Object.hasOwn(remembered, path) || !isFile(note) || !isFile(remembered[path]) || remembered[path].sha === note.sha) continue;
-    const last = Object.hasOwn(before, path) ? before[path] : undefined;
+    if (!has(remembered, path) || !isFile(note) || !isFile(remembered[path]) || remembered[path].sha === note.sha) continue;
+    const last = has(before, path) ? before[path] : undefined;
     const seen = last?.sha === note.sha && last.seen <= now ? last.seen : now;
     const proven = seen < started - MARGIN
       && isTime(note.mtime) && note.mtime < started - MARGIN
