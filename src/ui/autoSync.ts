@@ -4,7 +4,7 @@ import type { Toggle } from "./noteStamp";
 const OFF_KEY = "rpg-engine-auto-sync-off";
 const MINUTE = 60_000;
 /** While Obsidian stays open. */
-export const EVERY_MS = 2 * MINUTE;
+export const EVERY_MS = MINUTE;
 /** After coming back from another app. A quick hop away and back doesn't count. */
 export const RETURN_MS = MINUTE / 2;
 /** Hands have to be off the keyboard this long, so a sync never lands in the middle of a sentence. */
