@@ -9488,7 +9488,9 @@ button.gemini-helper-fork-btn {
 /* The front page is read only until it's unlocked, and that includes its name */
 .gemini-helper-home-locked :is(.inline-title, .view-header-title) { pointer-events: none; }
 /* A theme may put a mark such as ">" before the title, which pushes it out of line with the links below. The front page goes without it */
-.gemini-helper-home-locked .inline-title::before { content: none; }
+.gemini-helper-home-locked .inline-title::before { content: none !important; display: none !important; }
+/* Which version is on the phone, small, right under the title */
+.gemini-helper-front-version { color: var(--text-muted); font-size: var(--font-ui-small); }
 
 /* Settings a note asks for: a plain list, then big buttons that can't get cut off */
 .gemini-helper-engine-settings button { display: block; width: 100%; min-height: 48px; height: auto; margin-top: 10px; white-space: normal; }

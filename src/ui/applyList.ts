@@ -1,4 +1,4 @@
-import { MarkdownRenderChild, Modal, normalizePath, Notice, TFile, type Plugin } from "obsidian";
+import { MarkdownRenderChild, MarkdownView, Modal, normalizePath, Notice, TFile, type Plugin } from "obsidian";
 import { belongsHere, markDone, parseBuffer, parseJobs, ROADMAP, waiting, type Job } from "./applyListCore";
 import { describe as describeRow, hostFor, UNDO_KEY } from "./engineSettings";
 import { apply, check, putBack, readChanges, type Change } from "./engineSettingsCore";
@@ -186,6 +186,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
     if (!section || !belongsHere(section.text, section.lineStart, section.lineEnd)) return;
     const spot = el.createDiv({ cls: "gemini-helper-apply-spot" });
     if (!ROADMAP.test(section.text)) el.prepend(spot);
+    // Right under the page's title, so he can see for himself which version is on the phone.
+    el.createDiv({ cls: "gemini-helper-front-version", text: `${plugin.manifest.name} ${plugin.manifest.version}`, prepend: true });
     const draw = () => { drawInto(spot, ""); };
     const child = new MarkdownRenderChild(spot);
     child.onunload = () => { cards.delete(draw); };
@@ -202,6 +204,10 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
   plugin.addCommand({ id: "open-apply-list", name: "What Claude has ready", icon: "list-checks", callback: open });
   app.workspace.onLayoutReady(() => {
     void read();
+    // After an update the front page still shows what the old version drew, so draw it again.
+    for (const { view } of app.workspace.getLeavesOfType("markdown")) {
+      if (view instanceof MarkdownView && view.file?.path === homePath()) view.previewMode.rerender(true);
+    }
     const look = (file: { path: string }) => { if (file.path.endsWith(`/${NOTE}`)) void read(); };
     plugin.registerEvent(app.vault.on("modify", look));
     plugin.registerEvent(app.vault.on("create", look));
