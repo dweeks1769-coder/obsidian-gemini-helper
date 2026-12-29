@@ -1,6 +1,7 @@
 import type { LiveFileAccess, LiveToolCall } from "./live-tool-definitions";
 import type { LiveTimingReport } from "./live-timing";
 import type { LiveSlip } from "./live-word-check";
+import type { LiveMicrophoneReport, LiveSound } from "./live-sound";
 
 export type LiveState = "idle" | "connecting" | "connected";
 export type GeminiLiveThinkingLevel = "LOW" | "MEDIUM" | "HIGH";
@@ -13,6 +14,8 @@ export interface LiveOptions extends LiveFileAccess {
   holdSeconds?: number;
   /** Words she may not say. Checked while her voice is held. */
   stopWords?: string[];
+  /** How the microphone runs during the call. Standard when left out. */
+  sound?: LiveSound;
 }
 export interface LiveConnectionConfig { apiKey: string }
 export interface LiveCallbacks {
@@ -26,6 +29,8 @@ export interface LiveCallbacks {
   onLeftover?: (seconds: number) => void;
   /** She went silent for this long: "redo" while saying a sentence again, "dry" when her sound arrived too slowly. */
   onGap?: (seconds: number, reason: "redo" | "dry") => void;
+  /** The microphone opened or closed. */
+  onMicrophone?: (report: LiveMicrophoneReport) => void;
   onSearchSuggestions?: (html: string[]) => void;
   onToolCall?: (call: LiveToolCall, signal: AbortSignal) => Promise<unknown>;
 }

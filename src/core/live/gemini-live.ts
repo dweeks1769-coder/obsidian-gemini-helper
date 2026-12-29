@@ -9,6 +9,7 @@ import type { LiveCallbacks, LiveOptions, LiveSession, LiveTranscript } from "./
 import { LiveToolDispatcher } from "./live-tool-definitions";
 import { LiveTimingMeter } from "./live-timing";
 import { LiveHold } from "./live-hold";
+import { setLiveAudioSession, type LiveSound } from "./live-sound";
 import { planCut, type QueuedSound } from "./live-cut";
 import { LiveWordCheck, redoInstruction, type LiveSlip } from "./live-word-check";
 
@@ -35,6 +36,11 @@ interface TranscriptTurn {
   inputFinished: boolean;
   responseComplete: boolean;
 }
+
+/** With the mic closing while she talks: how long after her last sound it opens again. */
+const REOPEN_MS = 150;
+/** The same, while more of her reply may still be coming. Her turn's end normally opens it sooner. */
+const REOPEN_UNFINISHED_MS = 4000;
 
 /** Owns the WebSocket, AudioWorklet, playback queue and every microphone track. */
 export class GeminiLiveSession implements LiveSession {
@@ -80,6 +86,13 @@ export class GeminiLiveSession implements LiveSession {
   private replyAt: number | null = null;
   /** Where her voice stopped for a redo, until the redo is heard. */
   private cutAt: number | null = null;
+  private sound: LiveSound = "standard";
+  private inputDeviceId: string | undefined;
+  /** Changes with every open or close, so a microphone that arrives late is never kept. */
+  private microphoneRun = 0;
+  private reopenTimer: number | null = null;
+  /** Her turn has sound and has not ended yet. */
+  private replying = false;
 
   constructor(private callbacks: LiveCallbacks, private connection: LiveConnectionConfig) {}
 
@@ -119,8 +132,8 @@ export class GeminiLiveSession implements LiveSession {
       this.socket.close(); this.socket = null;
     }
     if (this.recorder) { this.recorder.port.onmessage = null; this.recorder.port.close(); this.recorder.disconnect(); this.recorder = null; }
-    this.input?.disconnect(); this.input = null;
-    this.microphone?.getTracks().forEach(track => track.stop()); this.microphone = null;
+    this.releaseMicrophone();
+    if (this.sound === "mic-closed") setLiveAudioSession("auto");
     this.clearPlayback();
     this.output?.stream.getTracks().forEach(track => track.stop()); this.output?.disconnect(); this.output = null;
     if (this.context) { void this.context.close().catch(() => {}); this.context = null; }
@@ -137,6 +150,68 @@ export class GeminiLiveSession implements LiveSession {
     if (muted && this.ready && this.socket?.readyState === WebSocket.OPEN) {
       this.socket.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
     }
+  }
+
+  /** Stops the microphone and forgets any that is still being opened. */
+  private releaseMicrophone() {
+    this.microphoneRun++; this.replying = false;
+    if (this.reopenTimer !== null) window.clearTimeout(this.reopenTimer);
+    this.reopenTimer = null;
+    this.input?.disconnect(); this.input = null;
+    this.microphone?.getTracks().forEach(track => track.stop()); this.microphone = null;
+  }
+
+  /** False when the call or the need for a microphone ended while it was being opened. */
+  private async openMicrophone(): Promise<boolean> {
+    const run = ++this.microphoneRun;
+    if (this.sound === "mic-closed") setLiveAudioSession("play-and-record");
+    const microphone = await openLiveMicrophone({ ...liveMicrophoneConstraints(this.inputDeviceId, this.sound !== "earbuds"), channelCount: 1 });
+    if (!this.active || run !== this.microphoneRun) { microphone.getTracks().forEach(track => track.stop()); return false; }
+    this.microphone = microphone;
+    const track = microphone.getAudioTracks()[0];
+    if (this.muted) track.enabled = false;
+    this.callbacks.onMicrophone?.({ open: true, echoCancelling: track.getSettings?.().echoCancellation as boolean | undefined });
+    return true;
+  }
+
+  private connectMicrophone() {
+    if (!this.context || !this.microphone || !this.recorder) return;
+    this.input = this.context.createMediaStreamSource(this.microphone);
+    this.input.connect(this.recorder);
+  }
+
+  /** iPhones can pause a page's sound when the microphone starts or stops. */
+  private keepPlaying() {
+    void this.context?.resume().catch(() => {});
+    void this.callbacks.audio.play().catch(() => {});
+  }
+
+  /** The hold leaves time for this before her first word is heard. */
+  private closeForVoice() {
+    if (this.sound !== "mic-closed") return;
+    const open = !!this.microphone;
+    this.releaseMicrophone(); this.replying = true;
+    if (!open) return;
+    this.recorder?.port.postMessage("reset");
+    if (!this.muted && this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
+    setLiveAudioSession("playback"); this.keepPlaying();
+    this.callbacks.onMicrophone?.({ open: false });
+  }
+
+  /** Opens the microphone again once nothing of hers is left to hear. */
+  private reopenWhenQuiet() {
+    if (this.sound !== "mic-closed" || !this.active || !this.ready || this.microphone || this.playback.size) return;
+    if (this.reopenTimer !== null) window.clearTimeout(this.reopenTimer);
+    this.reopenTimer = window.setTimeout(() => {
+      this.reopenTimer = null;
+      const generation = this.generation;
+      this.openMicrophone().then(opened => {
+        if (!opened) return;
+        this.recorder?.port.postMessage("reset"); this.connectMicrophone(); this.keepPlaying();
+      }).catch((error: unknown) => {
+        if (this.active && generation === this.generation) this.fail(error instanceof Error ? error.message : "Could not open the microphone again.");
+      });
+    }, this.replying ? REOPEN_UNFINISHED_MS : REOPEN_MS);
   }
 
   private newInputTurn() {
@@ -235,7 +310,9 @@ export class GeminiLiveSession implements LiveSession {
       if (this.leftover) this.callbacks.onLeftover?.(this.leftover);
       this.dropping = false; this.cutConfirmed = false; this.leftover = 0;
       this.generated = false; this.replyAt = null; this.hold.endTurn(); this.reportTiming();
+      this.replying = false;
     }
+    if (content.interrupted || content.turnComplete) this.reopenWhenQuiet();
   }
 
   private discard(content: NonNullable<GeminiLiveMessage["serverContent"]>) {
@@ -266,6 +343,7 @@ export class GeminiLiveSession implements LiveSession {
     this.dropping = true; this.cutConfirmed = this.generated;
     this.stoppedSlip = slip.outcome === "stopped" ? slip : null;
     this.callbacks.onSlip?.({ ...slip, cut });
+    this.reopenWhenQuiet();
     if (slip.outcome === "redo") this.askRedo(slip);
     return true;
   }
@@ -300,6 +378,7 @@ export class GeminiLiveSession implements LiveSession {
       const value = binary.charCodeAt(i * 2) | (binary.charCodeAt(i * 2 + 1) << 8);
       channel[i] = (value >= 32768 ? value - 65536 : value) / 32768;
     }
+    this.closeForVoice();
     const start = this.hold.schedule(context.currentTime, buffer.duration);
     this.replyAt ??= start;
     if (this.cutAt !== null) { this.callbacks.onGap?.(start - this.cutAt, "redo"); this.cutAt = null; }
@@ -307,7 +386,7 @@ export class GeminiLiveSession implements LiveSession {
     if (start - context.currentTime > 30 + this.hold.seconds) throw new Error("Gemini Live audio playback fell behind. Please reconnect.");
     const source = context.createBufferSource(); source.buffer = buffer;
     source.connect(this.output); this.playback.set(source, { start, duration: buffer.duration, samples: channel });
-    source.onended = () => { this.playback.delete(source); source.disconnect(); };
+    source.onended = () => { this.playback.delete(source); source.disconnect(); this.reopenWhenQuiet(); };
     source.start(start); this.timing.sound(start, buffer.duration);
   }
 
@@ -316,6 +395,7 @@ export class GeminiLiveSession implements LiveSession {
     const generation = this.generation;
     const current = () => this.active && this.generation === generation;
     this.active = true; this.muted = false;
+    this.sound = options.sound ?? "standard"; this.inputDeviceId = options.inputDeviceId;
     this.tools = new LiveToolDispatcher(options, this.callbacks.onToolCall); this.handledTools.clear(); this.timing = new LiveTimingMeter();
     this.hold = new LiveHold(options.holdSeconds);
     this.words = new LiveWordCheck(options.stopWords); this.dropping = false; this.cutConfirmed = false; this.leftover = 0; this.generated = false; this.stoppedSlip = null; this.redoing = false;
@@ -334,9 +414,7 @@ export class GeminiLiveSession implements LiveSession {
       void this.callbacks.audio.play().catch(() => { if (current()) this.callbacks.onError("Tap the conversation screen to enable audio."); });
       await context.resume();
       if (!current()) return;
-      const microphone = await openLiveMicrophone({ ...liveMicrophoneConstraints(options.inputDeviceId), channelCount: 1 });
-      if (!current()) { microphone.getTracks().forEach(track => track.stop()); return; }
-      this.microphone = microphone;
+      if (!await this.openMicrophone() || !current()) return;
       // Chromium only authorizes a non-default sink once microphone capture has been granted,
       // so select the output after the microphone and before spending a token.
       await setLiveAudioOutput(this.callbacks.audio, options.outputDeviceId);
@@ -347,12 +425,11 @@ export class GeminiLiveSession implements LiveSession {
       try { await context.audioWorklet.addModule(workletUrl); }
       finally { URL.revokeObjectURL(workletUrl); }
       if (!current()) return;
-      this.input = context.createMediaStreamSource(microphone);
       this.recorder = new AudioWorkletNode(context, "gemini-live-recorder", {
         numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1],
         processorOptions: { frameSamples: 640 },
       });
-      this.input.connect(this.recorder); this.recorder.connect(context.destination);
+      this.connectMicrophone(); this.recorder.connect(context.destination);
       this.recorder.port.onmessage = (event: MessageEvent<ArrayBuffer>) => {
         if (!current() || !this.ready || this.muted || this.socket?.readyState !== WebSocket.OPEN) return;
         if (this.socket.bufferedAmount > 1_000_000) { this.fail("Gemini Live connection is too slow. Please reconnect."); return; }

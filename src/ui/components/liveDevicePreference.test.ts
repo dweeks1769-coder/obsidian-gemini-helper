@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { App } from "obsidian";
-import { getLiveDevicePreference, getLiveHoldPreference, getLiveStopWordsPreference, setLiveDevicePreference, setLiveStopWordsPreference } from "./liveDevicePreference";
+import { getLiveDevicePreference, getLiveHoldPreference, getLiveSoundPreference, getLiveStopWordsPreference, setLiveDevicePreference, setLiveSoundPreference, setLiveStopWordsPreference } from "./liveDevicePreference";
 
 function makeApp(initial: Record<string, unknown> = {}) {
   const storedValues = new Map<string, unknown>(Object.entries(initial));
@@ -38,5 +38,15 @@ describe("live device preference", () => {
 
     setLiveDevicePreference(app, "input", "");
     expect(getLiveDevicePreference(app, "input")).toBe("");
+  });
+});
+
+describe("live voice sound", () => {
+  it("starts as standard, keeps a choice, and ignores a damaged one", () => {
+    const { app } = makeApp();
+    expect(getLiveSoundPreference(app)).toBe("standard");
+    setLiveSoundPreference(app, "mic-closed");
+    expect(getLiveSoundPreference(app)).toBe("mic-closed");
+    expect(getLiveSoundPreference(makeApp({ "rpg-engine-live-sound": "louder" }).app)).toBe("standard");
   });
 });
