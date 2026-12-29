@@ -7,6 +7,7 @@ import { registerNoteStamp, type Toggle } from "./noteStamp";
 import { registerHomeReturn } from "./homeReturn";
 import { registerAutoSync } from "./autoSync";
 import { registerPhoneMap } from "./phoneMap";
+import { registerApplyList } from "./applyList";
 
 /**
  * Finds the vault's front door: a top-level note called "Home", or one whose
@@ -188,12 +189,13 @@ function syncAndUpdate(plugin: Plugin): void {
 }
 
 /** The same list as Obsidian's three lines button. That list isn't in the public plugin API, so read it with care. */
-function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, goHome: () => void, version: string, lock: HomeLock, switches: { title: string; toggle: Toggle }[], showScreen: () => void): Menu {
+function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, goHome: () => void, version: string, lock: HomeLock, switches: { title: string; toggle: Toggle }[], showScreen: () => void, ready: { open: () => void; count: () => number }): Menu {
   const { app } = plugin;
   const { leftRibbon } = app.workspace as unknown as { leftRibbon?: { items?: RibbonItem[] } };
   const { commands } = app as App & { commands?: { executeCommandById?: (id: string) => boolean } };
   const menu = new Menu();
   menu.addItem(entry => entry.setTitle("Go home").setIcon("house").onClick(goHome));
+  if (ready.count()) menu.addItem(entry => entry.setTitle(`Claude has ${ready.count()} ready`).setIcon("list-checks").onClick(ready.open));
   menu.addItem(entry => entry.setTitle("Sync and update").setIcon("refresh-cw").onClick(() => { syncAndUpdate(plugin); }));
   menu.addItem(entry => entry.setTitle("Show Claude this screen").setIcon("eye").onClick(showScreen));
   menu.addItem(entry => entry.setTitle(lock.isUnlocked() ? "Lock home page" : "Unlock home page to edit")
@@ -245,9 +247,14 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     { title: "Sync by itself", toggle: registerAutoSync(plugin, () => startSync(app)) },
     { title: "Stamp new notes", toggle: registerNoteStamp(plugin) },
   ];
+  const ready = registerApplyList(plugin, {
+    homePath: () => findHomePath(app.vault.getMarkdownFiles().map(file => file.path)),
+    sync: () => startSync(app),
+    changed: () => { for (const { show } of houses.values()) show(); },
+  });
   const phoneMap = registerPhoneMap(plugin, {
     documents: () => openDocuments(app),
-    openMenu: () => openLinesMenu(plugin, { x: 40, y: 200 }, goHome, plugin.manifest.version, lock, switches, () => undefined),
+    openMenu: () => openLinesMenu(plugin, { x: 40, y: 200 }, goHome, plugin.manifest.version, lock, switches, () => undefined, ready),
     sync: () => startSync(app),
   });
   plugin.addCommand({ id: "go-home", name: "Go home", icon: "house", callback: goHome });
@@ -256,7 +263,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void) => void; twice?: () => void }[] = [
     { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
     { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
-    { icon: "menu", label: "Open menu", act: (at, home) => { openLinesMenu(plugin, at, home, plugin.manifest.version, lock, switches, phoneMap.showScreen); } },
+    { icon: "menu", label: "Open menu", act: (at, home) => { openLinesMenu(plugin, at, home, plugin.manifest.version, lock, switches, phoneMap.showScreen, ready); } },
     {
       icon: "audio-lines",
       label: "Open chat. Tap twice for a voice call",
@@ -304,6 +311,9 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       };
       const show = () => {
         stack.classList.toggle("is-open", open);
+        // The number on the house: how many things Claude has ready.
+        if (ready.count()) stack.dataset.ready = String(ready.count());
+        else delete stack.dataset.ready;
         place();
       };
       // The browser's top layer sits over pop-ups on the same page, and doesn't slide away with them.

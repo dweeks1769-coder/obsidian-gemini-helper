@@ -1,0 +1,183 @@
+import { MarkdownRenderChild, Modal, normalizePath, Notice, TFile, type Plugin } from "obsidian";
+import { belongsHere, markDone, parseJobs, ROADMAP, waiting, type Job } from "./applyListCore";
+import { describe as describeRow, hostFor, UNDO_KEY } from "./engineSettings";
+import { apply, check, putBack, readChanges, type Change } from "./engineSettingsCore";
+import { claudeFolder } from "./phoneMap";
+
+const NOTE = "Apply List.md";
+const LOG = "Workspace/Apply Log.md";
+const DONE_KEY = "rpg-engine-apply-list-done";
+const pause = (ms: number) => new Promise<void>(resolve => { window.setTimeout(resolve, ms); });
+const why = (error: unknown) => error instanceof Error ? error.message : String(error);
+
+interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void }
+
+/** Everything Claude has ready, on the front page, with one button for all of it. */
+export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: Tools): { open: () => void; count: () => number } {
+  const { app } = plugin;
+  const cards = new Set<() => void>();
+  let jobs: Job[] = [];
+  let problem = "";
+  let busy = false;
+  /** How the last run went, shown on the front page until he puts it away. */
+  let result = "";
+  const redraw = () => {
+    for (const draw of cards) draw();
+    changed();
+  };
+  const notePath = () => normalizePath(`${claudeFolder(app)}/${NOTE}`);
+  const left = () => waiting(jobs, app.loadLocalStorage(DONE_KEY));
+
+  const read = async () => {
+    // Lets the house finish being built first, since it shows the number.
+    await Promise.resolve();
+    problem = "";
+    try {
+      const file = app.vault.getAbstractFileByPath(notePath());
+      jobs = file instanceof TFile ? parseJobs(await app.vault.read(file)) : [];
+    } catch (error) {
+      jobs = [];
+      problem = why(error);
+    }
+    redraw();
+  };
+
+  /** Claude reads this to see how it went, so nobody has to read a message out loud. */
+  const log = async (lines: string[]) => {
+    const { adapter } = app.vault;
+    const path = normalizePath(`${claudeFolder(app)}/${LOG}`);
+    const folder = path.slice(0, path.lastIndexOf("/"));
+    if (!await adapter.exists(folder)) await app.vault.createFolder(folder);
+    const before = await adapter.exists(path) ? await adapter.read(path) : "# APPLY LOG\n";
+    await adapter.write(path, `${before.trimEnd()}\n\n${lines.join("\n")}\n`);
+  };
+
+  const run = async (picked: Job[]) => {
+    if (busy || !picked.length) return;
+    busy = true;
+    for (const draw of cards) draw();
+    const lines = [`**${new Date().toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}**`, ""];
+    const changes: Change[] = [];
+    let good = 0;
+    try {
+      for (const job of picked) {
+        try {
+          const host = hostFor(app, claudeFolder(app));
+          // All of a job or none of it: one step that isn't allowed stops that job before it starts.
+          const stopped = check(job.request, host).filter(row => row.status === "blocked").map(describeRow);
+          if (stopped.length) throw new Error(stopped.join("; "));
+          const { changed, ran } = await apply(job.request, host);
+          changes.push(...changed);
+          app.saveLocalStorage(DONE_KEY, markDone(app.loadLocalStorage(DONE_KEY), job.id, jobs));
+          good += 1;
+          lines.push(`- ✅ ${job.title} (${job.id}): settings changed ${changed.length}, commands run ${ran.length}`);
+        } catch (error) {
+          lines.push(`- ❌ ${job.title} (${job.id}): ${why(error)}`);
+        }
+        await pause(400);
+      }
+      if (changes.length) app.saveLocalStorage(UNDO_KEY, changes);
+      await log(lines).catch((error: unknown) => { console.error("Couldn't write the apply log", error); });
+      result = good === picked.length ? `Done. ${good} of ${picked.length} worked.` : `${good} of ${picked.length} worked. Claude will see what went wrong.`;
+      new Notice(result, 10_000);
+      sync();
+    } finally {
+      busy = false;
+      redraw();
+    }
+  };
+
+  const button = (box: HTMLElement, text: string, action: () => void, main = false) => {
+    const element = box.createEl("button", { text, cls: main ? "mod-cta" : "" });
+    element.disabled = busy;
+    element.addEventListener("click", action);
+  };
+
+  /** Puts the last settings change back, if there is one. */
+  const undoButton = (box: HTMLElement) => {
+    const undo = readChanges(app.loadLocalStorage(UNDO_KEY));
+    if (!undo.length) return;
+    button(box, "Undo the last settings change", () => {
+      try {
+        const stuck = putBack(undo, hostFor(app, claudeFolder(app)));
+        app.saveLocalStorage(UNDO_KEY, null);
+        result = stuck.length ? `Put back, except these, which changed since: ${stuck.join(", ")}` : "Put back the way it was.";
+      } catch (error) {
+        result = why(error);
+      }
+      new Notice(result);
+      redraw();
+    });
+  };
+
+  const drawInto = (el: HTMLElement, whenEmpty: string) => {
+    el.empty();
+    const list = left();
+    if (!list.length && !problem && !whenEmpty && !result) return;
+    const box = el.createDiv({ cls: "gemini-helper-engine-settings gemini-helper-apply-list" });
+    if (result) {
+      box.createEl("p", { cls: "gemini-helper-apply-title", text: result });
+      undoButton(box);
+      button(box, "OK, put this away", () => { result = ""; redraw(); });
+    }
+    if (problem || !list.length) {
+      if (problem || !result) box.createEl("p", { text: problem || whenEmpty });
+      return;
+    }
+    box.createEl("p", { cls: "gemini-helper-apply-title", text: `CLAUDE HAS ${list.length} ${list.length === 1 ? "THING" : "THINGS"} READY` });
+    button(box, busy ? "Working…" : list.length === 1 ? "Apply it" : `Apply all ${list.length}`, () => { void run(list); }, true);
+    for (const job of list) {
+      const more = box.createEl("details");
+      more.createEl("summary", { text: job.title });
+      const lines = more.createEl("ul");
+      try {
+        for (const row of check(job.request, hostFor(app, claudeFolder(app)))) {
+          const reason = job.request.reasons[row.key];
+          lines.createEl("li", { text: reason ? `${describeRow(row)}. ${reason}` : describeRow(row) });
+        }
+      } catch (error) {
+        lines.createEl("li", { text: why(error) });
+      }
+      for (const text of job.pros) lines.createEl("li", { text: `Pro: ${text}` });
+      for (const text of job.cons) lines.createEl("li", { text: `Con: ${text}` });
+      if (job.pick) more.createEl("p", { text: `Claude says: ${job.pick}` });
+      if (list.length > 1) button(more, "Apply only this one", () => { void run([job]); });
+    }
+  };
+
+  const open = () => {
+    const modal = new Modal(app);
+    const draw = () => {
+      drawInto(modal.contentEl, "Nothing is waiting on you.");
+      if (!result) undoButton(modal.contentEl.createDiv({ cls: "gemini-helper-engine-settings" }));
+    };
+    modal.onOpen = () => { cards.add(draw); draw(); };
+    modal.onClose = () => { cards.delete(draw); modal.contentEl.empty(); };
+    modal.open();
+  };
+
+  // The front page itself is never edited. The list is drawn right under its Roadmap link, or on top if it has none.
+  plugin.registerMarkdownPostProcessor((el, ctx) => {
+    if (ctx.sourcePath !== homePath() || el.querySelector(".gemini-helper-apply-spot") || el.closest(".gemini-helper-apply-spot")) return;
+    const section = ctx.getSectionInfo(el);
+    if (!section || !belongsHere(section.text, section.lineStart, section.lineEnd)) return;
+    const spot = el.createDiv({ cls: "gemini-helper-apply-spot" });
+    if (!ROADMAP.test(section.text)) el.prepend(spot);
+    const draw = () => { drawInto(spot, ""); };
+    const child = new MarkdownRenderChild(spot);
+    child.onunload = () => { cards.delete(draw); };
+    ctx.addChild(child);
+    cards.add(draw);
+    draw();
+  });
+
+  plugin.addCommand({ id: "open-apply-list", name: "What Claude has ready", icon: "list-checks", callback: open });
+  app.workspace.onLayoutReady(() => {
+    void read();
+    const look = (file: { path: string }) => { if (file.path.endsWith(`/${NOTE}`)) void read(); };
+    plugin.registerEvent(app.vault.on("modify", look));
+    plugin.registerEvent(app.vault.on("create", look));
+    plugin.registerEvent(app.vault.on("delete", look));
+  });
+  return { open, count: () => left().length };
+}

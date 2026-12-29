@@ -9447,6 +9447,21 @@ button.gemini-helper-fork-btn {
 .gemini-helper-home-button svg { width: 22px; height: 22px; }
 .gemini-helper-home-stack .gemini-helper-home-button.is-house { width: 54px; height: 54px; }
 .gemini-helper-home-button.is-house svg { width: 28px; height: 28px; }
+.gemini-helper-home-stack[data-ready]::after {
+  content: attr(data-ready);
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 12px;
+  background: #ff3b30;
+  color: #fff;
+  font: 700 14px/24px var(--font-interface, sans-serif);
+  text-align: center;
+  pointer-events: none;
+}
 
 /* Phone: nothing runs off the screen or hides behind the keyboard */
 .is-mobile .modal.gemini-helper-modal-resizable,
@@ -9475,6 +9490,9 @@ button.gemini-helper-fork-btn {
 
 /* Settings a note asks for: a plain list, then big buttons that can't get cut off */
 .gemini-helper-engine-settings button { display: block; width: 100%; min-height: 48px; height: auto; margin-top: 10px; white-space: normal; }
+.gemini-helper-apply-list { padding: 12px 14px; margin-bottom: 16px; border: 1px solid var(--interactive-accent); border-radius: 12px; }
+.gemini-helper-apply-list .gemini-helper-apply-title { margin: 0; font-weight: 700; }
+.gemini-helper-apply-list summary { min-height: 44px; padding: 10px 0; }
 
 /* Chat's top buttons were half the size a finger needs, so taps missed. This goes by touch screen, because a side page may not know it's on a phone */
 @media (pointer: coarse) {

@@ -1,4 +1,5 @@
 import { apiVersion, normalizePath, Notice, Platform, TFolder, type App, type Menu, type Plugin } from "obsidian";
+import { checkWebGL2, checkWebGPU, sentence, type Gpu } from "./graphicsCheckCore";
 import { scrub, settingLine, skipPage, tidy, type Control } from "./phoneMapCore";
 
 interface SettingPage { id: string; name: string; containerEl: HTMLElement }
@@ -19,7 +20,7 @@ const words = (element: Element | null | undefined) => element?.textContent ?? "
 const label = (element: HTMLElement) => element.getAttribute("aria-label") || words(element) || element.getAttribute("title") || "";
 
 /** The folder Claude reads, however its name is capitalized. */
-function claudeFolder(app: App): string {
+export function claudeFolder(app: App): string {
   const folder = app.vault.getRoot().children.find(file => file instanceof TFolder && /^claude$/i.test(file.name));
   if (!folder) throw new Error("Couldn't find the Claude folder.");
   return folder.path;
@@ -99,6 +100,9 @@ async function mapPhone(app: App, tools: MapTools): Promise<string> {
     "Read straight off the phone by RPG Engine. It never reads what's typed in a box, and it skips the pages that hold keys.", "",
     "## VERSIONS", "", `- Obsidian ${apiVersion}, ${Platform.isIosApp ? "iPhone or iPad" : Platform.isMobile ? "phone" : "computer"}`,
     ...Object.values(plugins?.manifests ?? {}).map(({ id, name, version }) => `- ${name} ${version}: ${plugins?.enabledPlugins?.has(id) ? "on" : "off"}`), "",
+    "## GRAPHICS", "",
+    `- ${sentence(await checkWebGPU((navigator as unknown as { gpu?: Gpu }).gpu))}`,
+    `- ${sentence(checkWebGL2(() => createEl("canvas").getContext("webgl2")))}`, "",
     "## BUTTONS ON THE SCREEN RIGHT NOW", "",
   ];
   for (const doc of tools.documents()) out.push(...readButtons(doc));

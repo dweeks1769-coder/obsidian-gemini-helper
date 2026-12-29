@@ -1,7 +1,7 @@
 import { MarkdownRenderChild, normalizePath, Notice, type App, type Plugin } from "obsidian";
 import { apply, check, parseRequest, putBack, readChanges, type Host, type Request, type Row, type Value } from "./engineSettingsCore";
 
-const UNDO_KEY = "gemini-helper-engine-settings-undo";
+export const UNDO_KEY = "gemini-helper-engine-settings-undo";
 const BACKUPS = "Settings Backups";
 /** Obsidian's own two settings files. Plugin settings, where keys live, are never opened. */
 const FILES = ["app.json", "appearance.json"];
@@ -34,7 +34,7 @@ async function backUp(app: App, folder: string): Promise<string> {
   return path;
 }
 
-function hostFor(app: App, folder: string): Host {
+export function hostFor(app: App, folder: string): Host {
   const { vault, commands } = app as unknown as Internals;
   if (typeof vault.getConfig !== "function" || typeof vault.setConfig !== "function") {
     throw new Error("This version of Obsidian doesn't let the engine reach its settings. Tell Claude.");
@@ -50,7 +50,7 @@ function hostFor(app: App, folder: string): Host {
 
 const show = (value: Value) => typeof value === "boolean" ? (value ? "on" : "off") : Array.isArray(value) ? value.join(", ") || "empty" : String(value);
 
-function describe(row: Row): string {
+export function describe(row: Row): string {
   if (row.status === "blocked") return `Skipped: ${row.key} (${row.why})`;
   if (row.kind === "command") return `Run: ${row.name}`;
   return row.status === "same" ? `Already set: ${row.key} is ${show(row.to)}` : `Change: ${row.key} from ${show(row.from)} to ${show(row.to)}`;
