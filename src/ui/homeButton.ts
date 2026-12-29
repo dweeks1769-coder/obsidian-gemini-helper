@@ -250,7 +250,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   // A room test is worth nothing until Claude can read it, so it goes out right away instead of waiting its turn.
   let sending: number | undefined;
   const send = (file: { path: string }) => {
-    if (!file.path.endsWith("/Workspace/Room Tests.md")) return;
+    if (!/\/Workspace\/(Room|AI) Tests\.md$/.test(file.path)) return;
     window.clearTimeout(sending);
     sending = window.setTimeout(() => { startSync(app); }, 3000);
   };
