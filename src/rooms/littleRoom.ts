@@ -1,6 +1,7 @@
 import ENGINE_CODE from "../../vendor/littlejs/littlejs.min.txt";
 import type { Color, EngineObject3D, LittleJS, Mesh, TextureInfo } from "../../vendor/littlejs/littlejs";
-import { BOXES, EYES, guardAt, ROOM, type Box } from "./roomPlan";
+import { BARREL, CRATE, junkAt, marcherAt, watchChip, type Crowd } from "./crowdPlan";
+import { BOXES, EYES, guardAt, ROOM, type Box, type Guard } from "./roomPlan";
 import type { Engine } from "./threeRoom";
 
 /** What the room borrows from LittleJS. Its names stay inside the throwaway window, and only these are handed out. */
@@ -107,7 +108,8 @@ export function openLittleRoom(canvas: HTMLCanvasElement): Engine {
   const { vec2, vec3, rgb } = L;
   const color = (hex: number, by = 1): Color => rgb((hex >> 16) / 255 * by, (hex >> 8 & 255) / 255 * by, (hex & 255) / 255 * by);
   const sharp = Math.min(window.devicePixelRatio || 1, 1.75);
-  let show: Engine["draw"] | undefined;
+  let show: Engine["draw"] | undefined, fill: Crowd["fill"] | undefined;
+  let chip: ReturnType<typeof watchChip> | undefined;
   let closed = false;
 
   const build = () => {
@@ -172,46 +174,73 @@ export function openLittleRoom(canvas: HTMLCanvasElement): Engine {
     lit(L.buildSphere(0.22, 12, 8), 0xff5038, 3.2, 3.6, -9.85);
 
     // Dutch's stand-in, jointed the same way as in the three.js room.
-    const dutch = new L.EngineObject3D();
     const cloth = 0x838c70, leather = 0x6b5240, skin = 0xd9a47e, metal = 0xa5a297;
-    const joined = (mesh: Mesh, tint: number, x: number, y: number, z: number, parent = dutch, shine = 0) => add(mesh, undefined, tint, x, y, z, parent, shine);
-    joined(L.buildCapsule(0.4, 0.76, 12, 4), cloth, 0, 1.24, 0).scale3D.set(1.12, 1, 0.78);
-    joined(L.buildBox(vec3(0.44, 0.42, 0.3)), leather, 0, 1.29, 0.015);
-    joined(L.buildCylinder(0.38, 0.09, 14), leather, 0, 0.97, 0).scale3D.z = 0.8;
-    joined(L.buildCylinder(0.12, 0.12, 10), skin, 0, 1.55, 0);
-    joined(L.buildSphere(0.23, 18, 14), skin, 0, 1.68, 0.01).scale3D.set(0.9, 1.15, 1);
-    const dome = Array.from({ length: 7 }, (_, i): [number, number] => [0.135 * Math.cos(i * Math.PI / 12), 0.135 * Math.sin(i * Math.PI / 12)]);
-    joined(L.buildLathe(dome, 18), metal, 0, 1.71, 0, dutch, 0.4);
-    joined(L.buildCylinder(0.32, 0.02, 18), metal, 0, 1.71, 0.02, dutch, 0.4);
-    const limb = (x: number, y: number, upper: number, lower: number, thick: number, top: number, bottom: number) => {
-      const joint = new L.EngineObject3D(vec3(x, y, 0)), hinge = new L.EngineObject3D(vec3(0, -upper, 0));
-      joined(L.buildCapsule(thick * 2, upper + thick, 10, 4), top, 0, -upper / 2, 0, joint);
-      joined(L.buildCapsule(thick * 1.7, lower + thick * 0.7, 10, 4), bottom, 0, -lower / 2, 0, hinge);
-      joint.addChild(hinge);
-      dutch.addChild(joint);
-      return { joint, hinge };
+    // Shapes are kept and shared, so a crowd of him doesn't fill the memory with copies.
+    const shapes = new Map<string, Mesh>();
+    const mesh = (key: string, make: () => Mesh) => {
+      const made = shapes.get(key) ?? make();
+      shapes.set(key, made);
+      return made;
     };
-    const legs = [-0.105, 0.105].map(x => limb(x, 0.93, 0.44, 0.42, 0.085, cloth, leather));
-    const arms = [-0.275, 0.275].map(x => limb(x, 1.45, 0.29, 0.27, 0.058, cloth, skin));
-    for (const { hinge } of legs) joined(L.buildBox(vec3(0.11, 0.09, 0.26)), leather, 0, -0.44, 0.05, hinge);
-    joined(L.buildBox(vec3(0.05, 0.95, 0.06)), metal, 0, 1.25, -0.23, dutch, 0.4).rotation3D.z = 0.6;
+    const standIn = () => {
+      const man = new L.EngineObject3D();
+      const joined = (form: Mesh, tint: number, x: number, y: number, z: number, parent = man, shine = 0) => add(form, undefined, tint, x, y, z, parent, shine);
+      joined(mesh("Capsule 0.4, 0.76, 13, 4", () => L.buildCapsule(0.4, 0.76, 13, 4)), cloth, 0, 1.24, 0).scale3D.set(1.12, 1, 0.78);
+      joined(mesh("Box vec3(0.44, 0.42, 0.3)", () => L.buildBox(vec3(0.44, 0.42, 0.3))), leather, 0, 1.29, 0.015);
+      joined(mesh("Cylinder 0.38, 0.09, 14", () => L.buildCylinder(0.38, 0.09, 14)), leather, 0, 0.97, 0).scale3D.z = 0.8;
+      joined(mesh("Cylinder 0.12, 0.12, 10", () => L.buildCylinder(0.12, 0.12, 10)), skin, 0, 1.55, 0);
+      joined(mesh("Sphere 0.23, 18, 14", () => L.buildSphere(0.23, 18, 14)), skin, 0, 1.68, 0.01).scale3D.set(0.9, 1.15, 1);
+      const dome = Array.from({ length: 11 }, (_, i): [number, number] => [0.135 * Math.cos(i * Math.PI / 20), 0.135 * Math.sin(i * Math.PI / 20)]);
+      joined(mesh("dome", () => L.buildLathe(dome, 18)), metal, 0, 1.71, 0, man, 0.4);
+      joined(mesh("Cylinder 0.32, 0.02, 18", () => L.buildCylinder(0.32, 0.02, 18)), metal, 0, 1.71, 0.02, man, 0.4);
+      const limb = (x: number, y: number, upper: number, lower: number, thick: number, top: number, bottom: number) => {
+        const joint = new L.EngineObject3D(vec3(x, y, 0)), hinge = new L.EngineObject3D(vec3(0, -upper, 0));
+        joined(mesh(`upper ${upper} ${thick}`, () => L.buildCapsule(thick * 2, upper + thick, 11, 4)), top, 0, -upper / 2, 0, joint);
+        joined(mesh(`lower ${lower} ${thick}`, () => L.buildCapsule(thick * 1.7, lower + thick * 0.7, 11, 4)), bottom, 0, -lower / 2, 0, hinge);
+        joint.addChild(hinge);
+        man.addChild(joint);
+        return { joint, hinge };
+      };
+      const legs = [-0.105, 0.105].map(x => limb(x, 0.93, 0.44, 0.42, 0.085, cloth, leather));
+      const arms = [-0.275, 0.275].map(x => limb(x, 1.45, 0.29, 0.27, 0.058, cloth, skin));
+      for (const { hinge } of legs) joined(mesh("Box vec3(0.11, 0.09, 0.26)", () => L.buildBox(vec3(0.11, 0.09, 0.26))), leather, 0, -0.44, 0.05, hinge);
+      joined(mesh("Box vec3(0.05, 0.95, 0.06)", () => L.buildBox(vec3(0.05, 0.95, 0.06))), metal, 0, 1.25, -0.23, man, 0.4).rotation3D.z = 0.6;
+      return ({ x, z, turn, walking, stride }: Guard) => {
+        man.pos3D.set(x, walking ? Math.abs(Math.sin(stride * 4.4)) * 0.025 : 0, z);
+        man.rotation3D.y = turn;
+        const swing = walking ? Math.sin(stride * 4.4) : 0;
+        legs.forEach(({ joint, hinge }, i) => {
+          const side = i ? -swing : swing;
+          joint.rotation3D.x = -side * 0.5;
+          hinge.rotation3D.x = walking ? Math.max(0, -side) * 0.75 + 0.06 : 0.02;
+        });
+        arms.forEach(({ joint, hinge }, i) => {
+          joint.rotation3D.x = (i ? swing : -swing) * -0.38;
+          joint.rotation3D.z = i ? 0.09 : -0.09;
+          hinge.rotation3D.x = -0.28;
+        });
+      };
+    };
+    const dutch = standIn();
+
+    // The crowd test: more of the same stand-in, and junk.
+    const crowd: ReturnType<typeof standIn>[] = [];
+    let junk = 0;
+    fill = (guards, pieces) => {
+      // LittleJS draws matching shapes as one bundle by itself. The other two aren't given that shortcut, so here it's off.
+      (world as typeof world & { instancing: boolean }).instancing = false;
+      while (crowd.length < guards) crowd.push(standIn());
+      for (; junk < pieces; junk++) {
+        const { x, z, turn, look } = junkAt(junk);
+        const barrel = look === "barrel";
+        add(barrel ? mesh("barrel", () => L.buildCylinder(BARREL.radius * 2, BARREL.height, 16)) : mesh("crate", () => L.buildBox(vec3(CRATE, CRATE, CRATE))), barrel ? rust : wood, 0xffffff, x, (barrel ? BARREL.height : CRATE) / 2, z, undefined, barrel ? 0.25 : 0).rotation3D.y = turn;
+      }
+    };
 
     const lampBright = lamp.intensity;
     show = (seconds, { x, z, turn, tilt, bob, style }) => {
-      const { x: gx, z: gz, turn: facing, walking, stride } = guardAt(seconds);
-      dutch.pos3D.set(gx, walking ? Math.abs(Math.sin(stride * 4.4)) * 0.025 : 0, gz);
-      dutch.rotation3D.y = facing;
-      const swing = walking ? Math.sin(stride * 4.4) : 0;
-      legs.forEach(({ joint, hinge }, i) => {
-        const side = i ? -swing : swing;
-        joint.rotation3D.x = -side * 0.5;
-        hinge.rotation3D.x = walking ? Math.max(0, -side) * 0.75 + 0.06 : 0.02;
-      });
-      arms.forEach(({ joint, hinge }, i) => {
-        joint.rotation3D.x = (i ? swing : -swing) * -0.38;
-        joint.rotation3D.z = i ? 0.09 : -0.09;
-        hinge.rotation3D.x = -0.28;
-      });
+      dutch(guardAt(seconds));
+      crowd.forEach((move, i) => { move(marcherAt(i, seconds)); });
       warning.intensity = 1 + 0.75 * Math.sin(seconds * 3);
       lamp.intensity = lampBright * (Math.sin(seconds * 31) * Math.sin(seconds * 2.3) > 0.93 ? 0.72 : 1);
       camera.pos.set(x, EYES + bob, z);
@@ -227,6 +256,7 @@ export function openLittleRoom(canvas: HTMLCanvasElement): Engine {
     if (closed) return "nothing";
     closed = true;
     show = undefined;
+    chip?.stop();
     // iPhones are slow to give picture memory back, so it's handed back by hand before the window goes.
     L.getContext()?.getExtension("WEBGL_lose_context")?.loseContext();
     for (const sheet of Array.from(inside.document.querySelectorAll("canvas"))) sheet.width = sheet.height = 0;
@@ -247,6 +277,16 @@ export function openLittleRoom(canvas: HTMLCanvasElement): Engine {
   }
 
   return {
+    crowd: {
+      fill(guards, junk) {
+        const gl = L.getContext();
+        if (gl) chip ??= watchChip(gl);
+        fill?.(guards, junk);
+      },
+      ready: () => !!show,
+      behind: () => chip?.behind() ?? 0,
+      alive: () => !L.getContext()?.isContextLost(),
+    },
     draw(seconds, view) {
       if (trouble) {
         // Thrown once, so the reason lands in the log without filling it.
@@ -256,6 +296,7 @@ export function openLittleRoom(canvas: HTMLCanvasElement): Engine {
       }
       // LittleJS takes a moment to load, and shows black until then.
       show?.(seconds, view);
+      if (show) chip?.sent();
     },
     // The window fills the room by itself, and LittleJS measures it on every picture.
     resize() { /* nothing to do */ },

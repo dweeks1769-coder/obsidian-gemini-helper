@@ -1,11 +1,15 @@
 import * as LITE from "../../vendor/babylon-lite/babylon-lite.js";
-import { BOXES, EYES, guardAt, ROOM, type Box } from "./roomPlan";
+import { BARREL, CRATE, junkAt, marcherAt } from "./crowdPlan";
+import { BOXES, EYES, guardAt, ROOM, type Box, type Guard } from "./roomPlan";
 import type { Engine } from "./threeRoom";
 
 /** This engine starts up in the background. `ready` says when it can draw, or why it can't. */
 export interface SlowEngine extends Engine { ready: Promise<void> }
 
 type Color = [number, number, number];
+/** A few inside parts of this engine that its own list doesn't name. */
+type Shared = LITE.Mesh & { _gpu: Record<"positionBuffer" | "normalBuffer" | "uvBuffer" | "indexBuffer", LITE.GPUHandle> };
+type Inside = LITE.Scene & { _renderables: unknown[]; _materialSwapQueue: unknown[] };
 const SIZE = 256, SHARPEST = 1.75, LAMP = 270;
 
 /** The engine does its light sums in plain amounts, not in screen colors. */
@@ -119,8 +123,14 @@ color = clamp((color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) +
     LITE.createPbrMaterial({ metallicFactor, roughnessFactor, baseColorFactor: [...plain(color), 1], ...(baseColorTexture && { baseColorTexture }) });
 
   const casters: LITE.Mesh[] = [];
-  const add = (shape: LITE.Shape, material: LITE.Material, x: number, y: number, z: number, parent?: LITE.Node3D, shadow = true) => {
+  const add = (shape: LITE.Shape, material: LITE.Material, x: number, y: number, z: number, parent?: LITE.Node3D, shadow = true, twin?: Shared) => {
     const mesh = LITE.createMeshFromData(engine, "part", shape.positions, shape.normals, shape.indices, shape.uvs);
+    if (twin) {
+      // This engine makes a new copy of the shape every time. The copy goes right back, and the first one is shared.
+      const copy = mesh as Shared;
+      for (const buffer of [copy._gpu.positionBuffer, copy._gpu.normalBuffer, copy._gpu.uvBuffer, copy._gpu.indexBuffer]) buffer.destroy();
+      copy._gpu = twin._gpu;
+    }
     mesh.material = material;
     mesh.position.set(x, y, z);
     mesh.receiveShadows = shadow;
@@ -139,11 +149,11 @@ color = clamp((color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) +
     return { ...shape, uvs: shape.uvs.map((_, i, all) => all[i ^ 1]) };
   };
   const tube = (top: number, bottom: number, height: number, tessellation: number) => LITE.createCylinderData({ diameterTop: top * 2, diameterBottom: bottom * 2, height, tessellation });
-  const pill = (radius: number, straight: number) => LITE.createCapsuleData({ radius, height: straight + radius * 2, tessellation: 12, capSubdivisions: 4 });
+  const pill = (radius: number, straight: number, tessellation = 10) => LITE.createCapsuleData({ radius, height: straight + radius * 2, tessellation, capSubdivisions: 4 });
   const ball = (radius: number, segments = 8) => LITE.createSphereData({ diameter: radius * 2, segments });
   const ring = (radius: number, thick: number, tessellation: number) => LITE.createTorusData({ diameter: radius * 2, thickness: thick * 2, tessellation });
   const dome = (radius: number) => {
-    const { positions, indices, ...rest } = ball(radius, 14);
+    const { positions, indices, ...rest } = ball(radius, 10);
     const kept: number[] = [];
     for (let i = 0; i < indices.length; i += 3) {
       const corners = [indices[i], indices[i + 1], indices[i + 2]];
@@ -183,32 +193,59 @@ color = clamp((color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) +
   add(ball(0.11), glowing(0xff5038), 3.2, 3.6, -9.85, undefined, false);
 
   // The same jointed stand-in for Dutch.
-  const dutch = LITE.createTransformNode("dutch");
-  LITE.addToScene(scene, dutch);
   const cloth = paint(0, 0.95, 0x59614a), leather = paint(0, 0.8, 0x3d2c1f), skin = paint(0, 0.75, 0xb98662), metal = paint(0.6, 0.5, 0x77756e);
-  add(pill(0.2, 0.36), cloth, 0, 1.24, 0, dutch).scaling.set(1.12, 1, 0.78);
-  add(box(0.44, 0.42, 0.3), leather, 0, 1.29, 0.015, dutch);
-  add(tube(0.19, 0.19, 0.09, 14), leather, 0, 0.97, 0, dutch).scaling.set(1, 1, 0.8);
-  add(tube(0.055, 0.065, 0.12, 10), skin, 0, 1.55, 0, dutch);
-  add(ball(0.115, 12), skin, 0, 1.68, 0.01, dutch).scaling.set(0.9, 1.15, 1);
-  add(dome(0.135), metal, 0, 1.71, 0, dutch);
-  add(tube(0.16, 0.16, 0.02, 18), metal, 0, 1.71, 0.02, dutch);
-  const limb = (x: number, y: number, upper: number, lower: number, thick: number, top: LITE.Material, bottom: LITE.Material) => {
-    const joint = LITE.createTransformNode("joint"), hinge = LITE.createTransformNode("hinge");
-    joint.position.set(x, y, 0);
-    joint.parent = dutch;
-    hinge.position.set(0, -upper, 0);
-    hinge.parent = joint;
-    LITE.addToScene(scene, joint);
-    LITE.addToScene(scene, hinge);
-    add(pill(thick, upper - thick), top, 0, -upper / 2, 0, joint);
-    add(pill(thick * 0.85, lower - thick), bottom, 0, -lower / 2, 0, hinge);
-    return { joint, hinge };
+  // Shapes are kept and shared, with close to the same number of triangles as the other two engines' stand-ins, so a crowd of him doesn't fill the memory with copies.
+  const forms = { pill, box, tube, ball, dome };
+  const shapes = new Map<string, { shape: LITE.Shape; first: Shared }>();
+  const part = (kind: keyof typeof forms, sizes: number[], material: LITE.Material, x: number, y: number, z: number, parent?: LITE.Node3D) => {
+    const key = `${kind} ${sizes.join()}`, known = shapes.get(key);
+    const shape = known?.shape ?? (forms[kind] as (...sizes: number[]) => LITE.Shape)(...sizes);
+    const mesh = add(shape, material, x, y, z, parent, true, known?.first) as Shared;
+    if (!known) shapes.set(key, { shape, first: mesh });
+    return mesh;
   };
-  const legs = [-0.105, 0.105].map(x => limb(x, 0.93, 0.44, 0.42, 0.085, cloth, leather));
-  const arms = [-0.275, 0.275].map(x => limb(x, 1.45, 0.29, 0.27, 0.058, cloth, skin));
-  for (const { hinge } of legs) add(box(0.11, 0.09, 0.26), leather, 0, -0.44, 0.05, hinge);
-  add(box(0.05, 0.95, 0.06), metal, 0, 1.25, -0.23, dutch).rotation.set(0, 0, 0.6);
+  const standIn = () => {
+    const man = LITE.createTransformNode("man");
+    LITE.addToScene(scene, man);
+    part("pill", [0.2, 0.36, 12], cloth, 0, 1.24, 0, man).scaling.set(1.12, 1, 0.78);
+    part("box", [0.44, 0.42, 0.3], leather, 0, 1.29, 0.015, man);
+    part("tube", [0.19, 0.19, 0.09, 14], leather, 0, 0.97, 0, man).scaling.set(1, 1, 0.8);
+    part("tube", [0.055, 0.065, 0.12, 10], skin, 0, 1.55, 0, man);
+    part("ball", [0.115, 9], skin, 0, 1.68, 0.01, man).scaling.set(0.9, 1.15, 1);
+    part("dome", [0.135], metal, 0, 1.71, 0, man);
+    part("tube", [0.16, 0.16, 0.02, 18], metal, 0, 1.71, 0.02, man);
+    const limb = (x: number, y: number, upper: number, lower: number, thick: number, top: LITE.Material, bottom: LITE.Material) => {
+      const joint = LITE.createTransformNode("joint"), hinge = LITE.createTransformNode("hinge");
+      joint.position.set(x, y, 0);
+      joint.parent = man;
+      hinge.position.set(0, -upper, 0);
+      hinge.parent = joint;
+      LITE.addToScene(scene, joint);
+      LITE.addToScene(scene, hinge);
+      part("pill", [thick, upper - thick], top, 0, -upper / 2, 0, joint);
+      part("pill", [thick * 0.85, lower - thick], bottom, 0, -lower / 2, 0, hinge);
+      return { joint, hinge };
+    };
+    const legs = [-0.105, 0.105].map(x => limb(x, 0.93, 0.44, 0.42, 0.085, cloth, leather));
+    const arms = [-0.275, 0.275].map(x => limb(x, 1.45, 0.29, 0.27, 0.058, cloth, skin));
+    for (const { hinge } of legs) part("box", [0.11, 0.09, 0.26], leather, 0, -0.44, 0.05, hinge);
+    part("box", [0.05, 0.95, 0.06], metal, 0, 1.25, -0.23, man).rotation.set(0, 0, 0.6);
+    return ({ x, z, turn, walking, stride }: Guard) => {
+      man.position.set(x, walking ? Math.abs(Math.sin(stride * 4.4)) * 0.025 : 0, z);
+      man.rotation.set(0, turn, 0);
+      const swing = walking ? Math.sin(stride * 4.4) : 0;
+      legs.forEach(({ joint, hinge }, i) => {
+        const side = i ? -swing : swing;
+        joint.rotation.set(-side * 0.5, 0, 0);
+        hinge.rotation.set(walking ? Math.max(0, -side) * 0.75 + 0.06 : 0.02, 0, 0);
+      });
+      arms.forEach(({ joint, hinge }, i) => {
+        joint.rotation.set((i ? swing : -swing) * -0.38, 0, i ? 0.09 : -0.09);
+        hinge.rotation.set(-0.28, 0, 0);
+      });
+    };
+  };
+  const dutch = standIn();
 
   const shadow = LITE.createPcfSpotlightShadowGenerator(engine, lamp, { mapSize: 1024, bias: 0.001, near: 0.2, far: 22 });
   lamp.shadowGenerator = shadow;
@@ -232,8 +269,27 @@ color = clamp((color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) +
   LITE.addTask(scene, overlay);
   await LITE.registerSceneWithShadowSupport(scene);
 
+  // The crowd test: more of the same stand-in, and junk. Nobody gets this engine's own shortcut for crowds.
+  const crowd: ReturnType<typeof standIn>[] = [];
+  const barrel = paint(0.5, 0.9, 0xffffff, rust);
+  let junk = 0;
+  const fill = (guards: number, pieces: number) => {
+    const before = casters.length;
+    while (crowd.length < guards) crowd.push(standIn());
+    for (; junk < pieces; junk++) {
+      const { x, z, turn, look: kind } = junkAt(junk);
+      const round = kind === "barrel";
+      part(round ? "tube" : "box", round ? [BARREL.radius, BARREL.radius, BARREL.height, 16] : [CRATE, CRATE, CRATE], round ? barrel : looks.crate, x, (round ? BARREL.height : CRATE) / 2, z).rotation.set(0, turn, 0);
+    }
+    if (casters.length > before) LITE.setShadowTaskCasterMeshes(shadow, [...casters]);
+  };
+  // The ceiling, the lamp and the bulb cast no shadow, so they're counted on top.
+  const inside = scene as Inside, others = inside._renderables.length - casters.length;
+  const arrived = () => !inside._materialSwapQueue.length && inside._renderables.length >= casters.length + others
+    && !(shadow as LITE.Shadow & { _preloadPending?: unknown })._preloadPending;
+
   return {
-    scene, camera, lamp, warning, dutch, legs, arms, look, overlay,
+    scene, camera, lamp, warning, dutch, crowd, look, overlay, fill, arrived,
     drop() {
       LITE.disposeScene(scene);
       for (const target of [smooth, shot]) LITE.disposeRenderTarget(target);
@@ -247,6 +303,7 @@ color = clamp((color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) +
 export function openBabylonRoom(canvas: HTMLCanvasElement): SlowEngine {
   let room: Awaited<ReturnType<typeof build>> | undefined, engine: LITE.Engine | undefined;
   let count = () => "nothing", closed = false, last = 0;
+  let watching = false, unfinished = 0, lost = false;
   let size = { width: canvas.clientWidth || 4, height: canvas.clientHeight || 4 };
 
   const fit = () => {
@@ -268,6 +325,7 @@ export function openBabylonRoom(canvas: HTMLCanvasElement): SlowEngine {
     const made = await LITE.createEngine(canvas, { msaaSamples: 1, maxDevicePixelRatio: SHARPEST });
     engine = made;
     count = keepCount(made);
+    made._device.lost.then(() => { lost = true; }, () => { lost = true; });
     if (closed) { shut(); return; }
     try {
       const built = await build(made);
@@ -281,22 +339,17 @@ export function openBabylonRoom(canvas: HTMLCanvasElement): SlowEngine {
 
   return {
     ready: start(),
+    crowd: {
+      fill(guards, junk) { watching = true; room?.fill(guards, junk); },
+      ready: () => room?.arrived() ?? false,
+      behind: () => unfinished,
+      alive: () => !lost,
+    },
     draw(seconds, { x, z, turn, tilt, bob, style }) {
       if (!room || !engine) return;
-      const { camera, lamp, warning, dutch, legs, arms, look, overlay } = room;
-      const { x: gx, z: gz, turn: facing, walking, stride } = guardAt(seconds);
-      dutch.position.set(gx, walking ? Math.abs(Math.sin(stride * 4.4)) * 0.025 : 0, gz);
-      dutch.rotation.set(0, facing, 0);
-      const swing = walking ? Math.sin(stride * 4.4) : 0;
-      legs.forEach(({ joint, hinge }, i) => {
-        const side = i ? -swing : swing;
-        joint.rotation.set(-side * 0.5, 0, 0);
-        hinge.rotation.set(walking ? Math.max(0, -side) * 0.75 + 0.06 : 0.02, 0, 0);
-      });
-      arms.forEach(({ joint, hinge }, i) => {
-        joint.rotation.set((i ? swing : -swing) * -0.38, 0, i ? 0.09 : -0.09);
-        hinge.rotation.set(-0.28, 0, 0);
-      });
+      const { camera, lamp, warning, dutch, crowd, look, overlay } = room;
+      dutch(guardAt(seconds));
+      crowd.forEach((move, i) => { move(marcherAt(i, seconds)); });
       LITE.setLightIntensity(warning, 5 + 4 * Math.sin(seconds * 3));
       LITE.setLightIntensity(lamp, LAMP * (Math.sin(seconds * 31) * Math.sin(seconds * 2.3) > 0.93 ? 0.72 : 1));
       const y = EYES + bob, flat = Math.cos(tilt);
@@ -307,6 +360,11 @@ export function openBabylonRoom(canvas: HTMLCanvasElement): SlowEngine {
       overlay.updateUniforms();
       LITE.renderFrame(engine, last ? (seconds - last) * 1000 : 0);
       last = seconds;
+      if (watching) {
+        unfinished++;
+        const finished = () => { unfinished--; };
+        (engine._device as unknown as { queue: { onSubmittedWorkDone: () => Promise<void> } }).queue.onSubmittedWorkDone().then(finished, finished);
+      }
     },
     resize(width, height) { size = { width, height }; fit(); },
     close() {
