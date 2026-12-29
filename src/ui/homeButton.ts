@@ -1,5 +1,6 @@
 import { Menu, Notice, Platform, setIcon, type App, type Plugin, type TFile, type WorkspaceLeaf } from "obsidian";
 import { HOUSE, isDrag, opensUp, pointToSpot, readSpot, spotToPixels } from "./homeButtonPosition";
+import { keepTouches } from "./keepTouches";
 import { tapCounter } from "./tapCounter";
 import { registerHomeLock, type HomeLock } from "./homeLock";
 import { updateSelf } from "./selfUpdate";
@@ -446,8 +447,8 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         if (press?.dragged) saveSpot();
         press = undefined;
       });
-      // Stops the leftover click from landing on whatever is behind a button that just folded away.
-      plugin.registerDomEvent(stack, "touchend", event => { event.preventDefault(); }, { passive: false });
+      // Stops the page from sliding along with a drag, and the leftover click from landing on whatever is behind a button that just folded away.
+      keepTouches(stack, (type, handler, options) => { plugin.registerDomEvent(win, type, handler, options); });
       // A click with no finger behind it comes from a keyboard or VoiceOver.
       plugin.registerDomEvent(stack, "click", event => {
         if (win.performance.now() - lastPress < 700) return;
