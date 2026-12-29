@@ -5,7 +5,7 @@ const moment = (change: Partial<SyncMoment>): SyncMoment =>
   ({ now: 100 * 60_000, lastSync: 0, lastTyped: 0, returned: false, visible: true, onCall: false, ...change });
 
 describe("auto sync", () => {
-  it("syncs every five minutes while open", () => {
+  it("syncs on time while open, and not before", () => {
     const { now } = moment({});
     expect(dueForSync(moment({ lastSync: now - EVERY_MS }))).toBe(true);
     expect(dueForSync(moment({ lastSync: now - EVERY_MS + 1 }))).toBe(false);
