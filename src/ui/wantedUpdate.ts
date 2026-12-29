@@ -27,7 +27,9 @@ export function registerWantedUpdate(plugin: Plugin, documents: () => Set<Docume
   for (const type of ["pointerdown", "touchmove", "input"] as const) plugin.registerDomEvent(doc, type, () => { lastTouch = Date.now(); }, true);
   plugin.registerInterval(window.setInterval(() => {
     // A voice call or anything open on top would be lost in the restart.
-    const busy = Array.from(documents()).some(page => page.querySelector(".gemini-helper-live-controls, .gemini-helper-live-dialog, .gemini-helper-live-actions, .modal-container"));
+    const busy = Array.from(documents()).some(page => page.querySelector(".gemini-helper-live-controls, .gemini-helper-live-dialog, .gemini-helper-live-actions, .modal-container"))
+      // Settings is a page of its own on his phone, and a restart shuts it in the middle of what he's doing.
+      || Array.from(documents()).some(page => Array.from(page.querySelectorAll<HTMLElement>(".vertical-tab-content .setting-item")).some(row => row.clientHeight > 0));
     const now = Date.now();
     if (!dueForWanted({ wanted, current: manifest.version, now, lastTry, lastTouch, visible: doc.visibilityState === "visible", busy })) return;
     lastTry = now;
