@@ -69,3 +69,15 @@ export function toPixels(spot: Spot, table: { width: number; height: number }): 
     width,
   };
 }
+
+/** Where a finger was, and when, in milliseconds. */
+export interface Step { x: number; y: number; at: number }
+/** A quick sideways flick, judged on the last tenth of a second: -1 for left, 1 for right, 0 for anything slower or more up and down. */
+export function flicked(trail: Step[]): -1 | 0 | 1 {
+  const last = trail[trail.length - 1];
+  const first = trail.find(({ at }) => last.at - at <= 100);
+  if (!first || last.at <= first.at) return 0;
+  const dx = last.x - first.x, dy = last.y - first.y;
+  if (Math.abs(dx) < 35 || Math.abs(dx) < Math.abs(dy) * 1.5 || Math.abs(dx) / (last.at - first.at) < 0.7) return 0;
+  return dx < 0 ? -1 : 1;
+}

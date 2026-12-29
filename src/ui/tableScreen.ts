@@ -2,12 +2,12 @@ import { Component, MarkdownRenderer, Menu, Modal, normalizePath, Notice, TFile,
 import { PEOPLE, personFiles } from "../rooms/peopleFiles";
 import { MOVES, openPeopleStage, type MoveId } from "../rooms/peopleStage";
 import { claudeFolder } from "./phoneMap";
-import { parseCards, readSpots, spotFor, toPixels, writeSpots, type Card, type Spot } from "./tableCore";
+import { flicked, parseCards, readSpots, spotFor, toPixels, writeSpots, type Card, type Spot, type Step } from "./tableCore";
 
 const TABLE = "Workspace/Table.md";
 const SPOTS = "Workspace/Table Layout.json";
 /** Farther than this and a tap was really a drag. */
-const WOBBLE = 8;
+const WOBBLE = 5;
 const SAVE_MS = 1500;
 
 interface Shown { card: Card; spot: Spot; box: HTMLElement; title: HTMLElement; body: HTMLElement; shrink: HTMLElement; toss: HTMLElement; /** Notes and pictures this card draws from. */ from: Set<string>; life: Component; turn: number }
@@ -44,7 +44,11 @@ class TableScreen extends Modal {
     this.table = contentEl.createDiv({ cls: "gemini-helper-table-top" });
     // Obsidian's own swipes would pull a side panel over the table.
     for (const type of ["touchstart", "touchmove", "touchend"] as const) {
-      containerEl.addEventListener(type, event => { event.stopPropagation(); }, { passive: true });
+      containerEl.addEventListener(type, event => {
+        event.stopPropagation();
+        // Left alone, the phone takes a drag for one of its own halfway through, and the card stops dead.
+        if (event.cancelable && (event.target as Element).closest?.(".gemini-helper-card-bar, .gemini-helper-card-corner, .gemini-helper-card-person")) event.preventDefault();
+      }, { passive: false });
     }
     life.load();
     const changed = (file: { path: string }) => {
@@ -193,40 +197,73 @@ class TableScreen extends Modal {
     });
   }
 
-  /** One finger moves a card by its bar, or resizes it by its corner. A tap on a small one opens it. */
+  /** One finger moves a card by its bar, or resizes it by its corner. A tap on a small one opens it, and a quick flick sideways puts it away. */
   private drag(shown: Shown, handle: HTMLElement, resize: boolean): void {
-    let grab: { id: number; x: number; y: number; from: Spot; moved: boolean; shrink: boolean; toss: boolean } | undefined;
+    const { box } = shown;
+    let grab: { id: number; x: number; y: number; dx: number; dy: number; from: Spot; moved: boolean; shrink: boolean; toss: boolean; trail: Step[] } | undefined;
     handle.addEventListener("pointerdown", event => {
       if (grab) return;
       event.preventDefault();
       const { clientWidth: width, clientHeight: height } = this.table;
-      const { offsetLeft, offsetTop } = shown.box;
-      grab = { id: event.pointerId, x: event.clientX, y: event.clientY, from: { ...shown.spot, x: offsetLeft / width, y: offsetTop / height }, moved: false, shrink: shown.shrink.contains(event.target as Node), toss: shown.toss.contains(event.target as Node) };
+      const on = (button: HTMLElement) => button.contains(event.target as Node);
+      grab = {
+        id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0,
+        from: { ...shown.spot, x: box.offsetLeft / width, y: box.offsetTop / height },
+        moved: false, shrink: on(shown.shrink), toss: on(shown.toss), trail: [{ x: event.clientX, y: event.clientY, at: event.timeStamp }],
+      };
       try { handle.setPointerCapture(event.pointerId); } catch { /* the finger is already up */ }
     });
     handle.addEventListener("pointermove", event => {
       if (!grab || event.pointerId !== grab.id) return;
-      const dx = event.clientX - grab.x, dy = event.clientY - grab.y;
-      if (!grab.moved && Math.hypot(dx, dy) < WOBBLE) return;
+      grab.dx = event.clientX - grab.x;
+      grab.dy = event.clientY - grab.y;
+      grab.trail = [...grab.trail.slice(-7), { x: event.clientX, y: event.clientY, at: event.timeStamp }];
+      if (!grab.moved && Math.hypot(grab.dx, grab.dy) < WOBBLE) return;
       grab.moved = true;
-      const { clientWidth: width, clientHeight: height } = this.table;
-      const { from } = grab;
-      shown.spot = resize ? { ...from, width: Math.max(0.3, Math.min(1, from.width + dx / width)) } : { ...from, x: from.x + dx / width, y: from.y + dy / height };
-      this.place(shown);
+      if (resize) {
+        shown.spot = { ...grab.from, width: Math.max(0.3, Math.min(1, grab.from.width + grab.dx / this.table.clientWidth)) };
+        this.place(shown);
+        return;
+      }
+      // Sliding the finished picture of a card is light work. Laying the card out again at every step is what made it stiff.
+      box.addClass("is-held");
+      box.setCssStyles({ transform: `translate3d(${grab.dx}px, ${grab.dy}px, 0)` });
     });
     const drop = (event: PointerEvent) => {
       if (!grab || event.pointerId !== grab.id) return;
-      const { moved, shrink, toss } = grab;
+      const { moved, shrink, toss, dx, dy, from, trail } = grab;
       grab = undefined;
       this.lastLift = Date.now();
-      if (moved) {
+      box.removeClass("is-held");
+      const { clientWidth: width, clientHeight: height } = this.table;
+      if (moved && !resize) {
+        const flick = event.type === "pointerup" ? flicked([...trail, { x: event.clientX, y: event.clientY, at: event.timeStamp }]) : 0;
+        const middle = box.offsetLeft + dx + box.offsetWidth / 2;
+        if (flick || middle < 0 || middle > width) { this.fly(shown, flick || (middle < 0 ? -1 : 1), dx, dy); return; }
+        shown.spot = { ...from, x: from.x + dx / width, y: from.y + dy / height };
+        this.place(shown);
+        box.setCssStyles({ transform: "" });
         // What's kept is where it really landed, not how far past the edge the finger went.
-        if (!resize) shown.spot = { ...shown.spot, x: shown.box.offsetLeft / this.table.clientWidth, y: shown.box.offsetTop / this.table.clientHeight };
-        this.keep(shown);
-      } else if (event.type === "pointerup" && toss) this.putAway(shown);
-      else if (event.type === "pointerup" && (shrink || shown.spot.small)) this.size(shown, !shown.spot.small);
+        shown.spot = { ...shown.spot, x: box.offsetLeft / width, y: box.offsetTop / height };
+      }
+      if (moved) this.keep(shown);
+      else if (event.type !== "pointerup") return;
+      else if (toss) this.putAway(shown);
+      else if (shrink || shown.spot.small) this.size(shown, !shown.spot.small);
     };
     for (const type of ["pointerup", "pointercancel"] as const) handle.addEventListener(type, drop);
+  }
+
+  /** Lets him see where a flicked card went before it's put away. */
+  private fly(shown: Shown, way: number, dx: number, dy: number): void {
+    const { box } = shown;
+    box.addClass("is-flying");
+    box.setCssStyles({ transform: `translate3d(${dx + way * this.table.clientWidth}px, ${dy}px, 0)` });
+    window.setTimeout(() => {
+      box.removeClass("is-flying");
+      box.setCssStyles({ transform: "" });
+      if (this.cards.get(shown.card.id) === shown) this.putAway(shown);
+    }, 200);
   }
 
   /** His layout has a file of its own, so it can never clash with what Claude writes. */

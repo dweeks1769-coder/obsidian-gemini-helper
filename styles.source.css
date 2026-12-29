@@ -3027,6 +3027,8 @@ div:has(> .gemini-helper-front-side) .internal-embed[src*="Dashboard Links"] { m
 .gemini-helper-card-corner::after { content: ""; position: absolute; right: 6px; bottom: 6px; width: 14px; height: 14px; border: solid var(--interactive-accent); border-width: 0 3px 3px 0; border-radius: 0 0 5px 0; }
 .gemini-helper-card-person { position: relative; height: 300px; margin: 6px -14px 8px; touch-action: none; }
 .gemini-helper-card-person canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.gemini-helper-card.is-held { will-change: transform; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.65); }
+.gemini-helper-card.is-flying { transition: transform 0.2s ease-in; }
 /* Shrunk: a little square with its name in it. Tap it to open it again */
 .gemini-helper-card.is-small { height: 84px; border-width: 2px; }
 .gemini-helper-card.is-small :is(.gemini-helper-card-body, .gemini-helper-card-corner, button) { display: none; }

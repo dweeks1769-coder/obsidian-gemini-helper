@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCards, readSpots, spotFor, TILE, toPixels, writeSpots } from "../tableCore";
+import { flicked, parseCards, readSpots, spotFor, TILE, toPixels, writeSpots } from "../tableCore";
 
 const note = `# TABLE
 
@@ -56,5 +56,16 @@ describe("the table", () => {
     expect(toPixels({ x: 9, y: 9, width: 0.5, small: false }, table)).toEqual({ left: 200, top: 610, width: 200 });
     expect(toPixels({ x: -1, y: -1, width: 5, small: false }, table)).toEqual({ left: 0, top: 0, width: 400 });
     expect(toPixels({ x: 1, y: 1, width: 0.5, small: true }, table)).toEqual({ left: 400 - TILE, top: 700 - TILE, width: TILE });
+  });
+
+  it("tells a quick flick from a slow slide", () => {
+    const go = (dx: number, dy: number, ms: number) => flicked([{ x: 0, y: 0, at: 0 }, { x: dx / 2, y: dy / 2, at: ms / 2 }, { x: dx, y: dy, at: ms }]);
+    expect(go(90, 5, 60)).toBe(1);
+    expect(go(-90, 5, 60)).toBe(-1);
+    expect(go(200, 0, 900)).toBe(0);
+    expect(go(60, 90, 60)).toBe(0);
+    expect(go(12, 0, 8)).toBe(0);
+    // Fast at first, then held still before letting go: he was placing it.
+    expect(flicked([{ x: 0, y: 0, at: 0 }, { x: 200, y: 0, at: 80 }, { x: 200, y: 0, at: 400 }])).toBe(0);
   });
 });
