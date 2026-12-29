@@ -24,11 +24,10 @@ function openVaultList(app: App): boolean {
 
 const DOOR = "rpg-engine-vault-door";
 
-/** A plain round vault door of our own: cog teeth, a ring and a hand wheel. */
+/** A round vault door of our own with a big V on it. No teeth, so nobody takes it for the settings gear beside it. */
 export function vaultDoor(): string {
-  const teeth = Array.from({ length: 10 }, (_, i) => `<rect x="43" y="3" width="14" height="14" rx="2" transform="rotate(${i * 36} 50 50)"/>`).join("");
-  const spokes = Array.from({ length: 3 }, (_, i) => `<line x1="50" y1="34" x2="50" y2="66" transform="rotate(${i * 60} 50 50)"/>`).join("");
-  addIcon(DOOR, `<g fill="currentColor" stroke="none">${teeth}</g><g fill="none" stroke="currentColor" stroke-width="8"><circle cx="50" cy="50" r="33"/><circle cx="50" cy="50" r="15" stroke-width="6"/></g><g stroke="currentColor" stroke-width="5">${spokes}</g>`);
+  const bolts = Array.from({ length: 8 }, (_, i) => `<circle cx="50" cy="13.5" r="4.5" transform="rotate(${i * 45 + 22.5} 50 50)"/>`).join("");
+  addIcon(DOOR, `<g fill="none" stroke="currentColor"><circle cx="50" cy="50" r="46" stroke-width="7"/><circle cx="50" cy="50" r="27" stroke-width="5"/><path d="M38 38 L50 63 L62 38" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g><g fill="currentColor" stroke="none">${bolts}</g>`);
   return DOOR;
 }
 
