@@ -256,7 +256,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   plugin.addCommand({ id: "go-home", name: "Go home", icon: "house", callback: goHome });
   plugin.addCommand({ id: "sync-and-update", name: "Sync and update", icon: "refresh-cw", callback: () => { syncAndUpdate(plugin); } });
   plugin.addRibbonIcon("house", "Go home", goHome);
-  const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void) => void; twice?: () => void }[] = [
+  const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void) => void; twice?: () => void; stay?: boolean }[] = [
     { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
     { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
     { icon: "menu", label: "Open menu", act: (at, home) => { openLinesMenu(plugin, at, home, plugin.manifest.version, lock, switches, phoneMap.showScreen, ready); } },
@@ -266,6 +266,8 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       act: run("Chat button", actions.openChat),
       twice: run("Voice button", actions.openVoiceCall),
     },
+    // Leaves settings and pop-ups open, since those are what Claude needs to see.
+    { icon: "eye", label: "Show Claude this screen", act: () => { phoneMap.showScreen(); }, stay: true },
   ];
 
   app.workspace.onLayoutReady(() => {
@@ -350,11 +352,16 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       const extras = doc.createElement("div");
       extras.className = "gemini-helper-home-extras";
       stack.appendChild(extras);
-      for (const { icon, label, act, twice } of shortcuts) {
+      for (const { icon, label, act, twice, stay } of shortcuts) {
         // Picking a shortcut closes whatever is in the way, does its job and folds the rest away again.
         const pick = (action: () => void) => () => { clearThen(doc, action); };
         const once = () => {
           const { left, top } = stack.getBoundingClientRect();
+          if (stay) {
+            foldAll();
+            act({ x: left, y: top }, goHome);
+            return;
+          }
           clearThen(doc, () => { act({ x: left, y: top }, () => { clearThen(doc, goHome); }); });
         };
         addButton(extras, icon, label, twice ? tapCounter(once, pick(twice), timers) : once);
