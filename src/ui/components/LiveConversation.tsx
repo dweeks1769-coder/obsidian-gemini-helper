@@ -32,12 +32,14 @@ interface Props {
   plugin: GeminiHelperPlugin; messages: Message[]; historyEnabled: boolean;
   selectedRagSetting: string | null; initialFileAccess: boolean;
   chatWriteApproval: ChatWriteApproval; onWriteApprovalChange: (approval: ChatWriteApproval) => void;
+  /** Begins the call as soon as this opens, with the choices left last time. */
+  startNow?: boolean;
   onStart: () => void; onTranscript: (messages: Message[]) => void;
   onReveal: () => void; onClose: (messages: Message[]) => void;
 }
 
 /** Setup is modal; the same mounted session moves its controls into the chat composer on Start. */
-export default function LiveConversation({ plugin, chatAgent, messages, historyEnabled, selectedRagSetting, initialFileAccess, chatWriteApproval, onWriteApprovalChange, onStart, onTranscript, onReveal, onClose }: Props) {
+export default function LiveConversation({ plugin, chatAgent, messages, historyEnabled, selectedRagSetting, initialFileAccess, chatWriteApproval, onWriteApprovalChange, startNow, onStart, onTranscript, onReveal, onClose }: Props) {
   const providerName = "Gemini";
   const models = GEMINI_LIVE_MODELS;
   const voices = GEMINI_LIVE_VOICES;
@@ -296,6 +298,11 @@ export default function LiveConversation({ plugin, chatAgent, messages, historyE
       ].filter(Boolean).join("\n\n"),
     });
   };
+
+  const startRef = useRef(start);
+  startRef.current = start;
+  // Once, when it opens. If something is missing, start does nothing and the call screen stays up.
+  useEffect(() => { if (startNow) startRef.current(); }, [startNow]);
 
   const closeSetup = () => { if (inSidebar) setSetupOpen(false); else finish(); };
   const statusLabel = t(state === "connecting" ? "live.connecting" : state === "connected" ? "live.connected" : "live.stopped");

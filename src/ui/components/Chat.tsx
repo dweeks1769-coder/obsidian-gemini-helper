@@ -178,7 +178,7 @@ const Chat = forwardRef<ChatRef, ChatProps>(({ plugin, onToggleSidebarWidth, onR
 	const [isCompacting, setIsCompacting] = useState(false);
 	const [liveCall, setLiveCall] = useState<{
 		messages: Message[]; chatId: string; ragSetting: string | null; historyEnabled: boolean;
-		started: boolean; history: LiveChatHistory; opening: number;
+		started: boolean; history: LiveChatHistory; opening: number; startNow: boolean;
 	} | null>(null);
 	const callOpeningsRef = useRef(0);
 	const liveAgentRef = useRef<LiveAgentTurn | null>(null);
@@ -1757,7 +1757,7 @@ const Chat = forwardRef<ChatRef, ChatProps>(({ plugin, onToggleSidebarWidth, onR
 		throw new Error("This live session has ended.");
 	};
 
-	const openLive = () => {
+	const openLive = (startNow = false) => {
 		// Start the screen fresh if it was left open, since it can be out of sight.
 		dropUnstartedCall();
 		if (liveCallRef.current) { onRevealChat(); return; }
@@ -1775,16 +1775,16 @@ const Chat = forwardRef<ChatRef, ChatProps>(({ plugin, onToggleSidebarWidth, onR
 		);
 		const call = { messages: [...messages], chatId, ragSetting: selectedRagSetting,
 			historyEnabled: plugin.settings.saveChatHistory && !getChatSession(chatId).autoSaveDisabledByGrounding,
-			started: false, history, opening: ++callOpeningsRef.current };
+			started: false, history, opening: ++callOpeningsRef.current, startNow };
 		liveCallRef.current = call;
 		setLiveCall(call);
 	};
 	const openLiveRef = useRef(openLive);
 	openLiveRef.current = openLive;
 	useEffect(() => {
-		return onOpenLiveCall(() => {
+		return onOpenLiveCall(startNow => {
 			if (!plugin.settings.googleApiKey.trim()) new Notice("Add the Google API key in this plugin's settings first.");
-			else openLiveRef.current();
+			else openLiveRef.current(startNow);
 		});
 	}, [plugin]);
 	const updateLiveTranscript = (transcript: Message[]) => {
@@ -1825,7 +1825,7 @@ const Chat = forwardRef<ChatRef, ChatProps>(({ plugin, onToggleSidebarWidth, onR
 					<HeaderButton classPrefix="gemini-helper" title={t("chat.chatHistory")} onClick={() => { if (!callInTheWay()) setShowHistory(!showHistory); }}>
 						<History size={16} />
 					</HeaderButton>
-					{(liveCall || plugin.settings.googleApiKey.trim()) && <HeaderButton classPrefix="gemini-helper" title={t(liveCall?.started ? "live.showCall" : "live.title")} disabled={isLoading || isCompacting} onClick={openLive}>
+					{(liveCall || plugin.settings.googleApiKey.trim()) && <HeaderButton classPrefix="gemini-helper" title={t(liveCall?.started ? "live.showCall" : "live.title")} disabled={isLoading || isCompacting} onClick={() => { openLive(); }}>
 						<Mic size={16} />
 					</HeaderButton>}
 				</ChatHeader>
@@ -1999,7 +1999,7 @@ const Chat = forwardRef<ChatRef, ChatProps>(({ plugin, onToggleSidebarWidth, onR
 					</div>
 				</div>
 			)}
-			{liveCall && <LiveConversation key={liveCall.opening} plugin={plugin} messages={liveCall.messages} historyEnabled={liveCall.historyEnabled}
+			{liveCall && <LiveConversation key={liveCall.opening} startNow={liveCall.startNow} plugin={plugin} messages={liveCall.messages} historyEnabled={liveCall.historyEnabled}
 				chatWriteApproval={chatWriteApproval} onWriteApprovalChange={updateWriteApproval}
 				chatAgent={{
 					run: runLiveAgent, model: currentModel, vault: vaultToolMode,

@@ -1,0 +1,47 @@
+import type { Plugin } from "obsidian";
+import type { Job } from "./applyListCore";
+import type { Toggle } from "./noteStamp";
+
+const OFF_KEY = "rpg-engine-safe-jobs-off";
+const TRIED_KEY = "rpg-engine-safe-jobs-tried";
+/** Commands that only read the phone and write a note for Claude. Anything else waits for a tap, whatever the list calls it. */
+const READ_ONLY = ["map-phone"];
+/** Reading the phone flips through settings, so hands have to be off the screen this long first. */
+export const QUIET_MS = 20_000;
+
+export function isSafe({ request, frontPage }: Pick<Job, "request" | "frontPage">, pluginId: string): boolean {
+  return !frontPage && !Object.keys(request.settings).length && request.commands.length > 0
+    && request.commands.every(id => READ_ONLY.some(command => id === `${pluginId}:${command}`));
+}
+
+export interface SafeMoment { now: number; lastTouch: number; visible: boolean; atHome: boolean; onCall: boolean }
+
+export function goodMoment({ now, lastTouch, visible, atHome, onCall }: SafeMoment): boolean {
+  return visible && atHome && !onCall && now - lastTouch >= QUIET_MS;
+}
+
+interface Tools { waiting: () => Job[]; atHome: () => boolean; run: (jobs: Job[]) => Promise<void> }
+
+/** Runs Claude's read-only jobs by itself, while the front page is up and nobody is touching the phone. */
+export function registerSafeJobs(plugin: Plugin, { waiting, atHome, run }: Tools): Toggle {
+  const { app } = plugin;
+  const isOn = () => app.loadLocalStorage(OFF_KEY) !== "1";
+  const doc = app.workspace.containerEl.ownerDocument;
+  let lastTouch = Date.now();
+  const touched = () => { lastTouch = Date.now(); };
+  for (const type of ["pointerdown", "touchmove", "input", "visibilitychange"] as const) plugin.registerDomEvent(doc, type, touched, true);
+  const look = () => {
+    if (!isOn()) return;
+    const raw: unknown = app.loadLocalStorage(TRIED_KEY);
+    const tried = Array.isArray(raw) ? raw as unknown[] : [];
+    // One try each. A job that fails stays on the front page with its button.
+    const jobs = waiting().filter(job => isSafe(job, plugin.manifest.id) && !tried.includes(job.id));
+    if (!jobs.length) return;
+    const onCall = !!doc.querySelector(".gemini-helper-live-controls, .gemini-helper-live-dialog, .modal-container");
+    if (!goodMoment({ now: Date.now(), lastTouch, visible: doc.visibilityState === "visible", atHome: atHome(), onCall })) return;
+    app.saveLocalStorage(TRIED_KEY, [...tried, ...jobs.map(job => job.id)].slice(-50));
+    void run(jobs);
+  };
+  plugin.registerInterval(window.setInterval(look, 5000));
+  return { isOn, toggle: () => { app.saveLocalStorage(OFF_KEY, isOn() ? "1" : null); } };
+}

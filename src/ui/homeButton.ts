@@ -222,7 +222,7 @@ const VERSION_KEY = "gemini-helper-last-version";
 
 export interface HomeStackActions {
   openChat: () => Promise<void>;
-  openVoiceCall: () => Promise<void>;
+  startVoiceCall: () => Promise<void>;
 }
 
 /** A house that floats over every screen. One tap shows the other shortcuts, the next tap goes home, a drag moves it. */
@@ -248,6 +248,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     sync: () => startSync(app),
     changed: () => { showNumber(); },
   });
+  switches.push({ title: "Run safe jobs by itself", toggle: ready.safeJobs });
   const phoneMap = registerPhoneMap(plugin, {
     documents: () => openDocuments(app),
     openMenu: () => openLinesMenu(plugin, { x: 40, y: 200 }, goHome, plugin.manifest.version, lock, switches, () => undefined, ready),
@@ -262,9 +263,9 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     { icon: "menu", label: "Open menu", act: (at, home) => { openLinesMenu(plugin, at, home, plugin.manifest.version, lock, switches, phoneMap.showScreen, ready); } },
     {
       icon: "audio-lines",
-      label: "Open chat. Tap twice for a voice call",
-      act: run("Chat button", actions.openChat),
-      twice: run("Voice button", actions.openVoiceCall),
+      label: "Start a conversation. Tap twice to open the chat instead",
+      act: run("Voice button", actions.startVoiceCall),
+      twice: run("Chat button", actions.openChat),
     },
     // Leaves settings and pop-ups open, since those are what Claude needs to see.
     { icon: "eye", label: "Show Claude this screen", act: () => { phoneMap.showScreen(); }, stay: true },

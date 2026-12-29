@@ -4,6 +4,8 @@ import { describe as describeRow, hostFor, UNDO_KEY } from "./engineSettings";
 import { apply, check, putBack, readChanges, type Change } from "./engineSettingsCore";
 import { nameFrontPage } from "./frontPageName";
 import { claudeFolder } from "./phoneMap";
+import type { Toggle } from "./noteStamp";
+import { registerSafeJobs } from "./safeJobs";
 import { tapTwice } from "./tapTwice";
 
 const NOTE = "Apply List.md";
@@ -15,7 +17,7 @@ const why = (error: unknown) => error instanceof Error ? error.message : String(
 interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void }
 
 /** Everything Claude has ready, on the front page, with one button for all of it. */
-export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: Tools): { open: () => void; count: () => number } {
+export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: Tools): { open: () => void; count: () => number; safeJobs: Toggle } {
   const { app } = plugin;
   const cards = new Set<() => void>();
   let jobs: Job[] = [];
@@ -60,7 +62,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
     await adapter.write(path, `${before.trimEnd()}\n\n${lines.join("\n")}\n`);
   };
 
-  const run = async (picked: Job[]) => {
+  const run = async (picked: Job[], byItself = false) => {
     if (busy || !picked.length) return;
     busy = true;
     for (const draw of cards) draw();
@@ -92,6 +94,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
       await log(lines).catch((error: unknown) => { console.error("Couldn't write the apply log", error); });
       result = good === picked.length ? `Done. ${good} of ${picked.length} worked.` : `${good} of ${picked.length} worked. Claude will see what went wrong.`;
       new Notice(result, 10_000);
+      // Nobody tapped anything, so leave nothing behind to put away.
+      if (byItself) result = "";
       sync();
     } finally {
       busy = false;
@@ -203,5 +207,6 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
     plugin.registerEvent(app.vault.on("create", look));
     plugin.registerEvent(app.vault.on("delete", look));
   });
-  return { open, count: () => left().length };
+  const safeJobs = registerSafeJobs(plugin, { waiting: left, atHome: () => app.workspace.getActiveFile()?.path === homePath(), run: picked => run(picked, true) });
+  return { open, count: () => left().length, safeJobs };
 }
