@@ -9589,3 +9589,29 @@ div:has(> .gemini-helper-front-side) .internal-embed[src*="Dashboard Links"] { m
 }
 /* Empty lines between the links would make the gaps uneven */
 .cm-content:has(.internal-embed[src*="Dashboard Links"]) > .cm-line:has(> br:only-child) { font-size: 4px; line-height: 1; }
+
+/* One box for a key: the dots, and an X or Paste inside its right end */
+.gemini-helper-key-box {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  max-width: 420px;
+  min-height: 46px;
+  padding: 0 4px 0 0;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  background: var(--background-modifier-form-field);
+}
+.gemini-helper-key-box input[type="text"] {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  height: 44px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+.gemini-helper-key-box button { flex: 0 0 auto; width: auto; min-width: 44px; height: 38px; margin: 0; }
+.gemini-helper-key-box button:not(.mod-cta) { border: none; background: transparent; box-shadow: none; font-size: 20px; }

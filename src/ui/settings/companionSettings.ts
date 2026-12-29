@@ -1,4 +1,4 @@
-import { normalizePath, Notice, requestUrl, Setting, TFile, type App, type ButtonComponent } from "obsidian";
+import { normalizePath, Notice, requestUrl, Setting, TFile, type App, type ButtonComponent, type TextComponent } from "obsidian";
 import { claudeFolder } from "../phoneMap";
 import { answered, askDoor, COMPANION_SECRETS, DOORS, keyInBox, keyProblem, savedWords, type Line, type Post } from "src/core/companions";
 import type { SettingsContext } from "./settingsContext";
@@ -24,6 +24,8 @@ const TEST_LOG = "Workspace/AI Tests.md";
 
 /** Long enough to read and answer the iPhone's own question about pasting. */
 const PASTE_WAIT_MS = 30_000;
+/** What the box shows when a key is in there. */
+const DOTS = "•".repeat(20);
 
 /** Claude reads this, so nobody has to show the screen after a test. It never holds a key. */
 async function logTest(app: App, lines: string[]): Promise<void> {
@@ -59,7 +61,8 @@ export async function testOnce(app: App): Promise<void> {
 /** Boxes for the companion AIs' keys, and one button that tries every AI. Keys stay in Obsidian's keychain, never in a file. */
 export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: SettingsContext): void {
   const { secretStorage } = plugin.app;
-  new Setting(containerEl).setName("Companion AIs").setHeading();
+  new Setting(containerEl).setName("Companion AIs").setHeading()
+    .setDesc("Keys stay in this phone's keychain. They never go in a note or a sync.");
 
   // Set up below, once its button exists. A saved key goes straight on to the test.
   let runTest = async () => { /* no button yet */ };
@@ -67,13 +70,22 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
     const inBox = () => secretStorage.getSecret(id) ?? "";
     const setting = new Setting(containerEl).setName(`${name} key`);
     let remove: ButtonComponent | undefined;
+    let paste: ButtonComponent | undefined;
+    let box: TextComponent | undefined;
     /** What's in here now, then what the last tap did, with a time that changes on every tap. */
     const show = (said = "") => {
       const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
       setting.setDesc(keyInBox(inBox()));
       if (said) setting.descEl.createDiv({ text: `${said} (${time})` });
-      setting.descEl.createDiv({ text: "Stays in this phone's keychain. It never goes in a note or a sync." });
-      remove?.buttonEl.toggle(!!inBox());
+      // One box, two looks. With a key: a row of dots with an X at the end. Empty: Paste is at the end instead.
+      const full = !!inBox();
+      remove?.buttonEl.toggle(full);
+      paste?.buttonEl.toggle(!full);
+      if (!box) return;
+      box.inputEl.readOnly = full;
+      // Stand-in dots, never the key itself.
+      if (full) box.setValue(DOTS);
+      else if (box.getValue() === DOTS) box.setValue("");
     };
     const tell = (good: boolean, words: string) => {
       show(`${good ? "✅" : "❌"} ${words}.`);
@@ -101,27 +113,37 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
       return true;
     };
 
-    // The first tap asks, the second deletes, so a stray finger can't lose a key.
-    let sure = 0;
+    // The X and Paste sit inside the same box, and only one of them shows at a time.
+    setting.controlEl.addClass("gemini-helper-key-box");
+    setting.addText(text => {
+      box = text;
+      text.setPlaceholder("Empty").onChange(async value => {
+        if (!value.trim() || inBox()) return;
+        const problem = keyProblem(value, start);
+        // Somebody typing isn't finished yet, so this waits until it looks like a whole key.
+        if (problem) { show(`❌ Not saved yet. ${problem}`); return; }
+        text.inputEl.blur();
+        await keep(value);
+      });
+      for (const [name, value] of [["autocomplete", "off"], ["autocapitalize", "off"], ["autocorrect", "off"], ["spellcheck", "false"]]) {
+        text.inputEl.setAttribute(name, value);
+      }
+    });
+
     setting.addButton(button => {
       remove = button;
-      const calm = () => { window.clearTimeout(sure); sure = 0; button.setButtonText("✕"); };
       button.setButtonText("✕").onClick(() => {
-        if (!sure) {
-          button.setButtonText("✕ Tap again to delete");
-          sure = window.setTimeout(calm, 6000);
-          return;
-        }
-        calm();
         const problem = store("");
-        tell(!problem, problem ?? `${name} key deleted`);
+        tell(!problem, problem ?? `${name} key erased`);
       });
-      button.buttonEl.setAttribute("aria-label", `Delete the ${name} key`);
+      button.buttonEl.setAttribute("aria-label", `Erase the ${name} key`);
     });
 
     // On an iPhone, Paste in a hidden box can do nothing at all. This reads the copied key straight from the phone.
     let reading = false;
-    setting.addButton(button => button.setButtonText("Paste key").setCta().onClick(async () => {
+    setting.addButton(button => {
+      paste = button;
+      button.setButtonText("Paste").setCta().onClick(async () => {
       if (reading) return;
       reading = true;
       button.setButtonText("Pasting...");
@@ -133,29 +155,14 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
           ["app", () => window.navigator.clipboard?.readText()],
         ]), PASTE_WAIT_MS);
         if (copied?.text) await keep(copied.text);
-        else tell(false, `Nothing came through. Copy the key again, or use the box below. For Claude: ${copied ? copied.tried.join("; ") : "the phone never answered"}`);
+        else tell(false, `Nothing came through. Copy the key again, or press and hold the box and paste. For Claude: ${copied ? copied.tried.join("; ") : "the phone never answered"}`);
       } finally {
         reading = false;
-        button.setButtonText("Paste key");
+        button.setButtonText("Paste");
       }
-    }));
-
-    // A plain box, always empty, so it can be tapped and pasted into. It clears itself once the key is put away.
-    new Setting(containerEl).setName(`Or paste the ${name} key here`).addText(text => {
-      text.setPlaceholder("Tap, hold, Paste").onChange(async value => {
-        if (!value.trim()) return;
-        const problem = keyProblem(value, start);
-        // Somebody typing isn't finished yet, so this waits quietly until it looks like a whole key.
-        if (problem) { show(`❌ Not saved yet. ${problem}`); return; }
-        text.setValue("");
-        text.inputEl.blur();
-        await keep(value);
       });
-      text.inputEl.setAttribute("autocomplete", "off");
-      text.inputEl.setAttribute("autocapitalize", "off");
-      text.inputEl.setAttribute("autocorrect", "off");
-      text.inputEl.setAttribute("spellcheck", "false");
     });
+
     show();
   }
 

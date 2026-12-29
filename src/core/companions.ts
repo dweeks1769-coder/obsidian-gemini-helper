@@ -140,8 +140,8 @@ export function keyProblem(key: string, start: string): string | undefined {
 /** Enough of a key to tell it from another one, and never enough to use it. */
 export function keyInBox(key: string): string {
   const trimmed = key.trim();
-  if (!trimmed) return "⬜ Empty. No key in here.";
-  return trimmed.length < 30 ? "🔑 A key is in here, but it looks cut short." : `🔑 A key is in here. It ends in ${trimmed.slice(-4)}.`;
+  if (!trimmed) return "Empty. No key in here.";
+  return trimmed.length < 30 ? "⚠️ A key is in here, but it looks cut short." : `✅ A key is in here. It ends in ${trimmed.slice(-4)}.`;
 }
 
 /** Says whether the key that just came in is really a different one. */
