@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { answered, askDoor, askInOrder, costsNothing, DOORS, explain, keyProblem, readAnswer, type Reply } from "src/core/companions";
+import { answered, askDoor, askInOrder, costsNothing, DOORS, explain, keyInBox, keyProblem, readAnswer, savedWords, type Reply } from "src/core/companions";
 
 const lines = [{ role: "user" as const, content: "Hello" }];
 const say = (content: unknown): Reply => ({ status: 200, text: JSON.stringify({ choices: [{ message: { content } }] }) });
@@ -65,5 +65,20 @@ describe("companion AIs", () => {
     expect(keyProblem("", "gsk_")).toBeUndefined();
     expect(keyProblem(good, "sk-or-")).toContain("sk-or-");
     expect(keyProblem("gsk_abc", "gsk_")).toContain("missing");
+  });
+
+  it("shows only the end of a key, and says when it's the same one", () => {
+    const old = `gsk_${"a".repeat(40)}WXYZ`;
+    const fresh = `gsk_${"b".repeat(40)}1234`;
+    expect(keyInBox("")).toContain("Empty");
+    expect(keyInBox(old)).toContain("WXYZ");
+    expect(keyInBox(old)).not.toContain("aaaaa");
+    expect(savedWords("Groq", old, ` ${old} `)).toContain("same");
+    expect(savedWords("Groq", old, fresh)).toContain("old one is gone");
+    expect(savedWords("Groq", "", fresh)).toBe("Groq key saved");
+  });
+
+  it("tells a bad key from being turned away", () => {
+    expect(explain(401)).not.toBe(explain(403));
   });
 });

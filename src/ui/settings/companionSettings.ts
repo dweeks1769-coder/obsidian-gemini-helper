@@ -1,8 +1,8 @@
 import { normalizePath, Notice, requestUrl, Setting, TFile, type App, type ButtonComponent } from "obsidian";
 import { claudeFolder } from "../phoneMap";
-import { answered, askDoor, COMPANION_SECRETS, DOORS, keyProblem, type Line, type Post } from "src/core/companions";
+import { answered, askDoor, COMPANION_SECRETS, DOORS, keyInBox, keyProblem, savedWords, type Line, type Post } from "src/core/companions";
 import type { SettingsContext } from "./settingsContext";
-import { readCopied } from "./readCopied";
+import { readCopied, withLimit } from "./readCopied";
 
 const post: Post = async (url, headers, body) => {
   const { status, text } = await requestUrl({ url, method: "POST", headers, body, throw: false });
@@ -22,14 +22,8 @@ const HELLO: Line[] = [
 
 const TEST_LOG = "Workspace/AI Tests.md";
 
-/** So nobody has to wonder whether a tap did anything: the button itself answers, with a time that changes on every tap. */
-function tell(button: ButtonComponent, setting: Setting, good: boolean, words: string): void {
-  const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
-  button.setButtonText(good ? "✅ Saved" : "❌ Not saved");
-  setting.descEl.createDiv({ text: `${good ? "✅" : "❌"} ${words} (${time})` });
-  new Notice(`${good ? "✅" : "❌"} ${words}.`, 8000);
-  window.setTimeout(() => { button.setButtonText("Paste key"); }, 6000);
-}
+/** Long enough to read and answer the iPhone's own question about pasting. */
+const PASTE_WAIT_MS = 30_000;
 
 /** Claude reads this, so nobody has to show the screen after a test. It never holds a key. */
 async function logTest(app: App, lines: string[]): Promise<void> {
@@ -70,47 +64,99 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
   // Set up below, once its button exists. A saved key goes straight on to the test.
   let runTest = async () => { /* no button yet */ };
   for (const { id, name, start } of COMPANION_SECRETS) {
-    const help = "Stays in this phone's keychain. It never goes in a note or a sync.";
-    // The dots in the box are easy to miss, so say plainly whether a key is in there.
-    const status = () => secretStorage.getSecret(id) ? "A key is saved." : "No key yet.";
-    const setting = new Setting(containerEl).setName(`${name} key`).setDesc(`${status()} ${help}`);
-    /** Saves a good key and reads it back, or says what's wrong. */
-    const keep = (value: string): boolean => {
-      let problem = keyProblem(value, start);
-      if (!problem) {
-        try {
-          secretStorage.setSecret(id, value.trim());
-          if ((secretStorage.getSecret(id) ?? "") !== value.trim()) problem = "The phone's keychain didn't keep the key. Tell Claude.";
-        } catch (error) {
-          problem = `The phone's keychain wouldn't take the key: ${error instanceof Error ? error.message : String(error)}. Tell Claude.`;
-        }
-      }
-      setting.setDesc(problem ?? `${status()} ${help}`);
-      return !problem;
+    const inBox = () => secretStorage.getSecret(id) ?? "";
+    const setting = new Setting(containerEl).setName(`${name} key`);
+    let remove: ButtonComponent | undefined;
+    /** What's in here now, then what the last tap did, with a time that changes on every tap. */
+    const show = (said = "") => {
+      const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
+      setting.setDesc(keyInBox(inBox()));
+      if (said) setting.descEl.createDiv({ text: `${said} (${time})` });
+      setting.descEl.createDiv({ text: "Stays in this phone's keychain. It never goes in a note or a sync." });
+      remove?.buttonEl.toggle(!!inBox());
     };
-    let box: HTMLInputElement | undefined;
-    setting.addText(text => {
-      text.setPlaceholder("Paste the key here").setValue(secretStorage.getSecret(id) ?? "").onChange(keep);
-      text.inputEl.type = "password";
-      box = text.inputEl;
+    const tell = (good: boolean, words: string) => {
+      show(`${good ? "✅" : "❌"} ${words}.`);
+      new Notice(`${good ? "✅" : "❌"} ${words}.`, 8000);
+    };
+    /** Puts a key away, or empties the box, then reads it back to be sure. Gives back what went wrong. */
+    const store = (value: string): string | undefined => {
+      try {
+        secretStorage.setSecret(id, value);
+        return inBox() === value ? undefined : "The phone's keychain didn't keep the change. Tell Claude";
+      } catch (error) {
+        return `The phone's keychain said no: ${error instanceof Error ? error.message : String(error)}. Tell Claude`;
+      }
+    };
+    /** A bad key never pushes out the one that's already there. */
+    const keep = async (value: string): Promise<boolean> => {
+      const before = inBox();
+      const problem = keyProblem(value, start) ?? store(value.trim());
+      if (problem) {
+        tell(false, `Not saved. ${problem.replace(/\.$/, "")}`);
+        return false;
+      }
+      tell(true, savedWords(name, before, value));
+      await runTest();
+      return true;
+    };
+
+    // The first tap asks, the second deletes, so a stray finger can't lose a key.
+    let sure = 0;
+    setting.addButton(button => {
+      remove = button;
+      const calm = () => { window.clearTimeout(sure); sure = 0; button.setButtonText("✕"); };
+      button.setButtonText("✕").onClick(() => {
+        if (!sure) {
+          button.setButtonText("✕ Tap again to delete");
+          sure = window.setTimeout(calm, 6000);
+          return;
+        }
+        calm();
+        const problem = store("");
+        tell(!problem, problem ?? `${name} key deleted`);
+      });
+      button.buttonEl.setAttribute("aria-label", `Delete the ${name} key`);
     });
+
     // On an iPhone, Paste in a hidden box can do nothing at all. This reads the copied key straight from the phone.
-    setting.addButton(button => button.setButtonText("Paste key").onClick(async () => {
-      const { text, tried } = await readCopied([
-        ["phone", () => phoneClipboard()],
-        ["page", () => button.buttonEl.ownerDocument.defaultView?.navigator.clipboard?.readText()],
-        ["app", () => window.navigator.clipboard?.readText()],
-      ]);
-      if (text) {
-        const saved = keep(text);
-        if (saved && box) box.value = text;
-        tell(button, setting, saved, saved ? `Your ${name} key is saved` : `That ${name} key didn't save`);
-        if (saved) await runTest();
-      } else {
-        setting.setDesc(`The key didn't come through. Copy it again in Passwords, then tap Paste key. For Claude: ${tried.join("; ")}`);
-        tell(button, setting, false, `No ${name} key came through`);
+    let reading = false;
+    setting.addButton(button => button.setButtonText("Paste key").setCta().onClick(async () => {
+      if (reading) return;
+      reading = true;
+      button.setButtonText("Pasting...");
+      show("⏳ Asking the phone for what you copied. If it asks, tap Allow Paste.");
+      try {
+        const copied = await withLimit(readCopied([
+          ["phone", () => phoneClipboard()],
+          ["page", () => button.buttonEl.ownerDocument.defaultView?.navigator.clipboard?.readText()],
+          ["app", () => window.navigator.clipboard?.readText()],
+        ]), PASTE_WAIT_MS);
+        if (copied?.text) await keep(copied.text);
+        else tell(false, `Nothing came through. Copy the key again, or use the box below. For Claude: ${copied ? copied.tried.join("; ") : "the phone never answered"}`);
+      } finally {
+        reading = false;
+        button.setButtonText("Paste key");
       }
     }));
+
+    // A plain box, always empty, so it can be tapped and pasted into. It clears itself once the key is put away.
+    new Setting(containerEl).setName(`Or paste the ${name} key here`).addText(text => {
+      text.setPlaceholder("Tap, hold, Paste").onChange(async value => {
+        if (!value.trim()) return;
+        const problem = keyProblem(value, start);
+        // Somebody typing isn't finished yet, so this waits quietly until it looks like a whole key.
+        if (problem) { show(`❌ Not saved yet. ${problem}`); return; }
+        text.setValue("");
+        text.inputEl.blur();
+        await keep(value);
+      });
+      text.inputEl.setAttribute("autocomplete", "off");
+      text.inputEl.setAttribute("autocapitalize", "off");
+      text.inputEl.setAttribute("autocorrect", "off");
+      text.inputEl.setAttribute("spellcheck", "false");
+    });
+    show();
   }
 
   const results = containerEl.createEl("ul");

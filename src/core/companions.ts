@@ -61,7 +61,8 @@ export interface Miss { door: string; why: string }
 
 /** What went wrong, in plain words. The key itself is never repeated. */
 export function explain(status: number): string {
-  if (status === 401 || status === 403) return "it didn't accept the key";
+  if (status === 401) return "it didn't accept the key (error 401)";
+  if (status === 403) return "it turned us away, and that may not be the key's fault (error 403)";
   if (status === 402) return "it wants money, so it was skipped";
   if (status === 404 || status === 400) return "that AI isn't there right now";
   if (status === 429) return "it's busy, or today's free turns are used up";
@@ -134,4 +135,17 @@ export function keyProblem(key: string, start: string): string | undefined {
   if (!trimmed.startsWith(start)) return `This doesn't look right. That key should start with ${start}`;
   if (trimmed.length < 30 || /\s/.test(trimmed)) return "Part of the key looks like it's missing. Copy the whole thing again.";
   return undefined;
+}
+
+/** Enough of a key to tell it from another one, and never enough to use it. */
+export function keyInBox(key: string): string {
+  const trimmed = key.trim();
+  if (!trimmed) return "⬜ Empty. No key in here.";
+  return trimmed.length < 30 ? "🔑 A key is in here, but it looks cut short." : `🔑 A key is in here. It ends in ${trimmed.slice(-4)}.`;
+}
+
+/** Says whether the key that just came in is really a different one. */
+export function savedWords(name: string, before: string, after: string): string {
+  if (before.trim() === after.trim()) return `That's the same ${name} key that was already in here`;
+  return before.trim() ? `New ${name} key saved. The old one is gone` : `${name} key saved`;
 }

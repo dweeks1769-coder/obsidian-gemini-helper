@@ -12,3 +12,11 @@ export async function readCopied(ways: [string, () => Promise<string | undefined
   }
   return { text: "", tried };
 }
+
+/** Stops waiting when the phone never answers, so a button can't sit there saying nothing. */
+export function withLimit<T>(work: Promise<T>, ms: number): Promise<T | undefined> {
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => { resolve(undefined); }, ms);
+    work.then(resolve, reject).finally(() => { window.clearTimeout(timer); });
+  });
+}
