@@ -12,6 +12,7 @@ import { registerApplyList } from "./applyList";
 import { findHomePath } from "./homePath";
 import { registerWantedUpdate } from "./wantedUpdate";
 import { registerRooms } from "../rooms/roomScreen";
+import { testOnce } from "./settings/companionSettings";
 
 export { findHomePath };
 
@@ -258,7 +259,11 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     plugin.registerEvent(app.vault.on("create", send));
     plugin.registerEvent(app.vault.on("modify", send));
   });
-  plugin.register(() => { window.clearTimeout(sending); });
+  // Notes that come in with the first sync get a chance to land first.
+  const check = window.setTimeout(() => {
+    testOnce(app).catch((error: unknown) => { console.error("Couldn't test the AIs", error); });
+  }, 20_000);
+  plugin.register(() => { window.clearTimeout(sending); window.clearTimeout(check); });
   const ready = registerApplyList(plugin, {
     homePath: () => findHomePath(app.vault.getMarkdownFiles().map(file => file.path)),
     sync: () => startSync(app),

@@ -40,6 +40,28 @@ async function logTest(app: App, lines: string[]): Promise<void> {
   else await app.vault.create(path, text);
 }
 
+/** Asks every AI to say hello, leaves the results for Claude, and gives back the names that answered. */
+async function testDoors(app: App, show: (name: string, words: string) => void): Promise<string[]> {
+  const working: string[] = [];
+  const lines: string[] = [];
+  for (const door of DOORS) {
+    show(door.name, `${door.name}: asking...`);
+    const result = await askDoor(door, app.secretStorage.getSecret(door.secretId) ?? "", HELLO, post);
+    if (answered(result)) working.push(door.name);
+    show(door.name, answered(result) ? `${door.name} works: "${result.text.slice(0, 200)}"` : `${door.name}: ${result.why}.`);
+    lines.push(answered(result) ? `${door.name}: works` : `${door.name}: ${result.why}`);
+  }
+  await logTest(app, lines).catch((error: unknown) => { console.error("Couldn't write the AI test", error); });
+  return working;
+}
+
+/** Runs the test once with no tap, when a key is saved and Claude has never seen a result. */
+export async function testOnce(app: App): Promise<void> {
+  if (app.vault.getAbstractFileByPath(normalizePath(`${claudeFolder(app)}/${TEST_LOG}`))) return;
+  if (!COMPANION_SECRETS.some(({ id }) => app.secretStorage.getSecret(id))) return;
+  await testDoors(app, () => { /* nobody is looking */ });
+}
+
 /** Boxes for the companion AIs' keys, and one button that tries every AI. Keys stay in Obsidian's keychain, never in a file. */
 export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: SettingsContext): void {
   const { secretStorage } = plugin.app;
@@ -105,17 +127,13 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
     button.setButtonText("Testing...");
     results.scrollIntoView({ block: "center" });
     try {
-      let working = 0;
-      const lines: string[] = [];
-      for (const door of DOORS) {
-        const row = results.createEl("li", { text: `${door.name}: asking...` });
-        const result = await askDoor(door, secretStorage.getSecret(door.secretId) ?? "", HELLO, post);
-        if (answered(result)) working++;
-        row.setText(answered(result) ? `${door.name} works: "${result.text.slice(0, 200)}"` : `${door.name}: ${result.why}.`);
-        lines.push(answered(result) ? `${door.name}: works` : `${door.name}: ${result.why}`);
-      }
-      new Notice(`${working} of ${DOORS.length} AIs answered.`, 10_000);
-      await logTest(plugin.app, lines).catch((error: unknown) => { console.error("Couldn't write the AI test", error); });
+      const rows = new Map<string, HTMLElement>();
+      const working = await testDoors(plugin.app, (name, words) => {
+        const row = rows.get(name) ?? results.createEl("li");
+        rows.set(name, row);
+        row.setText(words);
+      });
+      new Notice(working.length ? `These AIs answered: ${working.join(", ")}.` : "None of the AIs answered.", 10_000);
     } finally {
       busy = false;
       button.setDisabled(false).setButtonText("Test the AIs");
