@@ -9,8 +9,8 @@ const READ_ONLY = ["map-phone"];
 /** Reading the phone flips through settings, so hands have to be off the screen this long first. */
 export const QUIET_MS = 20_000;
 
-export function isSafe({ request, frontPage }: Pick<Job, "request" | "frontPage">, pluginId: string): boolean {
-  return !frontPage && !Object.keys(request.settings).length && request.commands.length > 0
+export function isSafe({ request, frontPage, moves }: Pick<Job, "request" | "frontPage" | "moves">, pluginId: string): boolean {
+  return !frontPage && !moves.length && !Object.keys(request.settings).length && request.commands.length > 0
     && request.commands.every(id => READ_ONLY.some(command => id === `${pluginId}:${command}`));
 }
 

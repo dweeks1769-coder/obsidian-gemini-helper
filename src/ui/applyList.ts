@@ -7,6 +7,8 @@ import { claudeFolder } from "./phoneMap";
 import type { Toggle } from "./noteStamp";
 import { registerSafeJobs } from "./safeJobs";
 import { tapTwice } from "./tapTwice";
+import { filesFor, MOVES_KEY, tidy } from "./tidyFiles";
+import { blocked, readMoves } from "./tidyFilesCore";
 
 const NOTE = "Apply List.md";
 const LOG = "Workspace/Apply Log.md";
@@ -81,9 +83,13 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
           const { changed, ran } = await apply(job.request, host);
           changes.push(...changed);
           await naming;
+          if (job.moves.length) {
+            await tidy(app, job.moves);
+            app.saveLocalStorage(MOVES_KEY, job.moves);
+          }
           app.saveLocalStorage(DONE_KEY, markDone(app.loadLocalStorage(DONE_KEY), job.id, jobs));
           good += 1;
-          lines.push(`- ✅ ${job.title} (${job.id}): settings changed ${changed.length}, commands run ${ran.length}`);
+          lines.push(`- ✅ ${job.title} (${job.id}): settings changed ${changed.length}, commands run ${ran.length}, files moved ${job.moves.length}`);
         } catch (error) {
           lines.push(`- ❌ ${job.title} (${job.id}): ${why(error)}`);
         }
@@ -113,8 +119,16 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
   /** Puts the last settings change back, if there is one. With a gap above it, so a thumb can't hit it by mistake. */
   const undoButton = (box: HTMLElement, gap = false) => {
     const undo = readChanges(app.loadLocalStorage(UNDO_KEY));
-    if (!undo.length) return;
+    const moved = readMoves(app.loadLocalStorage(MOVES_KEY));
+    if (!undo.length && !moved.length) return;
     if (gap) box.createDiv({ cls: "gemini-helper-apply-buffer", text: buffer });
+    if (moved.length) button(box, `Put the last ${moved.length} moved back`, () => {
+      tidy(app, moved.map(({ from, to }) => ({ from: to, to: from })).reverse()).then(() => {
+        app.saveLocalStorage(MOVES_KEY, null);
+        result = "Put back where they were.";
+      }, (error: unknown) => { result = why(error); }).finally(() => { new Notice(result); redraw(); });
+    }, false, true);
+    if (!undo.length) return;
     button(box, "Undo the last settings change", () => {
       try {
         const stuck = putBack(undo, hostFor(app, claudeFolder(app)));
@@ -157,6 +171,11 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
         for (const row of check(job.request, hostFor(app, claudeFolder(app)))) {
           const reason = job.request.reasons[row.key];
           lines.createEl("li", { text: reason ? `${describeRow(row)}. ${reason}` : describeRow(row) });
+        }
+        const files = job.moves.length ? filesFor(app) : undefined;
+        for (const move of job.moves) {
+          const problem = files && blocked(move, files);
+          lines.createEl("li", { text: problem ? `Can't move ${move.from}: ${problem}` : `Move ${move.from} to ${move.to.split("/")[0]}` });
         }
       } catch (error) {
         lines.createEl("li", { text: why(error) });

@@ -1,7 +1,8 @@
 import { parseRequest, type Request } from "./engineSettingsCore";
+import { parseMoves, type Move } from "./tidyFilesCore";
 
 /** One thing Claude has ready, waiting for a yes. */
-export interface Job { id: string; title: string; pros: string[]; cons: string[]; pick: string; request: Request; frontPage: string }
+export interface Job { id: string; title: string; pros: string[]; cons: string[]; pick: string; request: Request; frontPage: string; moves: Move[] }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const strings = (value: unknown) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
@@ -29,6 +30,8 @@ export function parseJobs(note: string): Job[] {
       request: parseRequest(JSON.stringify({ settings, commands, reasons })),
       // A new name for the front page. It only happens when the job also runs the command for it.
       frontPage: typeof item.frontPage === "string" ? item.frontPage : "",
+      // Files to put in Archive or Junk.
+      moves: parseMoves(item.moves),
     };
   });
 }

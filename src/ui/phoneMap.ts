@@ -106,6 +106,9 @@ async function mapPhone(app: App, tools: MapTools): Promise<string> {
     "## BUTTONS ON THE SCREEN RIGHT NOW", "",
   ];
   for (const doc of tools.documents()) out.push(...readButtons(doc));
+  const mine = `${claudeFolder(app)}/`;
+  out.push("", "## FILES OUTSIDE THE CLAUDE FOLDER", "", ...app.vault.getFiles().filter(file => !file.path.startsWith(mine))
+    .sort((a, b) => a.path.localeCompare(b.path)).map(file => `- ${scrub(file.path, 200)} (${Math.ceil(file.stat.size / 1024)} KB)`));
   out.push("", "## THE HOUSE'S THREE LINES MENU", "", ...await readMenu(tools), "", "## SETTINGS", "");
   const pages = [...setting?.settingTabs ?? [], ...setting?.pluginTabs ?? []];
   if (!setting?.open || !setting.openTabById || !pages.length) return [...out, "Settings couldn't be opened."].join("\n");
