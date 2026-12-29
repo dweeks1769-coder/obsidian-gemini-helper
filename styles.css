@@ -9492,6 +9492,18 @@ button.gemini-helper-fork-btn {
 /* Which version is on the phone, small, right under the title */
 .gemini-helper-front-version { color: var(--text-muted); font-size: var(--font-ui-small); }
 
+/* The 3D test room fills the whole screen */
+.gemini-helper-room-page .modal-bg { background: #000; opacity: 1 !important; }
+.modal.gemini-helper-room { position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: none; border-radius: 0; background: #000; }
+.gemini-helper-room > .modal-close-button, .gemini-helper-room > .modal-header { display: none; }
+.gemini-helper-room .modal-content { position: absolute; inset: 0; margin: 0; padding: 0; overflow: hidden; }
+.gemini-helper-room-stage { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+.gemini-helper-room-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.gemini-helper-room-hint { position: absolute; z-index: 1; bottom: 18%; width: 100%; text-align: center; color: #ffe2ad; pointer-events: none; }
+.gemini-helper-room-bar { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top, 0px) + 6px); left: 8px; right: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #ffe2ad; font-size: 12px; }
+.gemini-helper-room-bar span { flex: 1 1 100%; }
+.gemini-helper-room-bar button { flex: 1; min-height: 44px; background: rgba(0, 0, 0, 0.55); color: #ffe2ad; border: 1px solid rgba(255, 226, 173, 0.4); box-shadow: none; }
+
 /* Settings a note asks for: a plain list, then big buttons that can't get cut off */
 .gemini-helper-engine-settings button { display: block; width: 100%; min-height: 48px; height: auto; margin-top: 10px; white-space: normal; }
 .gemini-helper-apply-list { padding: 12px 14px; margin-bottom: 16px; border: 1px solid var(--interactive-accent); border-radius: 12px; }
