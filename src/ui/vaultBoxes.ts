@@ -24,10 +24,10 @@ function openVaultList(app: App): boolean {
 
 const DOOR = "rpg-engine-vault-door";
 
-/** A round vault door of our own with a big V on it. No teeth, so nobody takes it for the settings gear beside it. */
+/** A cogwheel vault door of our own with a V on it. Darren wants the cogwheel (Dec 29, 2026); the V tells it from the settings gear. */
 export function vaultDoor(): string {
-  const bolts = Array.from({ length: 8 }, (_, i) => `<circle cx="50" cy="13.5" r="4.5" transform="rotate(${i * 45 + 22.5} 50 50)"/>`).join("");
-  addIcon(DOOR, `<g fill="none" stroke="currentColor"><circle cx="50" cy="50" r="46" stroke-width="7"/><circle cx="50" cy="50" r="27" stroke-width="5"/><path d="M38 38 L50 63 L62 38" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g><g fill="currentColor" stroke="none">${bolts}</g>`);
+  const teeth = Array.from({ length: 10 }, (_, i) => `<rect x="43" y="3" width="14" height="14" rx="2" transform="rotate(${i * 36} 50 50)"/>`).join("");
+  addIcon(DOOR, `<g fill="currentColor" stroke="none">${teeth}</g><g fill="none" stroke="currentColor"><circle cx="50" cy="50" r="33" stroke-width="8"/><path d="M37 38 L50 64 L63 38" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g>`);
   return DOOR;
 }
 
