@@ -247,10 +247,12 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     { title: "Sync by itself", toggle: registerAutoSync(plugin, () => startSync(app)) },
     { title: "Stamp new notes", toggle: registerNoteStamp(plugin) },
   ];
+  // Filled in once the house is built.
+  let showNumber = () => { /* no house yet */ };
   const ready = registerApplyList(plugin, {
     homePath: () => findHomePath(app.vault.getMarkdownFiles().map(file => file.path)),
     sync: () => startSync(app),
-    changed: () => { for (const { show } of houses.values()) show(); },
+    changed: () => { showNumber(); },
   });
   const phoneMap = registerPhoneMap(plugin, {
     documents: () => openDocuments(app),
@@ -276,6 +278,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     const mainDoc = app.workspace.containerEl.ownerDocument;
     let spot = readSpot(app.loadLocalStorage(SPOT_KEY));
     const houses = new Map<Document, { place: () => void; keepOnTop: () => void; show: () => void; remove: () => void }>();
+    showNumber = () => { for (const { show } of houses.values()) show(); };
     const placeAll = () => { for (const { place } of houses.values()) place(); };
     // One answer for every page. A side page can reload between two taps, and its new house must still know the menu was open.
     let open = false;
