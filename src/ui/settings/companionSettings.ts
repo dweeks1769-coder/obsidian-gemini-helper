@@ -45,6 +45,8 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
   const { secretStorage } = plugin.app;
   new Setting(containerEl).setName("Companion AIs").setHeading();
 
+  // Set up below, once its button exists. A saved key goes straight on to the test.
+  let runTest = async () => { /* no button yet */ };
   for (const { id, name, start } of COMPANION_SECRETS) {
     const help = "Stays in this phone's keychain. It never goes in a note or a sync.";
     // The dots in the box are easy to miss, so say plainly whether a key is in there.
@@ -81,6 +83,7 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
         const saved = keep(text);
         if (saved && box) box.value = text;
         tell(button, setting, saved, saved ? `Your ${name} key is saved` : `That ${name} key didn't save`);
+        if (saved) await runTest();
       } else {
         setting.setDesc(`The key didn't come through. Copy it again in Passwords, then tap Paste key. For Claude: ${tried.join("; ")}`);
         tell(button, setting, false, `No ${name} key came through`);
@@ -92,11 +95,15 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
   let busy = false;
   const test = new Setting(containerEl).setName("Try every AI")
     .setDesc("Each one says hello. This only uses free turns.");
-  test.addButton(button => button.setButtonText("Test the AIs").setCta().onClick(async () => {
+  test.addButton(button => {
+    button.setButtonText("Test the AIs").setCta();
+    runTest = async () => {
     if (busy) return;
     busy = true;
     button.setDisabled(true);
     results.empty();
+    button.setButtonText("Testing...");
+    results.scrollIntoView({ block: "center" });
     try {
       let working = 0;
       const lines: string[] = [];
@@ -111,7 +118,9 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
       await logTest(plugin.app, lines).catch((error: unknown) => { console.error("Couldn't write the AI test", error); });
     } finally {
       busy = false;
-      button.setDisabled(false);
+      button.setDisabled(false).setButtonText("Test the AIs");
     }
-  }));
+    };
+    button.onClick(() => runTest());
+  });
 }
