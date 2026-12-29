@@ -9514,6 +9514,20 @@ div:has(> .gemini-helper-front-side) .internal-embed[src*="Dashboard Links"] { m
 .gemini-helper-room-bar span { flex: 1 1 100%; }
 .gemini-helper-room-bar button { flex: 1; min-height: 44px; background: rgba(0, 0, 0, 0.55); color: #ffe2ad; border: 1px solid rgba(255, 226, 173, 0.4); box-shadow: none; }
 
+/* The people page: the person on top, big buttons under a thumb */
+.gemini-helper-people .modal-content { display: flex; flex-direction: column; }
+.gemini-helper-people-view.gemini-helper-room-stage { position: relative; inset: auto; flex: 1; min-height: 0; min-width: 0; }
+.gemini-helper-people-panel { flex: none; max-height: 48%; overflow-y: auto; padding: 8px 8px calc(env(safe-area-inset-bottom, 0px) + 8px); background: #14110d; }
+.gemini-helper-people-who, .gemini-helper-people-what { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.gemini-helper-people-what { grid-template-columns: repeat(4, 1fr); margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 226, 173, 0.3); }
+.gemini-helper-people-panel button { width: 100%; min-height: 46px; height: auto; margin: 0; padding: 4px 2px; border: 1px solid rgba(255, 226, 173, 0.4); border-radius: 8px; background: #231d16; box-shadow: none; color: #ffe2ad; font-size: 14px; white-space: normal; }
+.gemini-helper-people-panel button.is-picked { background: #ffe2ad; color: #14110d; font-weight: 700; }
+@media (orientation: landscape) {
+  .gemini-helper-people .modal-content { flex-direction: row; }
+  .gemini-helper-people-panel { width: min(44%, 400px); max-height: none; padding-right: calc(env(safe-area-inset-right, 0px) + 8px); }
+  .gemini-helper-people .gemini-helper-room-bar { right: calc(min(44%, 400px) + 8px); left: calc(env(safe-area-inset-left, 0px) + 8px); }
+}
+
 /* Settings a note asks for: a plain list, then big buttons that can't get cut off */
 .gemini-helper-engine-settings button { display: block; width: 100%; min-height: 48px; height: auto; margin-top: 10px; white-space: normal; }
 .gemini-helper-apply-list { padding: 12px 14px; margin-bottom: 16px; border: 1px solid var(--interactive-accent); border-radius: 12px; }

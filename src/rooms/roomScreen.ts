@@ -5,6 +5,7 @@ import { guardAt, reportLine, SPEED, START, STYLES, walk } from "./roomPlan";
 import { openBabylonRoom } from "./babylonRoom";
 import { openLittleRoom } from "./littleRoom";
 import { dutchFile } from "./people";
+import { registerPeople } from "./peopleScreen";
 import { openThreeRoom, type Engine } from "./threeRoom";
 
 const LOG = "Workspace/Room Tests.md";
@@ -288,5 +289,5 @@ export function registerRooms(plugin: Plugin): { title: string; name: string; op
     plugin.addCommand({ id, name: title, icon: "box", callback: open });
     return { title, name, open };
   });
-  return [...doors, { title: allTitle, name: "Test all", open: openAll }];
+  return [registerPeople(plugin), ...doors, { title: allTitle, name: "Test all", open: openAll }];
 }
