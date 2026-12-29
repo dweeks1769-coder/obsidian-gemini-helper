@@ -1,6 +1,7 @@
 import { Modal, normalizePath, Notice, type App, type Plugin } from "obsidian";
 import { claudeFolder } from "../ui/phoneMap";
 import { guardAt, reportLine, SPEED, START, STYLES, walk } from "./roomPlan";
+import { openLittleRoom } from "./littleRoom";
 import { openThreeRoom, type Engine } from "./threeRoom";
 
 const LOG = "Workspace/Room Tests.md";
@@ -160,7 +161,10 @@ class RoomScreen extends Modal {
 
 /** One command for each engine's room. They open the same way, so the test is fair. */
 export function registerRooms(plugin: Plugin): { title: string; open: () => void }[] {
-  const rooms = [{ id: "test-room-three", title: "Test room: three.js", name: "three.js", open3D: openThreeRoom }];
+  const rooms = [
+    { id: "test-room-three", title: "Test room: three.js", name: "three.js", open3D: openThreeRoom },
+    { id: "test-room-little", title: "Test room: LittleJS", name: "LittleJS", open3D: openLittleRoom },
+  ];
   return rooms.map(({ id, title, name, open3D }) => {
     const open = () => { new RoomScreen(plugin.app, name, open3D).open(); };
     plugin.addCommand({ id, name: title, icon: "box", callback: open });
