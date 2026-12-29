@@ -1,5 +1,6 @@
 import { Modal, normalizePath, Notice, type App, type Plugin } from "obsidian";
 import { claudeFolder } from "../ui/phoneMap";
+import { BEHIND, CROWD_VIEW, crowdLine, CrowdRun, type Ending } from "./crowdPlan";
 import { guardAt, reportLine, SPEED, START, STYLES, walk } from "./roomPlan";
 import { openBabylonRoom } from "./babylonRoom";
 import { openLittleRoom } from "./littleRoom";
@@ -8,6 +9,7 @@ import { openThreeRoom, type Engine } from "./threeRoom";
 
 const LOG = "Workspace/Room Tests.md";
 const TRIPS = 10;
+const REST_MS = 15_000;
 const pause = (ms: number) => new Promise<void>(resolve => { window.setTimeout(resolve, ms); });
 
 /** Claude reads this, so nobody has to read numbers out loud. */
@@ -27,7 +29,15 @@ class RoomScreen extends Modal {
   private frame = 0;
   private stop = () => { /* nothing running yet */ };
 
-  constructor(app: App, private readonly engineName: string, private readonly open3D: (canvas: HTMLCanvasElement) => Engine) { super(app); }
+  constructor(
+    app: App,
+    private readonly engineName: string,
+    private readonly open3D: (canvas: HTMLCanvasElement) => Engine,
+    /** False keeps the crowd test out of this room. */
+    private readonly compares = true,
+    /** Set when the crowd test should start and leave by itself. It hears true if he left before it was done. */
+    private readonly after?: (left: boolean) => void,
+  ) { super(app); }
 
   onOpen(): void {
     const { modalEl, contentEl, containerEl } = this;
@@ -40,6 +50,7 @@ class RoomScreen extends Modal {
     const styleButton = bar.createEl("button", { text: STYLES[0] });
     styleButton.addEventListener("click", () => { style = (style + 1) % STYLES.length; styleButton.setText(STYLES[style]); });
     const tripsButton = bar.createEl("button", { text: "In and out x10" });
+    const crowdButton = this.compares ? bar.createEl("button", { text: "Crowd test" }) : undefined;
     bar.createEl("button", { text: "Leave" }).addEventListener("click", () => { this.close(); });
     stage.createDiv({ cls: "gemini-helper-room-hint", text: "Left thumb walks. Right thumb looks." });
 
@@ -82,6 +93,8 @@ class RoomScreen extends Modal {
 
     let started = 0, last = 0, frames = 0, slowest = 0, spent = 0, shown = 0, since = 0;
     let ready: Promise<void> | undefined;
+    // The crowd test while it runs, and what to do when it's over.
+    let test: { run: CrowdRun; started: number; over: () => void } | undefined;
     const begin = () => {
       const canvas = stage.createEl("canvas");
       const engine = this.open3D(canvas);
@@ -100,9 +113,10 @@ class RoomScreen extends Modal {
         const gap = last ? now - last : 0;
         last = now;
         // The first half second is loading, and a long gap means he left the app.
-        if (opened && gap && gap < 1000 && now - opened > 500) { frames++; spent += gap; slowest = Math.max(slowest, gap); }
+        if (!test && opened && gap && gap < 1000 && now - opened > 500) { frames++; spent += gap; slowest = Math.max(slowest, gap); }
         const { clientWidth: width, clientHeight: height } = stage;
         if (`${width}x${height}` !== size && width && height) { size = `${width}x${height}`; engine.resize(width, height); }
+        if (test) { crowdPicture(now, engine, test); return; }
         const move = Math.min(gap, 100) / 1000 * SPEED;
         const seconds = (now - started) / 1000;
         const forward = -push.y * move, side = push.x * move;
@@ -121,18 +135,78 @@ class RoomScreen extends Modal {
         return left;
       };
     };
+    /** One screen refresh of the crowd test. Every engine gets the same view, the same style and the same clock. */
+    const crowdPicture = (now: number, engine: Engine, going: NonNullable<typeof test>) => {
+      const { crowd } = engine, { run, over } = going;
+      if (!crowd || run.ending) return;
+      const stop = (why: Ending) => { run.end(why); over(); };
+      try {
+        if (!crowd.alive()) { stop("lost"); return; }
+        if (!going.started) { going.started = now; crowd.fill(0, 0); }
+        // When the graphics chip falls behind, the picture waits, so only finished work counts.
+        const drew = crowd.behind() < BEHIND;
+        if (drew) engine.draw((now - going.started) / 1000, CROWD_VIEW);
+        const next = run.tick(now, drew, crowd.ready());
+        if (next === "done") over();
+        if (next !== "add") return;
+        crowd.fill(run.guards, run.junk);
+        speed.setText(`${this.engineName}: ${run.guards} guards, ${Math.round(run.rows[run.rows.length - 1].rate)} a second`);
+      } catch (error) {
+        console.error("The crowd test broke", error);
+        stop("broke");
+      }
+    };
     const fail = (error: unknown) => {
       const why = error instanceof Error ? error.message : String(error);
       new Notice(`The room wouldn't open: ${why}`, 10_000);
       log(this.app, [`- ${this.engineName}: ❌ wouldn't open: ${why}`]).catch((problem: unknown) => { console.error("Couldn't write the room log", problem); });
     };
     let end: (() => string) | undefined;
-    let done = false;
+    let done = false, lastLeft = "nothing";
     try { end = begin(); } catch (error) { fail(error); }
+
+    const busy = (on: boolean) => { for (const button of [styleButton, tripsButton, crowdButton]) if (button) button.disabled = on; };
+    const crowdTest = async () => {
+      // A fresh room every time, so nothing from before counts for or against this engine.
+      end?.();
+      end = undefined;
+      await pause(500);
+      if (done) return;
+      const run = new CrowdRun();
+      end = begin();
+      await ready;
+      if (done) return;
+      await new Promise<void>(over => { test = { run, started: 0, over }; });
+      const left = end?.() ?? lastLeft;
+      end = undefined;
+      test = undefined;
+      await log(this.app, [crowdLine(this.engineName, run, left)]);
+      if (done || this.after) return;
+      new Notice("The crowd test is done.");
+      await pause(500);
+      if (!done) end = begin();
+    };
+    const startCrowd = () => {
+      if (!end || !crowdButton) return;
+      busy(true);
+      crowdButton.setText("Testing...");
+      stage.querySelector(".gemini-helper-room-hint")?.remove();
+      crowdTest().catch(fail).finally(() => {
+        test = undefined;
+        busy(false);
+        crowdButton.setText("Crowd test");
+        if (!this.after) return;
+        const left = done;
+        this.close();
+        this.after(left);
+      });
+    };
+    crowdButton?.addEventListener("click", startCrowd);
+    if (this.after) { if (end) startCrowd(); else this.after(false); }
 
     tripsButton.addEventListener("click", () => {
       if (!end) return;
-      tripsButton.disabled = true;
+      busy(true);
       const trips = async () => {
         let made = 0;
         for (; made < TRIPS && !done; made++) {
@@ -148,13 +222,18 @@ class RoomScreen extends Modal {
         await log(this.app, [`- ${this.engineName}: in and out ${made} of ${TRIPS} times${made === TRIPS ? ", nothing closed" : ", stopped early"}`]);
         new Notice(`In and out ${made} of ${TRIPS} times.`);
       };
-      trips().catch(fail).finally(() => { tripsButton.disabled = false; tripsButton.setText("In and out x10"); });
+      trips().catch(fail).finally(() => { busy(false); tripsButton.setText("In and out x10"); });
     });
 
     this.stop = () => {
       done = true;
       const left = end?.();
       end = undefined;
+      if (test) {
+        lastLeft = left ?? "nothing";
+        test.run.end("left");
+        test.over();
+      }
       if (left === undefined || spent < 2000) return;
       log(this.app, [reportLine({ engine: this.engineName, seconds: spent / 1000, frames, slowest, left })])
         .catch((error: unknown) => { console.error("Couldn't write the room log", error); });
@@ -167,22 +246,47 @@ class RoomScreen extends Modal {
   }
 }
 
+interface Room { id: string; title: string; name: string; open3D: (canvas: HTMLCanvasElement) => Engine; compares?: boolean }
+
 /** One command for each engine's room. They open the same way, so the test is fair. */
 export function registerRooms(plugin: Plugin): { title: string; name: string; open: () => void }[] {
-  const rooms = [
+  const rooms: Room[] = [
     { id: "test-room-three", title: "Test room: three.js", name: "three.js", open3D: openThreeRoom },
     { id: "test-room-little", title: "Test room: LittleJS", name: "LittleJS", open3D: openLittleRoom },
     { id: "test-room-babylon", title: "Test room: Babylon Lite", name: "Babylon Lite", open3D: openBabylonRoom },
     // Kept apart from the speed tests, so all three engines are compared with the same stand-in.
-    { id: "test-room-dutch", title: "Test room: the real Dutch", name: "Real Dutch", open3D: (canvas: HTMLCanvasElement) => {
+    { id: "test-room-dutch", title: "Test room: the real Dutch", name: "Real Dutch", compares: false, open3D: (canvas: HTMLCanvasElement) => {
       const file = dutchFile(plugin);
       file.catch((error: unknown) => { new Notice(`Dutch couldn't come, so the stand-in is walking: ${error instanceof Error ? error.message : String(error)}`, 10_000); });
       return openThreeRoom(canvas, file);
     } },
   ];
-  return rooms.map(({ id, title, name, open3D }) => {
-    const open = () => { new RoomScreen(plugin.app, name, open3D).open(); };
+  // One tap for the whole comparison: each engine's crowd test in turn, with a rest so the next one starts cooler.
+  let running = false;
+  const testAll = async () => {
+    if (running) return;
+    running = true;
+    try {
+      const fair = rooms.filter(({ compares = true }) => compares);
+      // The phone is warmer for the later ones, so a different engine goes first each time.
+      const first = Math.floor(Math.random() * fair.length);
+      for (let i = 0; i < fair.length; i++) {
+        const { name, open3D } = fair[(first + i) % fair.length];
+        if (i) { new Notice(`Resting the phone, then ${name}.`, REST_MS); await pause(REST_MS); }
+        const left = await new Promise<boolean>(after => { new RoomScreen(plugin.app, name, open3D, true, after).open(); });
+        if (left) { new Notice("The crowd tests stopped, because the room was left."); return; }
+      }
+      new Notice("All the crowd tests are done.", 10_000);
+    } finally { running = false; }
+  };
+  const openAll = () => { testAll().catch((error: unknown) => { console.error("The crowd tests broke", error); }); };
+  const allTitle = "Test room: crowd test for every engine";
+  plugin.addCommand({ id: "test-room-all", name: allTitle, icon: "users", callback: openAll });
+
+  const doors = rooms.map(({ id, title, name, open3D, compares }: Room) => {
+    const open = () => { new RoomScreen(plugin.app, name, open3D, compares).open(); };
     plugin.addCommand({ id, name: title, icon: "box", callback: open });
     return { title, name, open };
   });
+  return [...doors, { title: allTitle, name: "Test all", open: openAll }];
 }

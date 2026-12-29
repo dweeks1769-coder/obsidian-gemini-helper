@@ -1,9 +1,10 @@
 import * as THREE from "../../vendor/three/three.module.js";
+import { BARREL, CRATE, junkAt, marcherAt, watchChip, type Crowd, type Junk } from "./crowdPlan";
 import { loadDutch, type Dutch } from "./dutchModel";
-import { BOXES, EYES, guardAt, ROOM, type Box } from "./roomPlan";
+import { BOXES, EYES, guardAt, ROOM, type Box, type Guard } from "./roomPlan";
 
 export interface View { x: number; z: number; turn: number; tilt: number; bob: number; style: number }
-export interface Engine { draw: (seconds: number, view: View) => void; resize: (width: number, height: number) => void; close: () => string; /** Only for an engine that takes a moment to start. */ ready?: Promise<void> }
+export interface Engine { draw: (seconds: number, view: View) => void; resize: (width: number, height: number) => void; close: () => string; /** Only for an engine that takes a moment to start. */ ready?: Promise<void>; /** The crowd test's side of the room. */ crowd?: Crowd }
 
 /** Makes grime out of random specks, so no picture files are needed. Always the same, from the seed. */
 function grime(base: [number, number, number], rough: number, seed: number, lines = 0): THREE.CanvasTexture {
@@ -147,39 +148,64 @@ export function openThreeRoom(canvas: HTMLCanvasElement, person?: Promise<ArrayB
   bulb.castShadow = false;
 
   // A stand-in for Dutch until a real model is vetted: jointed, so he really walks.
-  const dutch = new THREE.Group();
   const cloth = new THREE.MeshStandardMaterial({ color: 0x59614a, roughness: 0.95 }), leather = new THREE.MeshStandardMaterial({ color: 0x3d2c1f, roughness: 0.8 });
   const skin = new THREE.MeshStandardMaterial({ color: 0xb98662, roughness: 0.75 }), metal = new THREE.MeshStandardMaterial({ color: 0x77756e, roughness: 0.5, metalness: 0.6 });
-  add(new THREE.CapsuleGeometry(0.2, 0.36, 4, 12), cloth, 0, 1.24, 0, dutch).scale.set(1.12, 1, 0.78);
-  add(new THREE.BoxGeometry(0.44, 0.42, 0.3), leather, 0, 1.29, 0.015, dutch);
-  add(new THREE.CylinderGeometry(0.19, 0.19, 0.09, 14), leather, 0, 0.97, 0, dutch).scale.z = 0.8;
-  add(new THREE.CylinderGeometry(0.055, 0.065, 0.12, 10), skin, 0, 1.55, 0, dutch);
-  add(new THREE.SphereGeometry(0.115, 18, 14), skin, 0, 1.68, 0.01, dutch).scale.set(0.9, 1.15, 1);
-  add(new THREE.SphereGeometry(0.135, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), metal, 0, 1.71, 0, dutch);
-  add(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 18), metal, 0, 1.71, 0.02, dutch);
-  const limb = (x: number, y: number, upper: number, lower: number, thick: number, top: unknown, bottom: unknown) => {
-    const joint = new THREE.Group(), hinge = new THREE.Group();
-    joint.position.set(x, y, 0);
-    hinge.position.y = -upper;
-    add(new THREE.CapsuleGeometry(thick, upper - thick, 4, 10), top, 0, -upper / 2, 0, joint);
-    add(new THREE.CapsuleGeometry(thick * 0.85, lower - thick, 4, 10), bottom, 0, -lower / 2, 0, hinge);
-    joint.add(hinge);
-    dutch.add(joint);
-    return { joint, hinge };
+  // Shapes are kept and shared, so a crowd of him doesn't fill the memory with copies.
+  const shapes = new Map<string, unknown>();
+  const shape = (kind: "CapsuleGeometry" | "BoxGeometry" | "CylinderGeometry" | "SphereGeometry", ...sizes: number[]) => {
+    const key = `${kind} ${sizes.join()}`;
+    if (!shapes.has(key)) shapes.set(key, new THREE[kind](...sizes));
+    return shapes.get(key);
   };
-  const legs = [-0.105, 0.105].map(x => limb(x, 0.93, 0.44, 0.42, 0.085, cloth, leather));
-  const arms = [-0.275, 0.275].map(x => limb(x, 1.45, 0.29, 0.27, 0.058, cloth, skin));
-  for (const { hinge } of legs) add(new THREE.BoxGeometry(0.11, 0.09, 0.26), leather, 0, -0.44, 0.05, hinge);
-  // His rifle hangs on his back.
-  const rifle = add(new THREE.BoxGeometry(0.05, 0.95, 0.06), metal, 0, 1.25, -0.23, dutch);
-  rifle.rotation.z = 0.6;
-  scene.add(dutch);
+  const standIn = () => {
+    const man = new THREE.Group();
+    add(shape("CapsuleGeometry", 0.2, 0.36, 4, 12), cloth, 0, 1.24, 0, man).scale.set(1.12, 1, 0.78);
+    add(shape("BoxGeometry", 0.44, 0.42, 0.3), leather, 0, 1.29, 0.015, man);
+    add(shape("CylinderGeometry", 0.19, 0.19, 0.09, 14), leather, 0, 0.97, 0, man).scale.z = 0.8;
+    add(shape("CylinderGeometry", 0.055, 0.065, 0.12, 10), skin, 0, 1.55, 0, man);
+    add(shape("SphereGeometry", 0.115, 18, 14), skin, 0, 1.68, 0.01, man).scale.set(0.9, 1.15, 1);
+    add(shape("SphereGeometry", 0.135, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), metal, 0, 1.71, 0, man);
+    add(shape("CylinderGeometry", 0.16, 0.16, 0.02, 18), metal, 0, 1.71, 0.02, man);
+    const limb = (x: number, y: number, upper: number, lower: number, thick: number, top: unknown, bottom: unknown) => {
+      const joint = new THREE.Group(), hinge = new THREE.Group();
+      joint.position.set(x, y, 0);
+      hinge.position.y = -upper;
+      add(shape("CapsuleGeometry", thick, upper - thick, 4, 10), top, 0, -upper / 2, 0, joint);
+      add(shape("CapsuleGeometry", thick * 0.85, lower - thick, 4, 10), bottom, 0, -lower / 2, 0, hinge);
+      joint.add(hinge);
+      man.add(joint);
+      return { joint, hinge };
+    };
+    const legs = [-0.105, 0.105].map(x => limb(x, 0.93, 0.44, 0.42, 0.085, cloth, leather));
+    const arms = [-0.275, 0.275].map(x => limb(x, 1.45, 0.29, 0.27, 0.058, cloth, skin));
+    for (const { hinge } of legs) add(shape("BoxGeometry", 0.11, 0.09, 0.26), leather, 0, -0.44, 0.05, hinge);
+    // His rifle hangs on his back.
+    const rifle = add(shape("BoxGeometry", 0.05, 0.95, 0.06), metal, 0, 1.25, -0.23, man);
+    rifle.rotation.z = 0.6;
+    scene.add(man);
+    return { figure: man, move({ x, z, turn, walking, stride }: Guard) {
+      man.position.set(x, walking ? Math.abs(Math.sin(stride * 4.4)) * 0.025 : 0, z);
+      man.rotation.y = turn;
+      const swing = walking ? Math.sin(stride * 4.4) : 0;
+      legs.forEach(({ joint, hinge }, i) => {
+        const side = i ? -swing : swing;
+        joint.rotation.x = -side * 0.5;
+        hinge.rotation.x = walking ? Math.max(0, -side) * 0.75 + 0.06 : 0.02;
+      });
+      arms.forEach(({ joint, hinge }, i) => {
+        joint.rotation.x = (i ? swing : -swing) * -0.38;
+        joint.rotation.z = i ? 0.09 : -0.09;
+        hinge.rotation.x = -0.28;
+      });
+    } };
+  };
+  const dutch = standIn();
   // The real man takes over once his file is ready. If it never comes, the stand-in keeps walking.
   let real: Dutch | undefined, closed = false;
   person?.then(loadDutch).then(man => {
     if (closed) { man.close(); return; }
     real = man;
-    dutch.visible = false;
+    dutch.figure.visible = false;
     scene.add(man.figure);
   }).catch((error: unknown) => { console.error("Dutch didn't load", error); });
 
@@ -196,24 +222,37 @@ export function openThreeRoom(canvas: HTMLCanvasElement, person?: Promise<ArrayB
   sheet.frustumCulled = false;
   front.add(sheet);
 
+  // The crowd test: more of the same stand-in, and junk. Nobody gets three.js's own shortcut for crowds.
+  const crowd: ReturnType<typeof standIn>[] = [];
+  let junk = 0, junkPaint: Record<Junk["look"], THREE.MeshStandardMaterial> | undefined, chip: ReturnType<typeof watchChip> | undefined;
+  const gl = renderer.getContext() as WebGL2RenderingContext;
+
   return {
+    crowd: {
+      fill(guards, pieces) {
+        if (!chip) {
+          chip = watchChip(gl);
+          // The other two smooth edges with 4 samples, so for this test three.js does too.
+          shot.dispose();
+          shot.samples = 4;
+        }
+        while (crowd.length < guards) crowd.push(standIn());
+        for (; junk < pieces; junk++) {
+          const { x, z, turn, look } = junkAt(junk);
+          const barrel = look === "barrel";
+          junkPaint ??= { barrel: paint(rust, 0.5, 0.9), crate: paint(wood, 0, 0.9) };
+          add(barrel ? shape("CylinderGeometry", BARREL.radius, BARREL.radius, BARREL.height, 16) : shape("BoxGeometry", CRATE, CRATE, CRATE), junkPaint[look], x, (barrel ? BARREL.height : CRATE) / 2, z).rotation.y = turn;
+        }
+      },
+      ready: () => true,
+      behind: () => chip?.behind() ?? 0,
+      alive: () => !gl.isContextLost(),
+    },
     draw(seconds, { x, z, turn, tilt, bob, style }) {
       const guard = guardAt(seconds);
-      const { x: gx, z: gz, turn: facing, walking, stride } = guard;
       real?.pose(seconds, guard);
-      dutch.position.set(gx, walking ? Math.abs(Math.sin(stride * 4.4)) * 0.025 : 0, gz);
-      dutch.rotation.y = facing;
-      const swing = walking ? Math.sin(stride * 4.4) : 0;
-      legs.forEach(({ joint, hinge }, i) => {
-        const side = i ? -swing : swing;
-        joint.rotation.x = -side * 0.5;
-        hinge.rotation.x = walking ? Math.max(0, -side) * 0.75 + 0.06 : 0.02;
-      });
-      arms.forEach(({ joint, hinge }, i) => {
-        joint.rotation.x = (i ? swing : -swing) * -0.38;
-        joint.rotation.z = i ? 0.09 : -0.09;
-        hinge.rotation.x = -0.28;
-      });
+      dutch.move(guard);
+      crowd.forEach((man, i) => { man.move(marcherAt(i, seconds)); });
       warning.intensity = 5 + 4 * Math.sin(seconds * 3);
       lamp.intensity = 150 * (Math.sin(seconds * 31) * Math.sin(seconds * 2.3) > 0.93 ? 0.72 : 1);
       camera.position.set(x, EYES + bob, z);
@@ -224,6 +263,7 @@ export function openThreeRoom(canvas: HTMLCanvasElement, person?: Promise<ArrayB
       renderer.render(scene, camera);
       renderer.setRenderTarget(null);
       renderer.render(front, flat);
+      chip?.sent();
     },
     resize(width, height) {
       const sharp = Math.min(window.devicePixelRatio || 1, 1.75);
@@ -238,6 +278,7 @@ export function openThreeRoom(canvas: HTMLCanvasElement, person?: Promise<ArrayB
     close() {
       closed = true;
       real?.close();
+      chip?.stop();
       const drop = (part: THREE.Mesh) => { part.geometry?.dispose(); for (const material of [part.material].flat()) material?.dispose(); };
       scene.traverse(drop);
       front.traverse(drop);
