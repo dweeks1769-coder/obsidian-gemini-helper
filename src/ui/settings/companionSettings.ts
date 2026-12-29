@@ -1,11 +1,18 @@
 import { Notice, requestUrl, Setting } from "obsidian";
 import { answered, askDoor, COMPANION_SECRETS, DOORS, keyProblem, type Line, type Post } from "src/core/companions";
 import type { SettingsContext } from "./settingsContext";
+import { readCopied } from "./readCopied";
 
 const post: Post = async (url, headers, body) => {
   const { status, text } = await requestUrl({ url, method: "POST", headers, body, throw: false });
   return { status, text };
 };
+
+/** Obsidian's phone app is built on Capacitor, whose own clipboard works where the web page's is refused. */
+async function phoneClipboard(): Promise<string | undefined> {
+  const { Capacitor } = window as unknown as { Capacitor?: { Plugins?: { Clipboard?: { read?: () => Promise<{ value?: string }> } } } };
+  return (await Capacitor?.Plugins?.Clipboard?.read?.())?.value;
+}
 
 const HELLO: Line[] = [
   { role: "system", content: "You are a companion in a story. Answer in one short, friendly sentence." },
@@ -22,10 +29,17 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
     // The dots in the box are easy to miss, so say plainly whether a key is in there.
     const status = () => secretStorage.getSecret(id) ? "A key is saved." : "No key yet.";
     const setting = new Setting(containerEl).setName(`${name} key`).setDesc(`${status()} ${help}`);
-    /** Saves a good key and says so, or says what's wrong with it. */
+    /** Saves a good key and reads it back, or says what's wrong. */
     const keep = (value: string): boolean => {
-      const problem = keyProblem(value, start);
-      if (!problem) secretStorage.setSecret(id, value.trim());
+      let problem = keyProblem(value, start);
+      if (!problem) {
+        try {
+          secretStorage.setSecret(id, value.trim());
+          if ((secretStorage.getSecret(id) ?? "") !== value.trim()) problem = "The phone's keychain didn't keep the key. Tell Claude.";
+        } catch (error) {
+          problem = `The phone's keychain wouldn't take the key: ${error instanceof Error ? error.message : String(error)}. Tell Claude.`;
+        }
+      }
       setting.setDesc(problem ?? `${status()} ${help}`);
       return !problem;
     };
@@ -37,13 +51,15 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
     });
     // On an iPhone, Paste in a hidden box can do nothing at all. This reads the copied key straight from the phone.
     setting.addButton(button => button.setButtonText("Paste key").onClick(async () => {
-      try {
-        const page = button.buttonEl.ownerDocument.defaultView ?? window;
-        const copied = (await page.navigator.clipboard.readText()).trim();
-        if (!copied) setting.setDesc("Nothing is copied. Copy the key in Passwords, then tap Paste key again.");
-        else if (keep(copied) && box) box.value = copied;
-      } catch {
-        setting.setDesc("The phone didn't let the key through. Tap Paste key again, then tap Paste if the phone asks.");
+      const { text, tried } = await readCopied([
+        ["phone", () => phoneClipboard()],
+        ["page", () => button.buttonEl.ownerDocument.defaultView?.navigator.clipboard?.readText()],
+        ["app", () => window.navigator.clipboard?.readText()],
+      ]);
+      if (text) {
+        if (keep(text) && box) box.value = text;
+      } else {
+        setting.setDesc(`The key didn't come through. Copy it again in Passwords, then tap Paste key. For Claude: ${tried.join("; ")}`);
       }
     }));
   }
