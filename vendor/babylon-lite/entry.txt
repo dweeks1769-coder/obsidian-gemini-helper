@@ -1,0 +1,28 @@
+// What our copy holds. Paths are inside packages/babylon-lite in the Babylon Lite source.
+export { createEngine, renderFrame, setEngineSize } from "./src/engine/engine.js";
+export { disposeEngine } from "./src/engine/engine-dispose.js";
+export { createRenderTarget, disposeRenderTarget } from "./src/engine/render-target.js";
+export { createSceneContext, addToScene, disposeScene, registerSceneWithShadowSupport } from "./src/scene/scene-core.js";
+export { setFog } from "./src/scene/scene-ubo-extras.js";
+export { createTransformNode } from "./src/scene/transform-node.js";
+export { createFreeCamera } from "./src/camera/free-camera.js";
+export { createHemisphericLight } from "./src/light/hemispheric.js";
+export { createPointLight } from "./src/light/point-light.js";
+export { createSpotLight } from "./src/light/spot-light.js";
+export { setLightIntensity } from "./src/light/set-light-intensity.js";
+export { createPcfSpotlightShadowGenerator } from "./src/shadow/pcf-spotlight-shadow-generator.js";
+export { setShadowTaskCasterMeshes } from "./src/frame-graph/shadow-inputs.js";
+export { createRenderTask } from "./src/frame-graph/render-task.js";
+export { addTask } from "./src/frame-graph/frame-graph-actions.js";
+export { createCustomPostProcessTask } from "./src/post-process/custom.js";
+export { createMeshFromData } from "./src/mesh/mesh-factories.js";
+export { createBoxData } from "./src/mesh/create-box.js";
+export { createSphereData } from "./src/mesh/create-sphere.js";
+export { createCylinderData } from "./src/mesh/create-cylinder.js";
+export { createCapsuleData } from "./src/mesh/create-capsule.js";
+export { createTorusData } from "./src/mesh/create-torus.js";
+export { createPbrMaterial } from "./src/material/pbr/pbr-material.js";
+export { setPbrUnlit } from "./src/material/pbr/set-unlit.js";
+export { createDynamicTexture, updateDynamicTexture } from "./src/texture/dynamic-texture.js";
+export { releaseTexture } from "./src/resource/texture-release.js";
+export { wgsl } from "./src/shader/wgsl.js";
