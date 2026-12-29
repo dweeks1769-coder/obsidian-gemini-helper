@@ -1,5 +1,6 @@
-import { normalizePath, Notice, requestUrl, Setting, TFile, type App, type ButtonComponent, type TextComponent } from "obsidian";
+import { normalizePath, Notice, requestUrl, Setting, TFile, type App, type ButtonComponent, type ExtraButtonComponent, type TextComponent } from "obsidian";
 import { claudeFolder } from "../phoneMap";
+import { t } from "src/i18n";
 import { answered, askDoor, COMPANION_SECRETS, DOORS, keyInBox, keyProblem, savedWords, type Line, type Post } from "src/core/companions";
 import type { SettingsContext } from "./settingsContext";
 import { readCopied, withLimit } from "./readCopied";
@@ -24,8 +25,6 @@ const TEST_LOG = "Workspace/AI Tests.md";
 
 /** Long enough to read and answer the iPhone's own question about pasting. */
 const PASTE_WAIT_MS = 30_000;
-/** What the box shows when a key is in there. */
-const DOTS = "•".repeat(20);
 
 /** Claude reads this, so nobody has to show the screen after a test. It never holds a key. */
 async function logTest(app: App, lines: string[]): Promise<void> {
@@ -69,7 +68,7 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
   for (const { id, name, start } of COMPANION_SECRETS) {
     const inBox = () => secretStorage.getSecret(id) ?? "";
     const setting = new Setting(containerEl).setName(`${name} key`);
-    let remove: ButtonComponent | undefined;
+    let remove: ExtraButtonComponent | undefined;
     let paste: ButtonComponent | undefined;
     let box: TextComponent | undefined;
     /** What's in here now, then what the last tap did, with a time that changes on every tap. */
@@ -77,15 +76,10 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
       const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
       setting.setDesc(keyInBox(inBox()));
       if (said) setting.descEl.createDiv({ text: `${said} (${time})` });
-      // One box, two looks. With a key: a row of dots with an X at the end. Empty: Paste is at the end instead.
-      const full = !!inBox();
-      remove?.buttonEl.toggle(full);
-      paste?.buttonEl.toggle(!full);
-      if (!box) return;
-      box.inputEl.readOnly = full;
-      // Stand-in dots, never the key itself.
-      if (full) box.setValue(DOTS);
-      else if (box.getValue() === DOTS) box.setValue("");
+      const key = inBox();
+      if (box) box.setValue(key);
+      remove?.extraSettingsEl.toggle(!!key);
+      paste?.buttonEl.toggle(!key);
     };
     const tell = (good: boolean, words: string) => {
       show(`${good ? "✅" : "❌"} ${words}.`);
@@ -113,30 +107,34 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
       return true;
     };
 
-    // The X and Paste sit inside the same box, and only one of them shows at a time.
-    setting.controlEl.addClass("gemini-helper-key-box");
+    // The same box as the Google key above: dots, with an eye under it. Darren wants every key box to look alike (Dec 29, 2026).
     setting.addText(text => {
       box = text;
       text.setPlaceholder("Empty").onChange(async value => {
-        if (!value.trim() || inBox()) return;
-        const problem = keyProblem(value, start);
-        // Somebody typing isn't finished yet, so this waits until it looks like a whole key.
-        if (problem) { show(`❌ Not saved yet. ${problem}`); return; }
-        text.inputEl.blur();
-        await keep(value);
+        const typed = value.trim();
+        if (typed === inBox()) return;
+        const problem = typed ? keyProblem(typed, start) : undefined;
+        if (!typed) erase();
+        // Somebody typing isn't finished yet, so this only speaks up, and the old key stays until a whole one is in.
+        else if (problem) setting.setDesc(`❌ Not saved yet. ${problem}`);
+        else { text.inputEl.blur(); await keep(typed); }
       });
-      for (const [name, value] of [["autocomplete", "off"], ["autocapitalize", "off"], ["autocorrect", "off"], ["spellcheck", "false"]]) {
-        text.inputEl.setAttribute(name, value);
-      }
+      text.inputEl.type = "password";
+      text.inputEl.setAttribute("autocomplete", "off");
     });
-
-    setting.addButton(button => {
+    const erase = () => {
+      const problem = store("");
+      tell(!problem, problem ?? `${name} key erased`);
+    };
+    setting.addExtraButton(button => button.setIcon("eye").setTooltip(t("settings.showOrHideApiKey")).onClick(() => {
+      if (!box) return;
+      const hidden = box.inputEl.type === "password";
+      box.inputEl.type = hidden ? "text" : "password";
+      button.setIcon(hidden ? "eye-off" : "eye");
+    }));
+    setting.addExtraButton(button => {
       remove = button;
-      button.setButtonText("✕").onClick(() => {
-        const problem = store("");
-        tell(!problem, problem ?? `${name} key erased`);
-      });
-      button.buttonEl.setAttribute("aria-label", `Erase the ${name} key`);
+      button.setIcon("x").setTooltip(`Erase the ${name} key`).onClick(erase);
     });
 
     // On an iPhone, Paste in a hidden box can do nothing at all. This reads the copied key straight from the phone.

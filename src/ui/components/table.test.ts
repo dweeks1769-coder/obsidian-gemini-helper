@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { parseCards, readSpots, spotFor, TILE, toPixels, writeSpots } from "../tableCore";
+
+const note = `# TABLE
+
+\`\`\`\`card
+id: doing
+title: What Claude is doing
+at: 5, 10
+width: 80
+
+- one
+
+- two
+\`\`\`pick
+id: x
+\`\`\`
+\`\`\`\`
+
+\`\`\`\`card
+id: dutch
+kind: person
+who: Dutch
+move: walk
+small: yes
+\`\`\`\`
+
+\`\`\`\`card
+id: half
+title: still sync`;
+
+describe("the table", () => {
+  it("reads whole cards, keeps a question inside one, and leaves out a half synced one", () => {
+    const [doing, dutch, ...rest] = parseCards(note);
+    expect(rest).toEqual([]);
+    expect(doing).toMatchObject({ title: "What Claude is doing", kind: "words", at: { x: 0.05, y: 0.1 }, width: 0.8, small: false });
+    expect(doing.body).toContain("- two\n```pick\nid: x\n```");
+    expect(dutch).toMatchObject({ title: "dutch", kind: "person", who: "Dutch", move: "walk", small: true, body: "" });
+  });
+
+  it("skips a second card with the same name, and a kind it doesn't know", () => {
+    expect(parseCards("````card\nid: a\n````\n````card\nid: a\n````\n````card\nid: b\nkind: movie\n````")).toHaveLength(1);
+  });
+
+  it("puts a card where he left it, not where Claude dealt it", () => {
+    const spots = readSpots(writeSpots(new Map([["doing", { x: 0.5, y: 0.25, width: 0.4, small: true }]])));
+    const [doing, dutch] = parseCards(note);
+    expect(spotFor(doing, spots)).toEqual({ x: 0.5, y: 0.25, width: 0.4, small: true });
+    expect(spotFor(dutch, spots).small).toBe(true);
+    expect(readSpots("not json").size).toBe(0);
+    expect(readSpots('{"a":null,"b":{"x":"1"}}').size).toBe(0);
+  });
+
+  it("never lets a card slide off the table", () => {
+    const table = { width: 400, height: 700 };
+    expect(toPixels({ x: 9, y: 9, width: 0.5, small: false }, table)).toEqual({ left: 200, top: 610, width: 200 });
+    expect(toPixels({ x: -1, y: -1, width: 5, small: false }, table)).toEqual({ left: 0, top: 0, width: 400 });
+    expect(toPixels({ x: 1, y: 1, width: 0.5, small: true }, table)).toEqual({ left: 400 - TILE, top: 700 - TILE, width: TILE });
+  });
+});

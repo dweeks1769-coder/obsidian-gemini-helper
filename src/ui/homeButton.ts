@@ -14,6 +14,7 @@ import { findHomePath } from "./homePath";
 import { registerWantedUpdate } from "./wantedUpdate";
 import { openVaultMenu, vaultDoor } from "./vaultBoxes";
 import { registerWorkbench } from "./workbench";
+import { registerTable } from "./tableScreen";
 import { registerRooms } from "../rooms/roomScreen";
 import { testOnce } from "./settings/companionSettings";
 
@@ -250,7 +251,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   registerSyncMemory(plugin);
   // Filled in once the house is built.
   let showNumber = () => { /* no house yet */ };
-  const rooms = registerRooms(plugin);
+  const rooms = [registerTable(plugin), ...registerRooms(plugin)];
   registerWorkbench(plugin);
   // A room test is worth nothing until Claude can read it, so it goes out right away instead of waiting its turn.
   let sending: number | undefined;
