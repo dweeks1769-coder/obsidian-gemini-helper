@@ -5,10 +5,12 @@ import { apply, check, putBack, readChanges, type Change } from "./engineSetting
 import { nameFrontPage } from "./frontPageName";
 import { claudeFolder } from "./phoneMap";
 import type { Toggle } from "./noteStamp";
+import { linkTarget, roadmapVersion } from "./roadmapVersion";
 import { registerSafeJobs } from "./safeJobs";
 import { tapTwice } from "./tapTwice";
 import { filesFor, MOVES_KEY, tidy } from "./tidyFiles";
 import { blocked, readMoves } from "./tidyFilesCore";
+import { parseEngine } from "./wantedUpdate";
 
 const NOTE = "Apply List.md";
 const LOG = "Workspace/Apply Log.md";
@@ -16,10 +18,10 @@ const DONE_KEY = "rpg-engine-apply-list-done";
 const pause = (ms: number) => new Promise<void>(resolve => { window.setTimeout(resolve, ms); });
 const why = (error: unknown) => error instanceof Error ? error.message : String(error);
 
-interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void }
+interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void; wants: (version: string) => void }
 
 /** Everything Claude has ready, on the front page, with one button for all of it. */
-export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: Tools): { open: () => void; count: () => number; safeJobs: Toggle } {
+export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wants }: Tools): { open: () => void; count: () => number; safeJobs: Toggle } {
   const { app } = plugin;
   const cards = new Set<() => void>();
   let jobs: Job[] = [];
@@ -46,6 +48,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
       const file = app.vault.getAbstractFileByPath(notePath());
       const text = file instanceof TFile ? await app.vault.read(file) : "";
       buffer = parseBuffer(text);
+      wants(parseEngine(text));
       jobs = parseJobs(text);
     } catch (error) {
       jobs = [];
@@ -207,6 +210,22 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
     if (!ROADMAP.test(section.text)) el.prepend(spot);
     // Right under the page's title, so he can see for himself which version is on the phone.
     el.createDiv({ cls: "gemini-helper-front-version", text: `${plugin.manifest.name} ${plugin.manifest.version}`, prepend: true });
+    const link = ROADMAP.exec(section.text)?.[0];
+    const roadmap = link ? app.metadataCache.getFirstLinkpathDest(linkTarget(link), ctx.sourcePath) : null;
+    if (roadmap) {
+      const line = el.createDiv({ cls: "gemini-helper-front-version" });
+      el.children[0].after(line);
+      const show = () => {
+        app.vault.cachedRead(roadmap).then(text => {
+          const version = roadmapVersion(text);
+          line.setText(version ? `Roadmap ${version}` : "");
+        }, (error: unknown) => { console.error("Couldn't read the Roadmap's version", error); });
+      };
+      show();
+      const watcher = new MarkdownRenderChild(line);
+      watcher.registerEvent(app.vault.on("modify", file => { if (file.path === roadmap.path) show(); }));
+      ctx.addChild(watcher);
+    }
     const draw = () => { drawInto(spot, ""); };
     const child = new MarkdownRenderChild(spot);
     child.onunload = () => { cards.delete(draw); };

@@ -10,6 +10,7 @@ import { registerSyncMemory } from "./syncMemory";
 import { registerPhoneMap } from "./phoneMap";
 import { registerApplyList } from "./applyList";
 import { findHomePath } from "./homePath";
+import { registerWantedUpdate } from "./wantedUpdate";
 
 export { findHomePath };
 
@@ -247,6 +248,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     homePath: () => findHomePath(app.vault.getMarkdownFiles().map(file => file.path)),
     sync: () => startSync(app),
     changed: () => { showNumber(); },
+    wants: registerWantedUpdate(plugin, () => openDocuments(app)),
   });
   switches.push({ title: "Run safe jobs by itself", toggle: ready.safeJobs });
   const phoneMap = registerPhoneMap(plugin, {
