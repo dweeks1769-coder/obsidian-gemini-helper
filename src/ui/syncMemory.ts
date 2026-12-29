@@ -1,0 +1,70 @@
+import type { App, Plugin } from "obsidian";
+import { examine, goodRun, readSuspects, type FileRecord, type Mapping } from "./syncMemoryCore";
+
+const ID = "easy-git";
+/** The version whose code this was checked against. Any other one is left alone until it has been read too. */
+const CHECKED = "2.0.1";
+const SUSPECTS_KEY = "rpg-engine-sync-suspects";
+
+/** The few parts of Easy Git this uses. Its sign-in is never read: saving goes through Easy Git's own save. */
+interface EasyGit {
+  manifest?: { version?: string };
+  settings?: { mappings?: Mapping[]; syncLog?: unknown };
+  isSyncing?: (id: string) => boolean;
+  scanLocalShas?: (mapping: Mapping) => Promise<Record<string, FileRecord>>;
+  saveSettings?: () => Promise<void>;
+}
+
+function find(app: App): EasyGit | undefined {
+  const { plugins } = app as App & { plugins?: { plugins?: Record<string, EasyGit | undefined> } };
+  const git = plugins?.plugins?.[ID];
+  return git?.manifest?.version === CHECKED ? git : undefined;
+}
+
+/** Looks at one folder after a clean sync, and returns how many fingerprints it corrected. */
+export async function mendFolder(git: EasyGit, mapping: Mapping, load: () => unknown, store: (value: unknown) => void): Promise<number> {
+  const { settings } = git;
+  if (!settings || !git.isSyncing || !git.scanLocalShas || !git.saveSettings) return 0;
+  const run = goodRun(mapping, settings.syncLog);
+  const state = mapping.destinations[0]?.lastSyncState;
+  if (!run || !state || git.isSyncing(mapping.id)) return 0;
+  const local = await git.scanLocalShas(mapping);
+  // Reading the notes takes a moment. If a sync ran meanwhile, this look proves nothing.
+  if (git.isSyncing(mapping.id) || goodRun(mapping, settings.syncLog)?.timestamp !== run.timestamp || mapping.destinations[0]?.lastSyncState !== state) return 0;
+  const all = load();
+  const kept = typeof all === "object" && all !== null && !Array.isArray(all) ? all as Record<string, unknown> : {};
+  const { fixes, suspects } = examine(state.files, local, run, readSuspects(kept[mapping.id]), Date.now());
+  // No waiting from the check above to here, so a sync can't start halfway through.
+  Object.assign(state.files, fixes);
+  store({ ...kept, [mapping.id]: suspects });
+  const count = Object.keys(fixes).length;
+  if (count) await git.saveSettings();
+  return count;
+}
+
+/** Keeps Easy Git's memory right, so an old copy on the phone can't win over a newer one on GitHub. */
+export function registerSyncMemory(plugin: Plugin): void {
+  const { app } = plugin;
+  const looked = new Map<string, number>();
+  let busy = false;
+  const look = async () => {
+    const git = find(app);
+    if (busy || !git || !Array.isArray(git.settings?.mappings)) return;
+    busy = true;
+    try {
+      for (const mapping of git.settings.mappings) {
+        const run = goodRun(mapping, git.settings.syncLog);
+        // One look for each finished sync is enough.
+        if (!run || looked.get(mapping.id) === run.timestamp || git.isSyncing?.(mapping.id)) continue;
+        looked.set(mapping.id, run.timestamp);
+        const count = await mendFolder(git, mapping, () => app.loadLocalStorage(SUSPECTS_KEY), value => { app.saveLocalStorage(SUSPECTS_KEY, value); });
+        if (count) console.debug(`Corrected Easy Git's memory of ${count} notes`);
+      }
+    } catch (error) {
+      console.error("Couldn't check Easy Git's memory", error instanceof Error ? error.message : "unknown reason");
+    } finally {
+      busy = false;
+    }
+  };
+  plugin.registerInterval(window.setInterval(() => { void look(); }, 15_000));
+}

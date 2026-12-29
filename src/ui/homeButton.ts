@@ -6,6 +6,7 @@ import { updateSelf } from "./selfUpdate";
 import { registerNoteStamp, type Toggle } from "./noteStamp";
 import { registerHomeReturn } from "./homeReturn";
 import { registerAutoSync } from "./autoSync";
+import { registerSyncMemory } from "./syncMemory";
 import { registerPhoneMap } from "./phoneMap";
 import { registerApplyList } from "./applyList";
 import { findHomePath } from "./homePath";
@@ -239,6 +240,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     { title: "Sync by itself", toggle: registerAutoSync(plugin, () => startSync(app)) },
     { title: "Stamp new notes", toggle: registerNoteStamp(plugin) },
   ];
+  registerSyncMemory(plugin);
   // Filled in once the house is built.
   let showNumber = () => { /* no house yet */ };
   const ready = registerApplyList(plugin, {
