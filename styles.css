@@ -9487,6 +9487,8 @@ button.gemini-helper-fork-btn {
 
 /* The front page is read only until it's unlocked, and that includes its name */
 .gemini-helper-home-locked :is(.inline-title, .view-header-title) { pointer-events: none; }
+/* A theme may put a mark such as ">" before the title. This keeps a second line under the first word, not under the mark. Without a mark, nothing moves */
+.gemini-helper-home-locked .inline-title { display: flex; gap: 0.5em; }
 
 /* Settings a note asks for: a plain list, then big buttons that can't get cut off */
 .gemini-helper-engine-settings button { display: block; width: 100%; min-height: 48px; height: auto; margin-top: 10px; white-space: normal; }
