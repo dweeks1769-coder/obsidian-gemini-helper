@@ -8,7 +8,7 @@ describe("apply list", () => {
   it("reads every job in order", () => {
     const jobs = parseJobs(note([job("a", { settings: { showLineNumber: false }, pros: ["fast"], cons: ["none"], pick: "do it" }), job("b")]));
     expect(jobs.map(({ id }) => id)).toEqual(["a", "b"]);
-    expect(jobs[0]).toMatchObject({ pros: ["fast"], cons: ["none"], pick: "do it", request: { settings: { showLineNumber: false }, commands: ["fallout:map-phone"] } });
+    expect(jobs[0]).toMatchObject({ frontPage: "", pros: ["fast"], cons: ["none"], pick: "do it", request: { settings: { showLineNumber: false }, commands: ["fallout:map-phone"] } });
   });
 
   it("runs nothing when any part of the list is wrong", () => {

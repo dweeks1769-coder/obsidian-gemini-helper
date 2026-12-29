@@ -2,6 +2,7 @@ import { MarkdownRenderChild, Modal, normalizePath, Notice, TFile, type Plugin }
 import { belongsHere, markDone, parseBuffer, parseJobs, ROADMAP, waiting, type Job } from "./applyListCore";
 import { describe as describeRow, hostFor, UNDO_KEY } from "./engineSettings";
 import { apply, check, putBack, readChanges, type Change } from "./engineSettingsCore";
+import { nameFrontPage } from "./frontPageName";
 import { claudeFolder } from "./phoneMap";
 
 const NOTE = "Apply List.md";
@@ -20,6 +21,9 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
   let problem = "";
   let buffer = "";
   let busy = false;
+  /** The rename a job just started, so the job can wait and see whether it worked. */
+  let naming: Promise<void> | undefined;
+  let frontPage = "";
   /** How the last run went, shown on the front page until he puts it away. */
   let result = "";
   const redraw = () => {
@@ -69,14 +73,18 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
           // All of a job or none of it: one step that isn't allowed stops that job before it starts.
           const stopped = check(job.request, host).filter(row => row.status === "blocked").map(describeRow);
           if (stopped.length) throw new Error(stopped.join("; "));
+          ({ frontPage } = job);
+          naming = undefined;
           const { changed, ran } = await apply(job.request, host);
           changes.push(...changed);
+          await naming;
           app.saveLocalStorage(DONE_KEY, markDone(app.loadLocalStorage(DONE_KEY), job.id, jobs));
           good += 1;
           lines.push(`- ✅ ${job.title} (${job.id}): settings changed ${changed.length}, commands run ${ran.length}`);
         } catch (error) {
           lines.push(`- ❌ ${job.title} (${job.id}): ${why(error)}`);
         }
+        frontPage = "";
         await pause(400);
       }
       if (changes.length) app.saveLocalStorage(UNDO_KEY, changes);
@@ -180,6 +188,11 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed }: T
     draw();
   });
 
+  // A job can only do this on a version that has the command, so an older one stops instead of skipping it.
+  plugin.addCommand({ id: "name-front-page", name: "Name the front page", icon: "pencil", callback: () => {
+    if (frontPage) naming = nameFrontPage(app, frontPage);
+    else new Notice("Claude hasn't picked a new name for the front page.");
+  } });
   plugin.addCommand({ id: "open-apply-list", name: "What Claude has ready", icon: "list-checks", callback: open });
   app.workspace.onLayoutReady(() => {
     void read();

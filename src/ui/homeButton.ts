@@ -8,17 +8,9 @@ import { registerHomeReturn } from "./homeReturn";
 import { registerAutoSync } from "./autoSync";
 import { registerPhoneMap } from "./phoneMap";
 import { registerApplyList } from "./applyList";
+import { findHomePath } from "./homePath";
 
-/**
- * Finds the vault's front door: a top-level note called "Home", or one whose
- * name ends in "Dashboard" (such as "Game Dashboard"). No game names here,
- * so the same button works in any vault.
- */
-export function findHomePath(paths: string[]): string | undefined {
-  const topLevel = paths.filter(path => !path.includes("/")).sort();
-  return topLevel.find(path => /^home\.md$/i.test(path))
-    ?? topLevel.find(path => /(^|\s)dashboard\.md$/i.test(path));
-}
+export { findHomePath };
 
 /** Prefers a tab already on the home note, then a note tab, so an open chat is never replaced. */
 function pickLeaf(app: App, home: TFile): WorkspaceLeaf {

@@ -1,7 +1,7 @@
 import { parseRequest, type Request } from "./engineSettingsCore";
 
 /** One thing Claude has ready, waiting for a yes. */
-export interface Job { id: string; title: string; pros: string[]; cons: string[]; pick: string; request: Request }
+export interface Job { id: string; title: string; pros: string[]; cons: string[]; pick: string; request: Request; frontPage: string }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const strings = (value: unknown) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
@@ -27,6 +27,8 @@ export function parseJobs(note: string): Job[] {
     return {
       id: item.id, title: item.title, pros: strings(item.pros), cons: strings(item.cons), pick: typeof item.pick === "string" ? item.pick : "",
       request: parseRequest(JSON.stringify({ settings, commands, reasons })),
+      // A new name for the front page. It only happens when the job also runs the command for it.
+      frontPage: typeof item.frontPage === "string" ? item.frontPage : "",
     };
   });
 }
