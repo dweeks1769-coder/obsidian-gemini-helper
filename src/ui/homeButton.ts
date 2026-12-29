@@ -12,6 +12,7 @@ import { registerApplyList } from "./applyList";
 import { findHomePath } from "./homePath";
 import { registerWantedUpdate } from "./wantedUpdate";
 import { openVaultMenu, vaultDoor } from "./vaultBoxes";
+import { registerWorkbench } from "./workbench";
 import { registerRooms } from "../rooms/roomScreen";
 import { testOnce } from "./settings/companionSettings";
 
@@ -249,10 +250,11 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   // Filled in once the house is built.
   let showNumber = () => { /* no house yet */ };
   const rooms = registerRooms(plugin);
+  registerWorkbench(plugin);
   // A room test is worth nothing until Claude can read it, so it goes out right away instead of waiting its turn.
   let sending: number | undefined;
   const send = (file: { path: string }) => {
-    if (!/\/Workspace\/(Room|AI) Tests\.md$/.test(file.path)) return;
+    if (!/\/Workspace\/((Room|AI) Tests|Workbench Answers)\.md$/.test(file.path)) return;
     window.clearTimeout(sending);
     sending = window.setTimeout(() => { startSync(app); }, 3000);
   };
