@@ -166,7 +166,12 @@ export class GeminiLiveSession implements LiveSession {
     const run = ++this.microphoneRun;
     if (this.sound === "mic-closed") setLiveAudioSession("play-and-record");
     const microphone = await openLiveMicrophone({ ...liveMicrophoneConstraints(this.inputDeviceId, this.sound !== "earbuds"), channelCount: 1 });
-    if (!this.active || run !== this.microphoneRun) { microphone.getTracks().forEach(track => track.stop()); return false; }
+    if (!this.active || run !== this.microphoneRun) {
+      microphone.getTracks().forEach(track => track.stop());
+      // She started talking while it was opening, so her sound gets the phone back.
+      if (this.active && this.replying) { setLiveAudioSession("playback"); this.keepPlaying(); }
+      return false;
+    }
     this.microphone = microphone;
     const track = microphone.getAudioTracks()[0];
     if (this.muted) track.enabled = false;
@@ -209,7 +214,7 @@ export class GeminiLiveSession implements LiveSession {
         if (!opened) return;
         this.recorder?.port.postMessage("reset"); this.connectMicrophone(); this.keepPlaying();
       }).catch((error: unknown) => {
-        if (this.active && generation === this.generation) this.fail(error instanceof Error ? error.message : "Could not open the microphone again.");
+        if (this.active && generation === this.generation && !this.replying) this.fail(error instanceof Error ? error.message : "Could not open the microphone again.");
       });
     }, this.replying ? REOPEN_UNFINISHED_MS : REOPEN_MS);
   }
