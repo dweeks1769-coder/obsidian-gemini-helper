@@ -456,3 +456,74 @@ test("sound that arrives too slowly is reported as a gap", async t => {
   await f.event(spoken("One", 1)); f.context.currentTime = 4; await f.event(spoken(" two", 1));
   assert.deepEqual(f.gaps, [[2, "dry"]]);
 });
+
+const pcm = { serverContent: { modelTurn: { parts: [{ inlineData: { data: btoa("\0".repeat(4800)), mimeType: "audio/pcm;rate=24000" } }] } } };
+const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+test("standard sound keeps one microphone open with echo cancelling on, so she can be interrupted", async t => {
+  const f = fixture(t); await f.connect();
+  await f.event(pcm); f.sources[0].onended?.(); await f.event({ serverContent: { turnComplete: true } }); await wait(200);
+  assert.equal(f.micRequests, 1); assert.equal(f.microphoneStops, 0);
+  assert.deepEqual(f.getUserMedia.mock.calls[0][0], { audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 }, video: false });
+});
+
+test("earbuds sound asks the phone for no voice processing and keeps the microphone open", async t => {
+  const f = fixture(t, undefined, undefined, { sound: "earbuds", inputDeviceId: "wired" }); await f.connect();
+  await f.event(pcm);
+  assert.deepEqual(f.getUserMedia.mock.calls[0][0], { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1, deviceId: { exact: "wired" } }, video: false });
+  assert.equal(f.microphoneStops, 0);
+});
+
+test("the microphone closes when she talks and opens again only after her last sound", async t => {
+  const f = fixture(t, undefined, undefined, { sound: "mic-closed" }); await f.connect();
+  const before = f.sockets[0].sent.length;
+  await f.event(pcm); await f.event(pcm);
+  assert.equal(f.microphoneStops, 1);
+  assert.deepEqual(f.sockets[0].sent.slice(before).map(body => JSON.parse(body)), [{ realtimeInput: { audioStreamEnd: true } }]);
+  f.sources[0].onended?.(); await f.event({ serverContent: { turnComplete: true } }); await wait(200);
+  assert.equal(f.micRequests, 1, "her second piece of sound is still playing");
+  f.sources[1].onended?.(); await wait(200);
+  assert.equal(f.micRequests, 2); assert.equal(f.microphoneStops, 1); assert.deepEqual(f.errors, []);
+  await f.event(pcm);
+  assert.equal(f.microphoneStops, 2);
+});
+
+test("a pause in the middle of her reply doesn't open the microphone right away", async t => {
+  const f = fixture(t, undefined, undefined, { sound: "mic-closed" }); await f.connect();
+  await f.event(pcm); f.sources[0].onended?.(); await wait(200);
+  assert.equal(f.micRequests, 1);
+  await f.event({ serverContent: { turnComplete: true } }); await wait(200);
+  assert.equal(f.micRequests, 2);
+});
+
+test("muting while the microphone is closed keeps it muted when it opens again", async t => {
+  const f = fixture(t, undefined, undefined, { sound: "mic-closed" }); await f.connect();
+  await f.event(pcm); f.session.mute(true); f.track.enabled = true;
+  f.sources[0].onended?.(); await f.event({ serverContent: { turnComplete: true } }); await wait(200);
+  assert.equal(f.micRequests, 2); assert.equal(f.track.enabled, false);
+});
+
+test("ending the call while the microphone is closed never opens it again", async t => {
+  const f = fixture(t, undefined, undefined, { sound: "mic-closed" }); await f.connect();
+  await f.event(pcm); f.sources[0].onended?.(); await f.event({ serverContent: { turnComplete: true } });
+  f.session.stop(); await wait(200);
+  assert.equal(f.micRequests, 1);
+});
+
+test("a microphone that opens after she starts talking again is closed at once", async t => {
+  const f = fixture(t, undefined, undefined, { sound: "mic-closed" }); await f.connect();
+  const late = deferred<typeof f.stream>();
+  f.getUserMedia.mockImplementationOnce(() => late.promise);
+  await f.event(pcm); f.sources[0].onended?.(); await f.event({ serverContent: { turnComplete: true } }); await wait(200);
+  await f.event(pcm); late.resolve(f.stream); await tick();
+  assert.equal(f.microphoneStops, 2); assert.deepEqual(f.errors, []);
+});
+
+test("a word check catch still stops her and asks for a redo with the microphone closed", async t => {
+  const f = fixture(t, undefined, undefined, { sound: "mic-closed", holdSeconds: 1.5, stopWords: ["banana"] }); await f.connect();
+  await f.event(pcm);
+  await f.event({ serverContent: { outputTranscription: { text: "A banana." } } });
+  assert.equal(f.cuts.length, 1);
+  assert.ok(f.sockets[0].sent.some(body => JSON.parse(body).clientContent));
+  assert.equal(f.micRequests, 1);
+});

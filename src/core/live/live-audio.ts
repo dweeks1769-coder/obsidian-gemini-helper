@@ -1,7 +1,8 @@
 /** Use an exact selection so a missing microphone never silently records another device. */
-export function liveMicrophoneConstraints(deviceId?: string): MediaTrackConstraints {
+export function liveMicrophoneConstraints(deviceId?: string, voiceProcessing = true): MediaTrackConstraints {
   return {
-    echoCancellation: true, noiseSuppression: true,
+    echoCancellation: voiceProcessing, noiseSuppression: voiceProcessing,
+    ...(voiceProcessing ? {} : { autoGainControl: false }),
     ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
   };
 }

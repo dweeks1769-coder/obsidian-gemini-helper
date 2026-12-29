@@ -1,5 +1,6 @@
 import type { App } from "obsidian";
 import { parseLiveHold } from "src/core/live/live-hold";
+import { parseLiveSound, type LiveSound } from "src/core/live/live-sound";
 import { DEFAULT_STOP_WORDS } from "src/core/live/live-word-check";
 
 export type LiveDeviceKind = "input" | "output";
@@ -32,6 +33,17 @@ export function getLiveHoldPreference(app: App): number {
 export function setLiveHoldPreference(app: App, seconds: number): void {
   app.saveLocalStorage(LIVE_HOLD_KEY, String(seconds));
   app.saveLocalStorage(OLD_HOLD_KEY, null);
+}
+
+const LIVE_SOUND_KEY = "rpg-engine-live-sound";
+
+/** How the microphone runs during a call, kept between calls. */
+export function getLiveSoundPreference(app: App): LiveSound {
+  return parseLiveSound(app.loadLocalStorage(LIVE_SOUND_KEY));
+}
+
+export function setLiveSoundPreference(app: App, sound: LiveSound): void {
+  app.saveLocalStorage(LIVE_SOUND_KEY, sound);
 }
 
 const LIVE_STOP_WORDS_KEY = "rpg-engine-live-stop-words";
