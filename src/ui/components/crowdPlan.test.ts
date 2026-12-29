@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { crowdLine, CrowdRun, junkAt, LIMIT_MS, marcherAt, MAX_STEPS, STEP } from "./crowdPlan";
-import { ROOM } from "./roomPlan";
+import { crowdLine, CrowdRun, junkAt, LIMIT_MS, marcherAt, MAX_STEPS, STEP } from "../../rooms/crowdPlan";
+import { ROOM } from "../../rooms/roomPlan";
 
 /** Plays a phone that shows `speed(guards)` pictures a second. */
 function play(speed: (guards: number) => number, ready = () => true): CrowdRun {
