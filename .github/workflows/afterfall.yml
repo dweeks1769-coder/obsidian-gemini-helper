@@ -19,6 +19,8 @@ jobs:
       - run: npm ci
       - run: npx vitest run src/core/live src/ui/components src/ui/homeButton.test.ts
       - run: npm run build
+      # styles.css is built from styles.source.css. A rule typed only into styles.css is lost in the build, so stop here instead.
+      - run: git diff --exit-code --stat -- styles.css
       - name: Publish this version once
         env:
           GH_TOKEN: ${{ github.token }}
