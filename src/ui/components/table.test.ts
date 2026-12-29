@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flicked, parseCards, readSpots, spotFor, TILE, toPixels, writeSpots } from "../tableCore";
+import { flicked, freeTile, parseCards, readSpots, spotFor, TILE, toPixels, writeSpots } from "../tableCore";
 
 const note = `# TABLE
 
@@ -45,7 +45,7 @@ describe("the table", () => {
   it("puts a card where he left it, not where Claude dealt it", () => {
     const spots = readSpots(writeSpots(new Map([["doing", { x: 0.5, y: 0.25, width: 0.4, small: true }]])));
     const [doing, dutch] = parseCards(note);
-    expect(spotFor(doing, spots)).toEqual({ x: 0.5, y: 0.25, width: 0.4, small: true });
+    expect(spotFor(doing, spots)).toEqual({ ...doing.at, width: 0.4, small: true, tileX: 0.5, tileY: 0.25 });
     expect(spotFor(dutch, spots).small).toBe(true);
     expect(readSpots("not json").size).toBe(0);
     expect(readSpots('{"a":null,"b":{"x":"1"}}').size).toBe(0);
@@ -53,9 +53,9 @@ describe("the table", () => {
 
   it("never lets a card slide off the table", () => {
     const table = { width: 400, height: 700 };
-    expect(toPixels({ x: 9, y: 9, width: 0.5, small: false }, table)).toEqual({ left: 200, top: 610, width: 200 });
-    expect(toPixels({ x: -1, y: -1, width: 5, small: false }, table)).toEqual({ left: 0, top: 0, width: 400 });
-    expect(toPixels({ x: 1, y: 1, width: 0.5, small: true }, table)).toEqual({ left: 400 - TILE, top: 700 - TILE, width: TILE });
+    expect(toPixels({ x: 9, y: 9, width: 0.5, small: false }, table)).toEqual({ left: 200, top: 640, width: 200, tallest: 350 });
+    expect(toPixels({ x: -1, y: -1, width: 5, small: false }, table)).toEqual({ left: 0, top: 0, width: 400, tallest: 350 });
+    expect(toPixels({ x: 1, y: 1, width: 0.5, small: true }, table)).toMatchObject({ left: 400 - TILE, top: 700 - TILE, width: TILE });
   });
 
   it("tells a quick flick from a slow slide", () => {
@@ -67,5 +67,20 @@ describe("the table", () => {
     expect(go(12, 0, 8)).toBe(0);
     // Fast at first, then held still before letting go: he was placing it.
     expect(flicked([{ x: 0, y: 0, at: 0 }, { x: 200, y: 0, at: 80 }, { x: 200, y: 0, at: 400 }])).toBe(0);
+  });
+
+  it("lines squares up along the bottom, and skips a place that's taken", () => {
+    const table = { width: 400, height: 700 };
+    const first = freeTile([], table);
+    expect(first).toEqual({ tileX: 0, tileY: (700 - TILE) / 700 });
+    expect(freeTile([{ left: 0, top: 700 - TILE }], table).tileX).toBeGreaterThan(0);
+    const row = Array.from({ length: 5 }, (_, i) => ({ left: i * (TILE + 6), top: 700 - TILE }));
+    expect(freeTile(row, table).tileY).toBeLessThan(first.tileY);
+  });
+
+  it("keeps a stretched height and a square's own place", () => {
+    const spot = { x: 0.1, y: 0.2, width: 0.9, height: 0.8, tileX: 0.5, tileY: 0.9, small: false };
+    expect(readSpots(writeSpots(new Map([["a", spot]]))).get("a")).toEqual(spot);
+    expect(toPixels(spot, { width: 400, height: 700 }).tallest).toBe(560);
   });
 });

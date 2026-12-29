@@ -1,4 +1,4 @@
-import { normalizePath, Notice, requestUrl, Setting, TFile, type App, type ButtonComponent, type ExtraButtonComponent, type TextComponent } from "obsidian";
+import { normalizePath, Notice, requestUrl, Setting, TFile, type App, type ButtonComponent, type TextComponent } from "obsidian";
 import { claudeFolder } from "../phoneMap";
 import { t } from "src/i18n";
 import { answered, askDoor, COMPANION_SECRETS, DOORS, keyInBox, keyProblem, savedWords, type Line, type Post } from "src/core/companions";
@@ -68,7 +68,7 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
   for (const { id, name, start } of COMPANION_SECRETS) {
     const inBox = () => secretStorage.getSecret(id) ?? "";
     const setting = new Setting(containerEl).setName(`${name} key`);
-    let remove: ExtraButtonComponent | undefined;
+    let remove: HTMLElement | undefined;
     let paste: ButtonComponent | undefined;
     let box: TextComponent | undefined;
     /** What's in here now, then what the last tap did, with a time that changes on every tap. */
@@ -78,7 +78,7 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
       if (said) setting.descEl.createDiv({ text: `${said} (${time})` });
       const key = inBox();
       if (box) box.setValue(key);
-      remove?.extraSettingsEl.toggle(!!key);
+      remove?.toggle(!!key);
       paste?.buttonEl.toggle(!key);
     };
     const tell = (good: boolean, words: string) => {
@@ -121,6 +121,12 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
       });
       text.inputEl.type = "password";
       text.inputEl.setAttribute("autocomplete", "off");
+      // The X sits inside the box at its right end, the way other apps do it.
+      const holder = createDiv({ cls: "gemini-helper-key-box" });
+      text.inputEl.replaceWith(holder);
+      holder.append(text.inputEl);
+      remove = holder.createEl("button", { cls: "gemini-helper-key-clear", text: "✕", attr: { type: "button", "aria-label": `Erase the ${name} key` } });
+      remove.addEventListener("click", () => { erase(); });
     });
     const erase = () => {
       const problem = store("");
@@ -132,10 +138,6 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
       box.inputEl.type = hidden ? "text" : "password";
       button.setIcon(hidden ? "eye-off" : "eye");
     }));
-    setting.addExtraButton(button => {
-      remove = button;
-      button.setIcon("x").setTooltip(`Erase the ${name} key`).onClick(erase);
-    });
 
     // On an iPhone, Paste in a hidden box can do nothing at all. This reads the copied key straight from the phone.
     let reading = false;

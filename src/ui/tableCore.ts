@@ -1,10 +1,16 @@
 /** The table: what Claude has put up, and where Darren moved it. No Obsidian here, so every rule can be tested. */
 export type Kind = "words" | "note" | "person";
 export interface Card { id: string; title: string; kind: Kind; /** The note, for a note card. */ file: string; who: string; move: string; at: { x: number; y: number }; width: number; small: boolean; body: string; source: string }
-/** Where one card sits. x, y and width are shares of the table, so turning the phone keeps things in place. */
-export interface Spot { x: number; y: number; width: number; small: boolean; /** Tossed off the table. It waits in the put away list. */ away?: boolean }
+/**
+ * Where one card sits. Everything is a share of the table, so turning the phone keeps things in place.
+ * x and y are for the open card. The little square has a place of its own in tileX and tileY, so opening and shrinking go back and forth between the two.
+ */
+export interface Spot { x: number; y: number; width: number; /** Set once he stretches it. */ height?: number; tileX?: number; tileY?: number; small: boolean; /** Tossed off the table. It waits in the put away list. */ away?: boolean }
 
-export const TILE = 84;
+export const TILE = 68;
+/** An open card takes up half the table at most, so the others still peek out, until he stretches it. */
+export const TALLEST = 0.5;
+const GAP = 6;
 const KINDS: Kind[] = ["words", "note", "person"];
 const share = (words: string | undefined, fallback: number) => {
   const number = Number.parseFloat(words ?? "");
@@ -44,8 +50,9 @@ export function readSpots(text: string): Map<string, Spot> {
   try { data = JSON.parse(text); } catch { return spots; }
   if (typeof data !== "object" || data === null) return spots;
   for (const [id, value] of Object.entries(data as Record<string, Partial<Spot> | null>)) {
-    const { x, y, width, small, away } = value ?? {};
-    if ([x, y, width].every(number => typeof number === "number" && Number.isFinite(number))) spots.set(id, { x, y, width, small: small === true, ...(away === true && { away }) } as Spot);
+    const { x, y, width, height, tileX, tileY, small, away } = value ?? {};
+    const more = Object.fromEntries(Object.entries({ height, tileX, tileY }).filter(([, number]) => typeof number === "number" && Number.isFinite(number)));
+    if ([x, y, width].every(number => typeof number === "number" && Number.isFinite(number))) spots.set(id, { x, y, width, small: small === true, ...more, ...(away === true && { away }) } as Spot);
   }
   return spots;
 }
@@ -53,21 +60,40 @@ export function readSpots(text: string): Map<string, Spot> {
 const round = (value: number) => Math.round(value * 1000) / 1000;
 /** Easy for Claude to read: one line for each card. Spots for cards that were taken down stay, in case they come back. */
 export function writeSpots(spots: Map<string, Spot>): string {
-  const lines = Array.from(spots, ([id, { x, y, width, small, away }]) => `  ${JSON.stringify(id)}: ${JSON.stringify({ x: round(x), y: round(y), width: round(width), small, ...(away && { away }) })}`);
+  const lines = Array.from(spots, ([id, { x, y, width, height, tileX, tileY, small, away }]) => `  ${JSON.stringify(id)}: ${JSON.stringify({ x: round(x), y: round(y), width: round(width), ...Object.fromEntries(Object.entries({ height, tileX, tileY }).filter(([, number]) => number !== undefined).map(([name, number]) => [name, round(number as number)])), small, ...(away && { away }) })}`);
   return `{\n${lines.join(",\n")}\n}\n`;
 }
 
-/** His spot wins over Claude's. */
-export const spotFor = (card: Card, spots: Map<string, Spot>): Spot => spots.get(card.id) ?? { ...card.at, width: card.width, small: card.small };
+/** His spot wins over Claude's. A square saved before squares had a place of their own keeps that place, and opens where Claude dealt it. */
+export function spotFor(card: Card, spots: Map<string, Spot>): Spot {
+  const kept = spots.get(card.id);
+  if (!kept) return { ...card.at, width: card.width, small: card.small };
+  return kept.small && kept.tileX === undefined ? { ...kept, ...card.at, tileX: kept.x, tileY: kept.y } : kept;
+}
+
+export interface Table { width: number; height: number }
 
 /** Shares turned into pixels, always with enough of the card on the table to grab again. */
-export function toPixels(spot: Spot, table: { width: number; height: number }): { left: number; top: number; width: number } {
+export function toPixels(spot: Spot, table: Table): { left: number; top: number; width: number; tallest: number } {
   const width = spot.small ? TILE : Math.round(limit(spot.width, 0.3, 1) * table.width);
+  const [x, y] = spot.small ? [spot.tileX ?? spot.x, spot.tileY ?? spot.y] : [spot.x, spot.y];
   return {
-    left: Math.round(limit(spot.x * table.width, 0, table.width - width)),
-    top: Math.round(limit(spot.y * table.height, 0, table.height - (spot.small ? TILE : 90))),
+    left: Math.round(limit(x * table.width, 0, table.width - width)),
+    top: Math.round(limit(y * table.height, 0, table.height - (spot.small ? TILE : 60))),
     width,
+    tallest: Math.round(limit(spot.height ?? TALLEST, 0.15, 1) * table.height),
   };
+}
+
+/** The first free place for a square: along the bottom from the left, then the row above. */
+export function freeTile(taken: { left: number; top: number }[], table: Table): { tileX: number; tileY: number } {
+  const step = TILE + GAP, across = Math.max(1, Math.floor((table.width + GAP) / step));
+  for (let i = 0; i < 200; i++) {
+    const left = (i % across) * step, top = table.height - TILE - Math.floor(i / across) * step;
+    if (top < 0) break;
+    if (!taken.some(tile => Math.abs(tile.left - left) < TILE && Math.abs(tile.top - top) < TILE)) return { tileX: left / table.width, tileY: top / table.height };
+  }
+  return { tileX: 0, tileY: (table.height - TILE) / table.height };
 }
 
 /** Where a finger was, and when, in milliseconds. */

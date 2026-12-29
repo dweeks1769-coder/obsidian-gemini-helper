@@ -1,14 +1,15 @@
-import { Component, MarkdownRenderer, Menu, Modal, normalizePath, Notice, TFile, type App, type Plugin } from "obsidian";
+import { Component, MarkdownRenderer, Menu, Modal, normalizePath, Notice, setIcon, TFile, type App, type Plugin } from "obsidian";
 import { PEOPLE, personFiles } from "../rooms/peopleFiles";
 import { MOVES, openPeopleStage, type MoveId } from "../rooms/peopleStage";
 import { claudeFolder } from "./phoneMap";
-import { flicked, parseCards, readSpots, spotFor, toPixels, writeSpots, type Card, type Spot, type Step } from "./tableCore";
+import { flicked, freeTile, parseCards, readSpots, spotFor, toPixels, writeSpots, type Card, type Spot, type Step } from "./tableCore";
 
 const TABLE = "Workspace/Table.md";
 const SPOTS = "Workspace/Table Layout.json";
 /** Farther than this and a tap was really a drag. */
 const WOBBLE = 5;
 const SAVE_MS = 1500;
+const PICTURES = { words: "list-checks", note: "notebook-text", person: "person-standing" } as const;
 
 interface Shown { card: Card; spot: Spot; box: HTMLElement; title: HTMLElement; body: HTMLElement; shrink: HTMLElement; toss: HTMLElement; /** Notes and pictures this card draws from. */ from: Set<string>; life: Component; turn: number }
 
@@ -107,6 +108,8 @@ class TableScreen extends Modal {
   private lay(card: Card): void {
     const box = this.table.createDiv({ cls: `gemini-helper-card is-${card.kind}` });
     const bar = box.createDiv({ cls: "gemini-helper-card-bar" });
+    // What kind of thing it is, seen only on the little square.
+    setIcon(bar.createDiv({ cls: "gemini-helper-card-icon" }), PICTURES[card.kind]);
     const title = bar.createDiv({ cls: "gemini-helper-card-title", text: card.title });
     const shrink = bar.createEl("button", { text: "–", attr: { "aria-label": `Shrink ${card.title}` } });
     const toss = bar.createEl("button", { text: "✕", attr: { "aria-label": `Put ${card.title} away` } });
@@ -141,12 +144,14 @@ class TableScreen extends Modal {
     const at = toPixels(spot, { width, height });
     box.toggleClass("is-small", spot.small);
     box.toggle(!spot.away);
-    box.setCssStyles({ left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, maxHeight: spot.small ? "" : `${height - at.top}px` });
+    box.setCssStyles({ left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: !spot.small && spot.height ? `${at.tallest}px` : "", maxHeight: spot.small ? "" : `${at.tallest}px` });
   }
 
   private size(shown: Shown, small: boolean): void {
+    if (small && shown.spot.tileX === undefined) shown.spot = { ...shown.spot, ...this.freeTile(shown) };
     shown.spot = { ...shown.spot, small };
-    if (!small) shown.box.removeClass("is-new");
+    if (!small) this.fitIn(shown);
+    this.ease(shown);
     this.place(shown);
     this.keep(shown);
     // A person only moves while there's room to see them.
@@ -164,14 +169,15 @@ class TableScreen extends Modal {
 
   private countAway(): void {
     const count = this.away().length;
-    this.awayButton.setText(`Put away (${count})`);
-    this.awayButton.toggle(count > 0);
+    this.awayButton.setText(count ? `Put away (${count})` : "Put away");
   }
 
   private showAway(): void {
     const menu = new Menu();
+    if (!this.away().length) menu.addItem(item => item.setTitle("Nothing's put away. Flick a card sideways, and it waits here.").setDisabled(true));
     for (const shown of this.away()) menu.addItem(item => item.setTitle(shown.card.title).setIcon("undo-2").onClick(() => {
       shown.spot = { ...shown.spot, away: false, small: false };
+      this.fitIn(shown);
       this.lift(shown);
       this.keep(shown);
       this.settle(shown);
@@ -187,20 +193,42 @@ class TableScreen extends Modal {
     if (shown.card.kind === "person") this.fill(shown);
   }
 
+  private freeTile(but?: Shown): { tileX: number; tileY: number } {
+    const table = { width: this.table.clientWidth, height: this.table.clientHeight };
+    const taken = Array.from(this.cards.values()).filter(shown => shown !== but && shown.spot.small && !shown.spot.away).map(({ spot }) => toPixels(spot, table));
+    return freeTile(taken, table);
+  }
+
+  /** A card that opens near the bottom moves up, so all of it can be seen. */
+  private fitIn(shown: Shown): void {
+    const { spot, box } = shown;
+    box.removeClass("is-new");
+    const { width, tallest } = toPixels(spot, { width: this.table.clientWidth, height: this.table.clientHeight });
+    shown.spot = { ...spot, x: Math.max(0, Math.min(spot.x, 1 - width / this.table.clientWidth)), y: Math.max(0, Math.min(spot.y, 1 - tallest / this.table.clientHeight)) };
+  }
+
+  /** Lets a card glide to its new place instead of jumping there. */
+  private ease({ box }: Shown): void {
+    box.addClass("is-gliding");
+    window.setTimeout(() => { box.removeClass("is-gliding"); }, 240);
+  }
+
+  /** Every open card goes to a square, and all the squares line up along the bottom. */
   private shrinkAll(): void {
-    const { clientWidth: width, clientHeight: height } = this.table;
-    if (!width || !height) return;
-    const step = 92, across = Math.max(1, Math.floor(width / step));
-    Array.from(this.cards.values()).filter(({ spot }) => !spot.away).forEach((shown, i) => {
-      shown.spot = { ...shown.spot, x: (i % across) * step / width, y: (height - step * (1 + Math.floor(i / across))) / height };
+    if (!this.table.clientWidth || !this.table.clientHeight) return;
+    const cards = Array.from(this.cards.values()).filter(({ spot }) => !spot.away);
+    // Off the table first, so nobody's old place gets in the way.
+    for (const shown of cards) shown.spot = { ...shown.spot, small: false };
+    for (const shown of cards) {
+      shown.spot = { ...shown.spot, ...this.freeTile(shown) };
       this.size(shown, true);
-    });
+    }
   }
 
   /** One finger moves a card by its bar, or resizes it by its corner. A tap on a small one opens it, and a quick flick sideways puts it away. */
   private drag(shown: Shown, handle: HTMLElement, resize: boolean): void {
     const { box } = shown;
-    let grab: { id: number; x: number; y: number; dx: number; dy: number; from: Spot; moved: boolean; shrink: boolean; toss: boolean; trail: Step[] } | undefined;
+    let grab: { id: number; x: number; y: number; dx: number; dy: number; from: Spot; tall: number; moved: boolean; shrink: boolean; toss: boolean; trail: Step[] } | undefined;
     handle.addEventListener("pointerdown", event => {
       if (grab) return;
       event.preventDefault();
@@ -208,7 +236,8 @@ class TableScreen extends Modal {
       const on = (button: HTMLElement) => button.contains(event.target as Node);
       grab = {
         id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0,
-        from: { ...shown.spot, x: box.offsetLeft / width, y: box.offsetTop / height },
+        from: shown.spot.small ? { ...shown.spot, tileX: box.offsetLeft / width, tileY: box.offsetTop / height } : { ...shown.spot, x: box.offsetLeft / width, y: box.offsetTop / height },
+        tall: box.offsetHeight / height,
         moved: false, shrink: on(shown.shrink), toss: on(shown.toss), trail: [{ x: event.clientX, y: event.clientY, at: event.timeStamp }],
       };
       try { handle.setPointerCapture(event.pointerId); } catch { /* the finger is already up */ }
@@ -221,7 +250,7 @@ class TableScreen extends Modal {
       if (!grab.moved && Math.hypot(grab.dx, grab.dy) < WOBBLE) return;
       grab.moved = true;
       if (resize) {
-        shown.spot = { ...grab.from, width: Math.max(0.3, Math.min(1, grab.from.width + grab.dx / this.table.clientWidth)) };
+        shown.spot = { ...grab.from, width: Math.max(0.3, Math.min(1, grab.from.width + grab.dx / this.table.clientWidth)), height: Math.max(0.15, Math.min(1, grab.tall + grab.dy / this.table.clientHeight)) };
         this.place(shown);
         return;
       }
@@ -240,11 +269,12 @@ class TableScreen extends Modal {
         const flick = event.type === "pointerup" ? flicked([...trail, { x: event.clientX, y: event.clientY, at: event.timeStamp }]) : 0;
         const middle = box.offsetLeft + dx + box.offsetWidth / 2;
         if (flick || middle < 0 || middle > width) { this.fly(shown, flick || (middle < 0 ? -1 : 1), dx, dy); return; }
-        shown.spot = { ...from, x: from.x + dx / width, y: from.y + dy / height };
+        const land = (x: number, y: number): Spot => from.small ? { ...from, tileX: x, tileY: y } : { ...from, x, y };
+        shown.spot = land((from.small ? from.tileX ?? 0 : from.x) + dx / width, (from.small ? from.tileY ?? 0 : from.y) + dy / height);
         this.place(shown);
         box.setCssStyles({ transform: "" });
         // What's kept is where it really landed, not how far past the edge the finger went.
-        shown.spot = { ...shown.spot, x: box.offsetLeft / width, y: box.offsetTop / height };
+        shown.spot = land(box.offsetLeft / width, box.offsetTop / height);
       }
       if (moved) this.keep(shown);
       else if (event.type !== "pointerup") return;
