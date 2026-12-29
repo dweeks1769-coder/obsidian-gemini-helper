@@ -246,14 +246,15 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   registerSyncMemory(plugin);
   // Filled in once the house is built.
   let showNumber = () => { /* no house yet */ };
+  const rooms = registerRooms(plugin);
   const ready = registerApplyList(plugin, {
     homePath: () => findHomePath(app.vault.getMarkdownFiles().map(file => file.path)),
     sync: () => startSync(app),
     changed: () => { showNumber(); },
     wants: registerWantedUpdate(plugin, () => openDocuments(app)),
+    rooms: () => rooms,
   });
   switches.push({ title: "Run safe jobs by itself", toggle: ready.safeJobs });
-  const rooms = registerRooms(plugin);
   const phoneMap = registerPhoneMap(plugin, {
     documents: () => openDocuments(app),
     openMenu: () => openLinesMenu(plugin, { x: 40, y: 200 }, goHome, plugin.manifest.version, lock, switches, () => undefined, ready, rooms),

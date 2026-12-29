@@ -2911,6 +2911,15 @@
 .gemini-helper-home-locked .inline-title::before { content: none !important; display: none !important; }
 /* Which version is on the phone, small, right under the title */
 .gemini-helper-front-version { color: var(--text-muted); font-size: var(--font-ui-small); }
+/* One box for each vault, beside the versions so the page gets no longer */
+.gemini-helper-front-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gemini-helper-front-version { flex: 0 0 auto; }
+.gemini-helper-vaults { display: flex; flex: 1 1 auto; justify-content: flex-end; gap: 5px; min-width: 0; }
+.gemini-helper-vaults button { flex: 0 1 84px; min-width: 0; min-height: 44px; height: auto; padding: 0 2px; border: 1px solid var(--interactive-accent); border-radius: 6px; background: transparent; box-shadow: none; color: var(--text-normal); font-size: 11px; font-weight: 700; }
+.gemini-helper-rooms { margin-top: 8px; }
+.gemini-helper-rooms button { flex: 1 1 0; }
+.gemini-helper-vaults button.is-here { background: var(--interactive-accent); color: var(--text-on-accent); }
+.gemini-helper-vaults button.is-missing { border-style: dashed; color: var(--text-muted); }
 
 /* The 3D test room fills the whole screen */
 .gemini-helper-room-page .modal-bg { background: #000; opacity: 1 !important; }
@@ -2954,7 +2963,7 @@
   padding: 0 !important;
   overflow: visible;
 }
-.internal-embed[src*="Dashboard Links"] p { margin: 0; padding: 21px 0; font-size: 1.7em; line-height: 1.2; }
+.internal-embed[src*="Dashboard Links"] p { margin: 0; padding: 11px 0; font-size: 1.7em; line-height: 1.2; }
 /* The welcome line sits small and close under the title, with the first link close under it */
 .internal-embed[src*="Dashboard Links"] p:not(:has(a)) { padding: 0; font-size: 1em; }
 .internal-embed[src*="Dashboard Links"] div:has(> p:not(:has(a))) + div > p { padding-top: 14px; }

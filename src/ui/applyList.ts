@@ -1,4 +1,4 @@
-import { MarkdownRenderChild, MarkdownView, Modal, normalizePath, Notice, TFile, type Plugin } from "obsidian";
+import { getLinkpath, MarkdownRenderChild, MarkdownView, Modal, normalizePath, Notice, TFile, type App, type Plugin } from "obsidian";
 import { belongsHere, markDone, parseBuffer, parseJobs, ROADMAP, waiting, type Job } from "./applyListCore";
 import { describe as describeRow, hostFor, UNDO_KEY } from "./engineSettings";
 import { apply, check, putBack, readChanges, type Change } from "./engineSettingsCore";
@@ -10,6 +10,7 @@ import { registerSafeJobs } from "./safeJobs";
 import { tapTwice } from "./tapTwice";
 import { filesFor, MOVES_KEY, tidy } from "./tidyFiles";
 import { blocked, readMoves } from "./tidyFilesCore";
+import { drawVaults, parseVaults, type Vault } from "./vaultBoxes";
 import { parseEngine } from "./wantedUpdate";
 
 const NOTE = "Apply List.md";
@@ -18,15 +19,28 @@ const DONE_KEY = "rpg-engine-apply-list-done";
 const pause = (ms: number) => new Promise<void>(resolve => { window.setTimeout(resolve, ms); });
 const why = (error: unknown) => error instanceof Error ? error.message : String(error);
 
-interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void; wants: (version: string) => void }
+interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void; wants: (version: string) => void; rooms: () => { title: string; open: () => void }[] }
+
+/** The Roadmap the front page links to, on the page itself or in a note shown inside it. */
+function findRoadmap(app: App, page: string): TFile | null {
+  const cacheOf = (path: string) => app.metadataCache.getCache(path);
+  const inside = (cacheOf(page)?.embeds ?? []).map(({ link }) => app.metadataCache.getFirstLinkpathDest(getLinkpath(link), page));
+  for (const path of [page, ...inside.map(file => file?.path ?? "")]) {
+    const link = path && cacheOf(path)?.links?.find(({ original }) => ROADMAP.test(original));
+    const file = link ? app.metadataCache.getFirstLinkpathDest(linkTarget(link.original), path) : null;
+    if (file) return file;
+  }
+  return null;
+}
 
 /** Everything Claude has ready, on the front page, with one button for all of it. */
-export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wants }: Tools): { open: () => void; count: () => number; safeJobs: Toggle } {
+export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wants, rooms }: Tools): { open: () => void; count: () => number; safeJobs: Toggle } {
   const { app } = plugin;
   const cards = new Set<() => void>();
   let jobs: Job[] = [];
   let problem = "";
   let buffer = "";
+  let vaults: Vault[] = [];
   let busy = false;
   /** The rename a job just started, so the job can wait and see whether it worked. */
   let naming: Promise<void> | undefined;
@@ -49,6 +63,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       const text = file instanceof TFile ? await app.vault.read(file) : "";
       buffer = parseBuffer(text);
       wants(parseEngine(text));
+      vaults = parseVaults(text);
       jobs = parseJobs(text);
     } catch (error) {
       jobs = [];
@@ -208,24 +223,35 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     if (!section || !belongsHere(section.text, section.lineStart, section.lineEnd)) return;
     const spot = el.createDiv({ cls: "gemini-helper-apply-spot" });
     if (!ROADMAP.test(section.text)) el.prepend(spot);
-    // Right under the page's title, so he can see for himself which version is on the phone.
-    el.createDiv({ cls: "gemini-helper-front-version", text: `${plugin.manifest.name} ${plugin.manifest.version}`, prepend: true });
-    const link = ROADMAP.exec(section.text)?.[0];
-    const roadmap = link ? app.metadataCache.getFirstLinkpathDest(linkTarget(link), ctx.sourcePath) : null;
-    if (roadmap) {
-      const line = el.createDiv({ cls: "gemini-helper-front-version" });
-      el.children[0].after(line);
-      const show = () => {
-        app.vault.cachedRead(roadmap).then(text => {
-          const version = roadmapVersion(text);
-          line.setText(version ? `Roadmap ${version}` : "");
-        }, (error: unknown) => { console.error("Couldn't read the Roadmap's version", error); });
-      };
-      show();
-      const watcher = new MarkdownRenderChild(line);
-      watcher.registerEvent(app.vault.on("modify", file => { if (file.path === roadmap.path) show(); }));
-      ctx.addChild(watcher);
-    }
+    // Right under the page's title: which versions are on the phone, with the vaults beside them.
+    const head = createDiv({ cls: "gemini-helper-front-head" });
+    el.prepend(head);
+    const versions = head.createDiv({ cls: "gemini-helper-front-version" });
+    versions.createDiv({ text: `${plugin.manifest.name} ${plugin.manifest.version}` });
+    const line = versions.createDiv();
+    const row = head.createDiv({ cls: "gemini-helper-vaults" });
+    // The 3D rooms, one tap away, so nobody has to dig through a menu.
+    const doors = createDiv({ cls: "gemini-helper-vaults gemini-helper-rooms" });
+    head.after(doors);
+    for (const { title, open: enter } of rooms()) doors.createEl("button", { text: title }).addEventListener("click", enter);
+    const showVersion = () => {
+      const roadmap = findRoadmap(app, ctx.sourcePath);
+      if (!roadmap) return;
+      app.vault.cachedRead(roadmap).then(text => {
+        const version = roadmapVersion(text);
+        line.setText(version ? `Roadmap ${version}` : "");
+      }, (error: unknown) => { console.error("Couldn't read the Roadmap's version", error); });
+    };
+    showVersion();
+    const top = new MarkdownRenderChild(head);
+    top.registerEvent(app.vault.on("modify", file => { if (file.path === findRoadmap(app, ctx.sourcePath)?.path) showVersion(); }));
+    // Links are only known once Obsidian has read the notes, which can be after the page is drawn.
+    top.registerEvent(app.metadataCache.on("resolved", showVersion));
+    const showVaults = () => { drawVaults(app, row, vaults); };
+    top.onunload = () => { cards.delete(showVaults); };
+    ctx.addChild(top);
+    cards.add(showVaults);
+    showVaults();
     const draw = () => { drawInto(spot, ""); };
     const child = new MarkdownRenderChild(spot);
     child.onunload = () => { cards.delete(draw); };
