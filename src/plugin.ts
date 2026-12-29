@@ -30,6 +30,7 @@ import { registerScreenFit } from "src/ui/screenFit";
 import { registerAutoUpdate } from "src/ui/autoUpdate";
 import { guardSync } from "src/ui/syncGuard";
 import { registerEngineSettings } from "src/ui/engineSettings";
+import { registerGraphicsCheck } from "src/ui/graphicsCheck";
 import { requestLiveCall } from "src/ui/openLiveCall";
 import {
   SKILLS_FOLDER,
@@ -399,6 +400,7 @@ export class GeminiHelperPlugin extends Plugin {
     registerScreenFit(this);
     void guardSync(this);
     registerEngineSettings(this);
+    registerGraphicsCheck(this);
     registerAutoUpdate(this);
 
     // Add ribbon icon
