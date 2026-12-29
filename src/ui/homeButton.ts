@@ -5,6 +5,7 @@ import { registerHomeLock, type HomeLock } from "./homeLock";
 import { updateSelf } from "./selfUpdate";
 import { registerNoteStamp, type Toggle } from "./noteStamp";
 import { registerHomeReturn } from "./homeReturn";
+import { registerAutoSync } from "./autoSync";
 
 /**
  * Finds the vault's front door: a top-level note called "Home", or one whose
@@ -168,15 +169,18 @@ export function findSyncCommands(commands: NamedCommand[]): { update?: string; s
   };
 }
 
-/** One tap for both: bring notes up to date, then get the newest version of this plugin and say how it went. */
-function syncAndUpdate(plugin: Plugin): void {
-  const { app } = plugin;
+/** Starts Easy Git's own sync. False when its command isn't there. */
+function startSync(app: App): boolean {
   const { commands } = app as App & {
     commands?: { commands?: Record<string, NamedCommand>; executeCommandById?: (id: string) => boolean };
   };
   const { sync } = findSyncCommands(Object.values(commands?.commands ?? {}));
-  if (sync) commands?.executeCommandById?.(sync);
-  else new Notice("Couldn't find Easy Git's sync command. Check that Easy Git is on.");
+  return !!sync && !!commands?.executeCommandById?.(sync);
+}
+
+/** One tap for both: bring notes up to date, then get the newest version of this plugin and say how it went. */
+function syncAndUpdate(plugin: Plugin): void {
+  if (!startSync(plugin.app)) new Notice("Couldn't find Easy Git's sync command. Check that Easy Git is on.");
   updateSelf(plugin).then(message => { new Notice(message, 10_000); }, (error: unknown) => {
     new Notice(`The update didn't work: ${error instanceof Error ? error.message : String(error)}`, 15_000);
   });
@@ -235,6 +239,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   const goHome = run("Home button", () => openHome(app, lock.isUnlocked()));
   const switches = [
     { title: "Open to home after a break", toggle: registerHomeReturn(plugin, goHome) },
+    { title: "Sync by itself", toggle: registerAutoSync(plugin, () => startSync(app)) },
     { title: "Stamp new notes", toggle: registerNoteStamp(plugin) },
   ];
   plugin.addCommand({ id: "go-home", name: "Go home", icon: "house", callback: goHome });
