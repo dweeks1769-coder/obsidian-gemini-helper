@@ -1,7 +1,9 @@
 import { Modal, normalizePath, Notice, type App, type Plugin } from "obsidian";
 import { claudeFolder } from "../ui/phoneMap";
 import { guardAt, reportLine, SPEED, START, STYLES, walk } from "./roomPlan";
+import { openBabylonRoom } from "./babylonRoom";
 import { openLittleRoom } from "./littleRoom";
+import { dutchFile } from "./people";
 import { openThreeRoom, type Engine } from "./threeRoom";
 
 const LOG = "Workspace/Room Tests.md";
@@ -79,21 +81,26 @@ class RoomScreen extends Modal {
     }
 
     let started = 0, last = 0, frames = 0, slowest = 0, spent = 0, shown = 0, since = 0;
+    let ready: Promise<void> | undefined;
     const begin = () => {
       const canvas = stage.createEl("canvas");
       const engine = this.open3D(canvas);
       this.engine = engine;
+      // Some engines need a moment to start. Nothing counts until this one can draw.
+      let awake = !engine.ready;
+      ready = engine.ready?.then(() => { awake = true; });
+      ready?.catch(error => { if (this.engine === engine) fail(error); });
       let size = "", opened = 0;
       last = 0;
       const loop = (now: number) => {
         if (this.engine !== engine) return;
         this.frame = page.requestAnimationFrame(loop);
         if (!started) started = now;
-        if (!opened) opened = now;
+        if (!opened && awake) opened = now;
         const gap = last ? now - last : 0;
         last = now;
         // The first half second is loading, and a long gap means he left the app.
-        if (gap && gap < 1000 && now - opened > 500) { frames++; spent += gap; slowest = Math.max(slowest, gap); }
+        if (opened && gap && gap < 1000 && now - opened > 500) { frames++; spent += gap; slowest = Math.max(slowest, gap); }
         const { clientWidth: width, clientHeight: height } = stage;
         if (`${width}x${height}` !== size && width && height) { size = `${width}x${height}`; engine.resize(width, height); }
         const move = Math.min(gap, 100) / 1000 * SPEED;
@@ -134,6 +141,7 @@ class RoomScreen extends Modal {
           await pause(250);
           if (done) break;
           end = begin();
+          await ready;
           tripsButton.setText(`${made + 1} of ${TRIPS}`);
           await pause(1200);
         }
@@ -160,14 +168,21 @@ class RoomScreen extends Modal {
 }
 
 /** One command for each engine's room. They open the same way, so the test is fair. */
-export function registerRooms(plugin: Plugin): { title: string; open: () => void }[] {
+export function registerRooms(plugin: Plugin): { title: string; name: string; open: () => void }[] {
   const rooms = [
     { id: "test-room-three", title: "Test room: three.js", name: "three.js", open3D: openThreeRoom },
     { id: "test-room-little", title: "Test room: LittleJS", name: "LittleJS", open3D: openLittleRoom },
+    { id: "test-room-babylon", title: "Test room: Babylon Lite", name: "Babylon Lite", open3D: openBabylonRoom },
+    // Kept apart from the speed tests, so all three engines are compared with the same stand-in.
+    { id: "test-room-dutch", title: "Test room: the real Dutch", name: "Real Dutch", open3D: (canvas: HTMLCanvasElement) => {
+      const file = dutchFile(plugin);
+      file.catch((error: unknown) => { new Notice(`Dutch couldn't come, so the stand-in is walking: ${error instanceof Error ? error.message : String(error)}`, 10_000); });
+      return openThreeRoom(canvas, file);
+    } },
   ];
   return rooms.map(({ id, title, name, open3D }) => {
     const open = () => { new RoomScreen(plugin.app, name, open3D).open(); };
     plugin.addCommand({ id, name: title, icon: "box", callback: open });
-    return { title, open };
+    return { title, name, open };
   });
 }

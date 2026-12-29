@@ -19,7 +19,7 @@ const DONE_KEY = "rpg-engine-apply-list-done";
 const pause = (ms: number) => new Promise<void>(resolve => { window.setTimeout(resolve, ms); });
 const why = (error: unknown) => error instanceof Error ? error.message : String(error);
 
-interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void; wants: (version: string) => void; rooms: () => { title: string; open: () => void }[] }
+interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void; wants: (version: string) => void; rooms: () => { name: string; open: () => void }[] }
 
 /** The Roadmap the front page links to, on the page itself or in a note shown inside it. */
 function findRoadmap(app: App, page: string): TFile | null {
@@ -233,7 +233,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     // The 3D rooms, one tap away, so nobody has to dig through a menu.
     const doors = createDiv({ cls: "gemini-helper-vaults gemini-helper-rooms" });
     head.after(doors);
-    for (const { title, open: enter } of rooms()) doors.createEl("button", { text: title }).addEventListener("click", enter);
+    for (const { name, open: enter } of rooms()) doors.createEl("button", { text: name }).addEventListener("click", enter);
     const showVersion = () => {
       const roadmap = findRoadmap(app, ctx.sourcePath);
       if (!roadmap) return;

@@ -1,8 +1,9 @@
 import * as THREE from "../../vendor/three/three.module.js";
+import { loadDutch, type Dutch } from "./dutchModel";
 import { BOXES, EYES, guardAt, ROOM, type Box } from "./roomPlan";
 
 export interface View { x: number; z: number; turn: number; tilt: number; bob: number; style: number }
-export interface Engine { draw: (seconds: number, view: View) => void; resize: (width: number, height: number) => void; close: () => string }
+export interface Engine { draw: (seconds: number, view: View) => void; resize: (width: number, height: number) => void; close: () => string; /** Only for an engine that takes a moment to start. */ ready?: Promise<void> }
 
 /** Makes grime out of random specks, so no picture files are needed. Always the same, from the seed. */
 function grime(base: [number, number, number], rough: number, seed: number, lines = 0): THREE.CanvasTexture {
@@ -77,7 +78,7 @@ void main() {
 }`;
 
 /** The test room, drawn with three.js. Everything it makes is thrown away in close(). */
-export function openThreeRoom(canvas: HTMLCanvasElement): Engine {
+export function openThreeRoom(canvas: HTMLCanvasElement, person?: Promise<ArrayBuffer>): Engine {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -173,6 +174,14 @@ export function openThreeRoom(canvas: HTMLCanvasElement): Engine {
   const rifle = add(new THREE.BoxGeometry(0.05, 0.95, 0.06), metal, 0, 1.25, -0.23, dutch);
   rifle.rotation.z = 0.6;
   scene.add(dutch);
+  // The real man takes over once his file is ready. If it never comes, the stand-in keeps walking.
+  let real: Dutch | undefined, closed = false;
+  person?.then(loadDutch).then(man => {
+    if (closed) { man.close(); return; }
+    real = man;
+    dutch.visible = false;
+    scene.add(man.figure);
+  }).catch((error: unknown) => { console.error("Dutch didn't load", error); });
 
   // The room is drawn to a hidden picture first, then the art style goes over it.
   const shot = new THREE.WebGLRenderTarget(4, 4, { samples: 2, type: THREE.HalfFloatType });
@@ -189,7 +198,9 @@ export function openThreeRoom(canvas: HTMLCanvasElement): Engine {
 
   return {
     draw(seconds, { x, z, turn, tilt, bob, style }) {
-      const { x: gx, z: gz, turn: facing, walking, stride } = guardAt(seconds);
+      const guard = guardAt(seconds);
+      const { x: gx, z: gz, turn: facing, walking, stride } = guard;
+      real?.pose(seconds, guard);
       dutch.position.set(gx, walking ? Math.abs(Math.sin(stride * 4.4)) * 0.025 : 0, gz);
       dutch.rotation.y = facing;
       const swing = walking ? Math.sin(stride * 4.4) : 0;
@@ -225,6 +236,8 @@ export function openThreeRoom(canvas: HTMLCanvasElement): Engine {
       camera.updateProjectionMatrix();
     },
     close() {
+      closed = true;
+      real?.close();
       const drop = (part: THREE.Mesh) => { part.geometry?.dispose(); for (const material of [part.material].flat()) material?.dispose(); };
       scene.traverse(drop);
       front.traverse(drop);
