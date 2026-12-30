@@ -9504,9 +9504,9 @@ button.gemini-helper-fork-btn {
 /* Which version is on the phone, small, right under the title */
 .gemini-helper-front-version { color: var(--text-muted); font-size: var(--font-ui-small); }
 /* The FRESH CHAT line. About once a second, slow enough to be safe on the eyes. */
-.gemini-helper-flash { position: relative; margin: 8px 0; font-weight: 700; }
+.gemini-helper-flash { position: relative; font-weight: 700; }
 .gemini-helper-flash.is-words { animation: gemini-helper-flash 1s steps(1) infinite; }
-.gemini-helper-flash.is-box { padding: 12px; border: 2px solid var(--flash); border-radius: 8px; }
+.gemini-helper-flash.is-box { margin: 8px 0; padding: 12px; border: 2px solid var(--flash); border-radius: 8px; }
 .gemini-helper-flash.is-box::after { content: attr(data-words); position: absolute; inset: 0; padding: 12px; background: var(--flash); color: #000 !important; animation: gemini-helper-flash 1s steps(1) infinite; }
 @keyframes gemini-helper-flash { 0% { opacity: 1; } 60% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .gemini-helper-flash.is-words, .gemini-helper-flash.is-box::after { animation: none; } }

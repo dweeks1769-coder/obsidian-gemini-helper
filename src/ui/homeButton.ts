@@ -14,7 +14,7 @@ import { registerApplyList } from "./applyList";
 import { findHomePath } from "./homePath";
 import { registerWantedUpdate } from "./wantedUpdate";
 import { openVaultMenu } from "./vaultBoxes";
-import { buttonSymbols, isPicture } from "./buttonSymbols";
+import { ALL_SETS, buttonName, findSet, isPicture } from "./buttonSymbols";
 import { registerWorkbench } from "./workbench";
 import { registerTable } from "./tableScreen";
 import { registerThumbDot } from "./thumbDot";
@@ -288,6 +288,8 @@ function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, parts: Menu
 }
 
 const SPOT_KEY = "gemini-helper-home-button-spot";
+/** Which set of symbols is on the buttons. */
+const SET_KEY = "rpg-engine-symbol-set";
 const VERSION_KEY = "gemini-helper-last-version";
 
 export interface HomeStackActions {
@@ -355,7 +357,18 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   plugin.addCommand({ id: "send-snapshot", name: "Send Claude a snapshot of this screen", icon: "camera", callback: () => { sendSnapshot(app, activeDocument, () => startSync(app)); } });
   plugin.addCommand({ id: "sync-and-update", name: "Sync and update", icon: "refresh-cw", callback: () => { syncAndUpdate(plugin); } });
   plugin.addRibbonIcon("house", "Go home", goHome);
-  const symbols = buttonSymbols();
+  // His set, on this phone. Holding the house down flips it, and every house on every screen changes right then.
+  const symbols = findSet(app.loadLocalStorage(SET_KEY)).pictures;
+  const repaints = new Set<() => void>();
+  const openSets = (at: { x: number; y: number }) => {
+    const menu = new Menu(), now = findSet(app.loadLocalStorage(SET_KEY));
+    for (const set of ALL_SETS) menu.addItem(entry => entry.setTitle(set.name).setChecked(set === now).onClick(() => {
+      app.saveLocalStorage(SET_KEY, set.id);
+      for (const repaint of repaints) repaint();
+      new Notice(`Symbols: ${set.name}.`);
+    }));
+    menu.showAtPosition(at);
+  };
   const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void, doc: Document) => void; twice?: (doc: Document) => void; stay?: boolean; /** Taps open these beside the button, and each one does its own job. */ asks?: Choice[]; /** What holding it down does. */ hold?: (doc: Document) => void; /** Stands beside the house instead of in the column under it. */ beside?: boolean }[] = [
     // Darren's order, from the house down (Dec 29, 2026). The wave may move to the front page one day.
     // These are his names for them (Dec 30, 2026). One word each, so the iPhone's Voice Control hears "Tap Menu". The gear goes by Gear and by Settings.
@@ -456,7 +469,13 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         button.type = "button";
         button.setAttribute("aria-label", label);
         parent.appendChild(button);
-        // A picture or an emoji goes in as it is, in its own colors (Darren, Dec 30, 2026). Anything else is the name of a drawn icon.
+        setFace(button, icon);
+        taps.set(button, tap);
+        return button;
+      };
+      // A picture or an emoji goes in as it is, in its own colors (Darren, Dec 30, 2026). Anything else is the name of a drawn icon.
+      const setFace = (button: HTMLElement, icon: string) => {
+        button.replaceChildren();
         if (isPicture(icon)) {
           const face = doc.createElement("img");
           face.className = "gemini-helper-home-picture";
@@ -470,8 +489,6 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
           face.textContent = icon;
           button.appendChild(face);
         } else setIcon(button, icon);
-        taps.set(button, tap);
-        return button;
       };
       // No timing here: the first tap opens the shortcuts, and the next one goes home, fast or slow.
       const house = addButton(stack, symbols.House, "House", () => {
@@ -515,6 +532,22 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         const made = addButton(beside ? side : extras, icon, label, twice ? tapCounter(once, stay ? () => { foldAll(); twice(doc); } : pick(() => { twice(doc); }), timers) : once);
         if (hold) holds.set(made, () => { foldAll(); hold(doc); });
       }
+
+      holds.set(house, () => {
+        const { left, top } = stack.getBoundingClientRect();
+        foldAll();
+        openSets({ x: left, y: top });
+      });
+      const repaint = () => {
+        const { pictures } = findSet(app.loadLocalStorage(SET_KEY));
+        for (const button of taps.keys()) {
+          const name = buttonName(button.getAttribute("aria-label") ?? "");
+          if (name) setFace(button as HTMLElement, pictures[name]);
+        }
+      };
+      repaints.add(repaint);
+      plugin.register(() => { repaints.delete(repaint); });
+      repaint();
 
       // Fingers are followed by hand: iPhones drop the browser's own click when a tap wobbles.
       let press: { id: number; x: number; y: number; dx: number; dy: number; button?: Element; dragged: boolean; held: boolean; timer: number } | undefined;

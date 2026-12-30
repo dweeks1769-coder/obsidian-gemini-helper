@@ -8,7 +8,7 @@ import { parseEngine } from "./wantedUpdate";
 export const SOFT_YELLOW = "#e3cf72";
 
 /** The FRESH CHAT line flashes, "to really grab my attention" (Darren, Dec 30, 2026). "box" flashes the whole box, "words" only the words. */
-export const FLASH: "box" | "words" = "box";
+export const FLASH: "box" | "words" = "words";
 export const flashes = (line: string): boolean => line.startsWith("FRESH CHAT:");
 
 /** What goes to the right of the version number. */
