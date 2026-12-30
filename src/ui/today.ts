@@ -1,15 +1,23 @@
 import { MARKS, type Today } from "./todayCore";
 
-/** Today's to-do list on the front page. What's left stands out in the open, and what's done waits behind one tap. */
-export function drawToday(box: HTMLElement): (today: Today) => void {
+export interface Fold { isFolded: () => boolean; fold: (value: boolean) => void }
+
+/** Today's to-do list on the front page. A tap on its top folds it down to one line. What's left stands out in the open, and what's done waits behind one tap. */
+export function drawToday(box: HTMLElement, { isFolded, fold }: Fold): (today: Today) => void {
   let open = false;
-  return ({ day, items }) => {
+  const draw = ({ day, items }: Today) => {
     box.empty();
     if (!items.length) return;
     const done = items.filter(({ mark }) => mark === "done"), left = items.filter(({ mark }) => mark !== "done");
-    const head = box.createDiv({ cls: "gemini-helper-today-head" });
+    const folded = isFolded();
+    box.toggleClass("is-folded", folded);
+    const head = box.createEl("button", { cls: "gemini-helper-today-head", attr: { "aria-expanded": String(!folded), "aria-label": folded ? "Open the Work Plan" : "Fold the Work Plan" } });
     head.createSpan({ text: "WORK PLAN" });
-    head.createSpan({ text: day });
+    head.createSpan({ cls: "gemini-helper-today-day", text: folded ? `${done.length} of ${items.length} done` : day });
+    // The same minus as on the cards, and a plus to bring it back.
+    head.createSpan({ cls: "gemini-helper-today-fold", text: folded ? "+" : "–" });
+    head.addEventListener("click", () => { fold(!folded); draw({ day, items }); });
+    if (folded) return;
     const add = (to: HTMLElement, { name, mark }: Today["items"][number]) => {
       const row = to.createDiv({ cls: `gemini-helper-today-row is-${mark}` });
       row.createSpan({ text: MARKS[mark] });
@@ -32,4 +40,5 @@ export function drawToday(box: HTMLElement): (today: Today) => void {
     flip.addEventListener("click", () => { open = !open; show(); });
     show();
   };
+  return draw;
 }

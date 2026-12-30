@@ -48,10 +48,10 @@ class TableScreen extends Modal {
     bar.createEl("button", { text: "Tidy up" }).addEventListener("click", () => { this.tidyUp(); });
     bar.createEl("button", { text: "Shrink all" }).addEventListener("click", () => { this.shrinkAll(); });
     // The X on the right end closes it, the way other apps do.
-    bar.createEl("button", { cls: "gemini-helper-table-close", text: "✕", attr: { "aria-label": "Close the table" } }).addEventListener("click", () => { this.close(); });
+    bar.createEl("button", { cls: "gemini-helper-table-close", text: "✕", attr: { "aria-label": "Close the Workbench" } }).addEventListener("click", () => { this.close(); });
     this.table = contentEl.createDiv({ cls: "gemini-helper-table-top" });
     // Only speaks up when there's nothing to see.
-    this.status = contentEl.createDiv({ cls: "gemini-helper-table-status", text: "Setting the table..." });
+    this.status = contentEl.createDiv({ cls: "gemini-helper-table-status", text: "Setting up the Workbench..." });
     this.list = contentEl.createDiv({ cls: "gemini-helper-table-list" });
     // A tap anywhere else puts the list away.
     contentEl.addEventListener("pointerdown", event => {
@@ -91,7 +91,7 @@ class TableScreen extends Modal {
   private refresh(): void {
     this.reading = this.reading.then(() => this.deal()).catch((error: unknown) => {
       console.error("Couldn't read the table", error);
-      this.status.setText("The table couldn't be read. Tell Claude.");
+      this.status.setText("The Workbench couldn't be read. Tell Claude.");
     });
   }
 
@@ -117,7 +117,7 @@ class TableScreen extends Modal {
     }
     this.opened = true;
     this.countCards();
-    this.status.setText(cards.length ? "" : "The table is empty. Claude hasn't put anything up.");
+    this.status.setText(cards.length ? "" : "The Workbench is empty. Claude hasn't put anything up.");
   }
 
   /** Puts a new card on the table. */
@@ -210,7 +210,7 @@ class TableScreen extends Modal {
       const line = to.createEl("button", { cls: "gemini-helper-table-row" });
       setIcon(line.createSpan({ cls: "gemini-helper-table-row-icon" }), PICTURES[card.kind]);
       line.createSpan({ cls: "gemini-helper-table-row-name", text: card.title });
-      line.createSpan({ cls: "gemini-helper-table-row-where", text: spot.away ? "put away" : "on the table" });
+      line.createSpan({ cls: "gemini-helper-table-row-where", text: spot.away ? "put away" : "on the bench" });
       line.addEventListener("click", () => { this.showList(false); this.bringUp(shown); });
     };
     const { loose, drawers } = listed(Array.from(this.cards.values()));
@@ -484,7 +484,7 @@ class TableScreen extends Modal {
 
 /** The command, and what the Dashboard needs to draw its button. */
 export function registerTable(plugin: Plugin): { title: string; name: string; open: () => void } {
-  const title = "The table", open = () => {
+  const title = "Workbench", open = () => {
     up?.close();
     up = new TableScreen(plugin.app, plugin);
     up.open();
@@ -493,5 +493,5 @@ export function registerTable(plugin: Plugin): { title: string; name: string; op
   let up: TableScreen | undefined;
   plugin.register(() => { up?.close(); });
   plugin.addCommand({ id: "table", name: title, icon: "layout-dashboard", callback: open });
-  return { title, name: "TABLE", open };
+  return { title, name: "WORKBENCH", open };
 }

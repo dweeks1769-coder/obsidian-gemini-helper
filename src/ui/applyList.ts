@@ -19,15 +19,16 @@ import { readToday, type Today } from "./todayCore";
 import { parseVaults, type Vault } from "./vaultBoxes";
 import { paint, versionState } from "./versionLine";
 import { parseEngine } from "./wantedUpdate";
-import type { Door } from "../rooms/roomScreen";
 
 const NOTE = "Apply List.md";
 const LOG = "Workspace/Apply Log.md";
 const DONE_KEY = "rpg-engine-apply-list-done";
+/** Whether he folded the Work Plan. It stays that way until he opens it. */
+const FOLD_KEY = "rpg-engine-work-plan-folded";
 const pause = (ms: number) => new Promise<void>(resolve => { window.setTimeout(resolve, ms); });
 const why = (error: unknown) => error instanceof Error ? error.message : String(error);
 
-interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void; wants: (version: string) => void; rooms: () => Door[] }
+interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void; wants: (version: string) => void }
 
 /** The Roadmap the front page links to, on the page itself or in a note shown inside it. */
 function findRoadmap(app: App, page: string): TFile | null {
@@ -42,7 +43,7 @@ function findRoadmap(app: App, page: string): TFile | null {
 }
 
 /** Everything Claude has ready, on the front page, with one button for all of it. */
-export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wants, rooms }: Tools): { open: () => void; count: () => number; safeJobs: Toggle; vaults: () => Vault[] } {
+export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wants }: Tools): { open: () => void; count: () => number; safeJobs: Toggle; vaults: () => Vault[] } {
   const { app } = plugin;
   const cards = new Set<() => void>();
   let jobs: Job[] = [];
@@ -265,35 +266,10 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     const fill = drawMeter(box);
     const list = createDiv({ cls: "gemini-helper-today" });
     box.after(list);
-    const fillToday = drawToday(list);
+    const fillToday = drawToday(list, { isFolded: () => app.loadLocalStorage(FOLD_KEY) === true, fold: value => { app.saveLocalStorage(FOLD_KEY, value || null); } });
     const showMeter = () => { fill(live); fillToday(today); };
     const line = createDiv({ cls: "gemini-helper-front-version" });
     spot.after(line);
-    // The 3D rooms stand in one column down the right side, beside the links, so the page gets no longer.
-    const side = createDiv({ cls: "gemini-helper-front-side" });
-    spot.after(side);
-    const column = side.createDiv({ cls: "gemini-helper-side-boxes" });
-    const doors = column.createDiv();
-    const addDoor = (to: HTMLElement, { name, open: enter }: Door) => { to.createEl("button", { text: name }).addEventListener("click", enter); };
-    // Things he isn't using now stay behind an arrow, one tap away.
-    const addDrawer = (to: HTMLElement, name: string, inside: Door[]) => {
-      const arrow = to.createEl("button", { text: `${name} ▾`, attr: { "aria-expanded": "false" } });
-      const drawer = to.createDiv({ cls: "gemini-helper-side-drawer" });
-      for (const room of inside) addDoor(drawer, room);
-      drawer.hide();
-      arrow.addEventListener("click", () => {
-        const open = !drawer.isShown();
-        drawer.toggle(open);
-        arrow.setText(`${name} ${open ? "▴" : "▾"}`);
-        arrow.setAttribute("aria-expanded", String(open));
-      });
-      return drawer;
-    };
-    const all = rooms();
-    const under = (name: string) => all.filter(room => room.under === name);
-    for (const room of all) if (!room.under) addDoor(doors, room);
-    // Everything that's only for testing goes in here. The 3JS ones have a drawer of their own inside it.
-    addDrawer(addDrawer(doors, "MORE", under("MORE")), "3JS", under("3JS"));
     const showVersion = () => {
       const roadmap = findRoadmap(app, ctx.sourcePath);
       if (!roadmap) return;

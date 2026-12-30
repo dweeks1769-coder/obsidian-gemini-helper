@@ -16,7 +16,7 @@ import { openVaultMenu, vaultDoor } from "./vaultBoxes";
 import { registerWorkbench } from "./workbench";
 import { registerTable } from "./tableScreen";
 import { sendPicture, sendSnapshot } from "./sendPicture";
-import { registerRooms } from "../rooms/roomScreen";
+import { registerRooms, type Door } from "../rooms/roomScreen";
 import { testOnce } from "./settings/companionSettings";
 
 export { findHomePath };
@@ -194,7 +194,7 @@ function syncAndUpdate(plugin: Plugin): void {
   });
 }
 
-interface MenuParts { showWords: () => void; version: string; lock: HomeLock; switches: Switch[]; ready: { open: () => void; count: () => number } }
+interface MenuParts { rooms: () => Door[]; showWords: () => void; version: string; lock: HomeLock; switches: Switch[]; ready: { open: () => void; count: () => number } }
 
 /** What he needs now and then: the switches, the command palette, and everything on Obsidian's own three lines button. That list isn't in the public plugin API, so read it with care. */
 function addTheRest(menu: Menu, app: App, { lock, switches, version, showWords }: MenuParts): void {
@@ -231,7 +231,7 @@ function addTheRest(menu: Menu, app: App, { lock, switches, version, showWords }
   menu.addItem(entry => entry.setTitle(`RPG Engine version ${version}`).setIcon("info").onClick(() => { new Notice(`RPG Engine version ${version}`); }));
 }
 
-/** Short on purpose. Home, the table and showing the screen are on the house, and the tests are on the Dashboard. The rest waits behind More. */
+/** Short on purpose. Home, the Workbench and showing the screen are on the house. The rest waits behind More. */
 function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, parts: MenuParts, whole = false): Menu {
   const { app } = plugin;
   const { ready } = parts;
@@ -246,6 +246,19 @@ function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, parts: Menu
   }
   menu.addItem(entry => entry.setTitle("Sync and update").setIcon("refresh-cw").onClick(() => { syncAndUpdate(plugin); }));
   menu.addItem(entry => entry.setTitle("Send Claude a photo").setIcon("image").onClick(() => { sendPicture(app, activeDocument, () => startSync(app)); }));
+  // A test can stand out on its own. The rooms wait one tap further in.
+  const tests = parts.rooms(), inside = tests.filter(({ under }) => under);
+  const add = (to: Menu, { name, title, open }: Door, icon: string) => { to.addItem(entry => entry.setTitle(name || title).setIcon(icon).onClick(open)); };
+  for (const door of tests) if (!door.under) add(menu, door, "list-checks");
+  if (whole) for (const door of inside) add(menu, door, "box");
+  else if (inside.length) menu.addItem(entry => entry.setTitle("Test rooms…").setIcon("box").onClick(() => {
+    window.setTimeout(() => {
+      const list = new Menu();
+      // The 3JS ones first, since that's the engine he picked.
+      for (const door of [...inside].sort((a, b) => Number(b.under === "3JS") - Number(a.under === "3JS"))) add(list, door, "box");
+      list.showAtPosition(at);
+    }, 150);
+  }));
   // Claude's map of the phone reads all of it at once.
   if (whole) addTheRest(menu, app, parts);
   else menu.addItem(entry => entry.setTitle("More…").setIcon("more-horizontal").onClick(() => {
@@ -310,10 +323,9 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     changed: () => { showNumber(); },
     wants: registerWantedUpdate(plugin, () => openDocuments(app)),
     // The table has its own button on the house, so it goes along to every screen.
-    rooms: () => tests,
   });
   switches.push({ title: "Run safe jobs by itself", toggle: ready.safeJobs });
-  const menuParts: MenuParts = { showWords: () => { phoneMap.showScreen(); }, version: plugin.manifest.version, lock, switches, ready };
+  const menuParts: MenuParts = { rooms: () => tests, showWords: () => { phoneMap.showScreen(); }, version: plugin.manifest.version, lock, switches, ready };
   const phoneMap = registerPhoneMap(plugin, {
     documents: () => openDocuments(app),
     openMenu: () => openLinesMenu(plugin, { x: 40, y: 200 }, menuParts, true),
@@ -327,7 +339,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void, doc: Document) => void; twice?: (doc: Document) => void; stay?: boolean; /** Stands beside the house instead of in the column under it. */ beside?: boolean }[] = [
     // Darren's order, from the house down (Dec 29, 2026). The wave may move to the front page one day.
     { icon: "menu", label: "Open menu", act: at => { openLinesMenu(plugin, at, menuParts); }, beside: true },
-    { icon: "layout-dashboard", label: "Open the table", act: table.open },
+    { icon: "layout-dashboard", label: "Open the Workbench", act: table.open },
     { icon: vaultDoor(), label: "Go to another vault", act: at => { openVaultMenu(app, ready.vaults(), at); } },
     // Leaves settings and pop-ups open, since those are what Claude needs to see.
     {

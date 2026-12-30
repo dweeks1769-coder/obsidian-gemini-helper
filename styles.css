@@ -9509,23 +9509,17 @@ button.gemini-helper-fork-btn {
 .gemini-helper-meter-list.is-open { display: block; }
 @media (prefers-reduced-motion: reduce) { .gemini-helper-meter-piece > div { transition: none; } }
 /* Today's to-do list on the front page */
-.gemini-helper-today { margin: 0 0 14px; padding: 8px 12px 6px; border: 1px solid var(--interactive-accent); border-radius: 8px; background: var(--background-secondary); color: var(--text-normal); font-size: 14px; line-height: 1.3; }
+.gemini-helper-today { margin: 0 0 14px; padding: 2px 4px 6px 12px; border: 1px solid var(--interactive-accent); border-radius: 8px; background: var(--background-secondary); color: var(--text-normal); font-size: 14px; line-height: 1.3; }
 .gemini-helper-today:empty { display: none; }
-.gemini-helper-today-head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; font-weight: 700; white-space: nowrap; }
-.gemini-helper-today-row { display: flex; gap: 8px; padding: 4px 0; }
+.gemini-helper-today button.gemini-helper-today-head { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: auto; min-height: 44px; margin: 0; padding: 0; border: none !important; border-radius: 0; background: transparent; box-shadow: none; color: var(--text-normal); font-size: 14px; font-weight: 700; text-align: left; white-space: nowrap; }
+.gemini-helper-today-day { flex: 1 1 auto; text-align: right; text-transform: none; }
+.gemini-helper-today-fold { flex: none; width: 32px; font-size: 24px; line-height: 1; text-align: center; }
+.gemini-helper-today.is-folded { padding-bottom: 2px; }
+.gemini-helper-today-row { display: flex; gap: 8px; padding: 4px 8px 4px 0; }
 .gemini-helper-today-row > span:first-child { flex: none; width: 20px; text-align: center; }
 .gemini-helper-today-row.is-now { font-weight: 700; }
 .gemini-helper-today button.gemini-helper-today-done { display: block; width: 100%; height: auto; min-height: 44px; margin: 0; padding: 0; border: none !important; background: transparent; box-shadow: none; color: var(--text-muted); font-size: 14px; text-align: left; }
 /* 3D rooms: small boxes in one column down the right side, beside the links, so the page gets no longer */
-.gemini-helper-front-side { position: relative; z-index: 2; height: 0; }
-.gemini-helper-front-side + .gemini-helper-front-version { margin: 14px 0 -8px; }
-.gemini-helper-side-boxes { position: absolute; top: 0; right: 0; width: 86px; display: flex; flex-direction: column; gap: 12px; }
-.gemini-helper-side-boxes > div { display: flex; flex-direction: column; gap: 4px; }
-.gemini-helper-side-boxes button { width: 100%; height: 40px; min-height: 40px; margin: 0; padding: 0 2px; border: 1px solid var(--interactive-accent); border-radius: 6px; background: var(--background-primary); box-shadow: none; color: var(--text-normal); font-size: 11px; font-weight: 700; line-height: 1.1; white-space: normal; }
-.gemini-helper-side-drawer { display: flex; flex-direction: column; gap: 4px; }
-.gemini-helper-side-drawer button { border-color: var(--background-modifier-border); }
-div:has(> .gemini-helper-front-side) { min-height: 424px; }
-div:has(> .gemini-helper-front-side) .internal-embed[src*="Dashboard Links"] { margin-right: 94px; }
 
 /* The 3D test room fills the whole screen */
 .gemini-helper-room-page .modal-bg { background: #000; opacity: 1 !important; }
