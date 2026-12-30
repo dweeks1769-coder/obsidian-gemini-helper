@@ -200,12 +200,20 @@ function syncAndUpdate(plugin: Plugin): void {
   });
 }
 
-interface MenuParts { rooms: () => Door[]; showWords: () => void; version: string; lock: HomeLock; switches: Switch[]; ready: { open: () => void; count: () => number } }
+interface MenuParts { rooms: () => Door[]; showWords: () => void; lock: HomeLock; switches: Switch[]; ready: { open: () => void; count: () => number } }
 
-/** What he needs now and then: the switches, the command palette, and everything on Obsidian's own three lines button. That list isn't in the public plugin API, so read it with care. */
-function addTheRest(menu: Menu, app: App, { lock, switches, version, showWords }: MenuParts): void {
-  const { leftRibbon } = app.workspace as unknown as { leftRibbon?: { items?: RibbonItem[] } };
-  const { commands } = app as App & { commands?: { executeCommandById?: (id: string) => boolean } };
+/** One tap further in. The first menu has to be all the way gone before the next one can open. */
+function addGroup(menu: Menu, title: string, icon: string, at: { x: number; y: number }, fill: (to: Menu) => void): void {
+  menu.addItem(entry => entry.setTitle(`${title}…`).setIcon(icon).onClick(() => {
+    window.setTimeout(() => {
+      const next = new Menu();
+      fill(next);
+      next.showAtPosition(at);
+    }, 150);
+  }));
+}
+
+function addSwitches(menu: Menu, { lock, switches }: MenuParts): void {
   menu.addItem(entry => entry.setTitle(lock.isUnlocked() ? "Lock home page" : "Unlock home page to edit")
     .setIcon(lock.isUnlocked() ? "lock" : "lock-open").onClick(() => { lock.toggle(); }));
   for (const { title, toggle, careful } of switches) {
@@ -219,7 +227,20 @@ function addTheRest(menu: Menu, app: App, { lock, switches, version, showWords }
       new Notice(`${title}: ${toggle.isOn() ? "on" : "off"}.`);
     }));
   }
-  menu.addSeparator();
+}
+
+/** The ones that stand alone first, then the 3JS ones, since that's the engine he picked. */
+function addTests(menu: Menu, { rooms }: MenuParts): void {
+  const place = ({ under }: Door) => !under ? 0 : under === "3JS" ? 1 : 2;
+  for (const { name, title, under, open } of [...rooms()].sort((a, b) => place(a) - place(b))) {
+    menu.addItem(entry => entry.setTitle(name || title).setIcon(under ? "box" : "list-checks").onClick(open));
+  }
+}
+
+/** Everything on Obsidian's own three lines button, and two more. That list isn't in the public plugin API, so read it with care. */
+function addEverythingElse(menu: Menu, app: App, { showWords }: MenuParts): void {
+  const { leftRibbon } = app.workspace as unknown as { leftRibbon?: { items?: RibbonItem[] } };
+  const { commands } = app as App & { commands?: { executeCommandById?: (id: string) => boolean } };
   for (const item of leftRibbon?.items ?? []) {
     const { title, icon, hidden, callback } = item;
     // The house already does that one.
@@ -234,10 +255,9 @@ function addTheRest(menu: Menu, app: App, { lock, switches, version, showWords }
   menu.addItem(entry => entry.setTitle("Open command palette").setIcon("terminal").onClick(() => {
     commands?.executeCommandById?.("command-palette:open");
   }));
-  menu.addItem(entry => entry.setTitle(`RPG Engine version ${version}`).setIcon("info").onClick(() => { new Notice(`RPG Engine version ${version}`); }));
 }
 
-/** Short on purpose. Home, the Workbench and showing the screen are on the house. The rest waits behind More. */
+/** Two lines on purpose (Darren, Dec 29, 2026): Sync and update, and More. Anything waiting on him, or switched off by accident, still shows at the top. */
 function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, parts: MenuParts, whole = false): Menu {
   const { app } = plugin;
   const { ready } = parts;
@@ -251,29 +271,16 @@ function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, parts: Menu
     }));
   }
   menu.addItem(entry => entry.setTitle("Sync and update").setIcon("refresh-cw").onClick(() => { syncAndUpdate(plugin); }));
-  // A test can stand out on its own. The rooms wait one tap further in.
-  const tests = parts.rooms(), inside = tests.filter(({ under }) => under);
-  const add = (to: Menu, { name, title, open }: Door, icon: string) => { to.addItem(entry => entry.setTitle(name || title).setIcon(icon).onClick(open)); };
-  for (const door of tests) if (!door.under) add(menu, door, "list-checks");
-  if (whole) for (const door of inside) add(menu, door, "box");
-  else if (inside.length) menu.addItem(entry => entry.setTitle("Test rooms…").setIcon("box").onClick(() => {
-    window.setTimeout(() => {
-      const list = new Menu();
-      // The 3JS ones first, since that's the engine he picked.
-      for (const door of [...inside].sort((a, b) => Number(b.under === "3JS") - Number(a.under === "3JS"))) add(list, door, "box");
-      list.showAtPosition(at);
-    }, 150);
-  }));
-  // Claude's map of the phone reads all of it at once.
-  if (whole) addTheRest(menu, app, parts);
-  else menu.addItem(entry => entry.setTitle("More…").setIcon("more-horizontal").onClick(() => {
-    // The first menu has to be all the way gone before the next one can open.
-    window.setTimeout(() => {
-      const more = new Menu();
-      addTheRest(more, app, parts);
-      more.showAtPosition(at);
-    }, 150);
-  }));
+  if (whole) {
+    // Claude's map of the phone reads all of it at once.
+    addSwitches(menu, parts);
+    addTests(menu, parts);
+    addEverythingElse(menu, app, parts);
+  } else addGroup(menu, "More", "more-horizontal", at, more => {
+    addGroup(more, "Switches", "sliders-horizontal", at, to => { addSwitches(to, parts); });
+    addGroup(more, "Tests", "list-checks", at, to => { addTests(to, parts); });
+    addGroup(more, "Everything else", "layout-grid", at, to => { addEverythingElse(to, app, parts); });
+  });
   menu.showAtPosition(at);
   return menu;
 }
@@ -333,7 +340,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     // The table has its own button on the house, so it goes along to every screen.
   });
   switches.push({ title: "Run safe jobs by itself", toggle: ready.safeJobs });
-  const menuParts: MenuParts = { rooms: () => tests, showWords: () => { phoneMap.showScreen(); }, version: plugin.manifest.version, lock, switches, ready };
+  const menuParts: MenuParts = { rooms: () => tests, showWords: () => { phoneMap.showScreen(); }, lock, switches, ready };
   const phoneMap = registerPhoneMap(plugin, {
     documents: () => openDocuments(app),
     openMenu: () => openLinesMenu(plugin, { x: 40, y: 200 }, menuParts, true),
