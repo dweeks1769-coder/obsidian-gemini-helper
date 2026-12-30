@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ABOVE, flicked, freeTile, listed, parseCards, readSpots, SHOWS, spotFor, TILE, toPixels, writeSpots } from "../tableCore";
+import { ABOVE, flicked, freeTile, listed, parseCards, readSpots, SHOWS, spotFor, tidyPlaces, TILE, toPixels, writeSpots } from "../tableCore";
 
 const note = `# TABLE
 
@@ -101,5 +101,17 @@ describe("the table", () => {
     expect(toPixels({ ...wide, x: -3 }, table).left).toBe(SHOWS - 376);
     expect(toPixels({ ...wide, x: 3 }, table).left).toBe(24);
     expect(toPixels({ ...wide, small: true, tileX: -3, tileY: 0 }, table).left).toBe(0);
+  });
+
+  it("tidies open cards so none overlap and all stay on the table", () => {
+    const table = { width: 400, height: 750 };
+    for (let count = 1; count <= 14; count++) {
+      const places = tidyPlaces(count, table, 60, 676).map(({ x, y, width, height }) => ({ left: x * 400, top: y * 750, right: (x + width) * 400, bottom: (y + height) * 750 }));
+      expect(places).toHaveLength(Math.min(count, 10));
+      places.forEach((a, i) => {
+        expect(a.left >= 0 && a.right <= 400 && a.top >= 59.9 && a.bottom <= 676.1).toBe(true);
+        for (const b of places.slice(i + 1)) expect(a.right <= b.left + 0.1 || b.right <= a.left + 0.1 || a.bottom <= b.top + 0.1 || b.bottom <= a.top + 0.1).toBe(true);
+      });
+    }
   });
 });

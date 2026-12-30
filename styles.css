@@ -9618,8 +9618,8 @@ div:has(> .gemini-helper-front-side) .internal-embed[src*="Dashboard Links"] { m
 /* The table: a dark felt top, cards he can slide, shrink and stretch. Small controls, so the table gets the room */
 .gemini-helper-table .modal-content { display: flex; flex-direction: column; background: #17201b; }
 /* The buttons reach down to the first row of dots */
-.gemini-helper-table-bar { flex: none; display: flex; align-items: stretch; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 4px) 10px 0; }
-.gemini-helper-table-bar button { flex: 1 1 0; min-width: 0; width: auto; height: 44px; min-height: 0; margin: 0; padding: 0 10px; border: 1px solid rgba(255, 226, 173, 0.35); border-radius: 12px; background: #231d16; box-shadow: none; color: #ffe2ad; font-size: 15px; line-height: 1; white-space: nowrap; }
+.gemini-helper-table-bar { flex: none; display: flex; align-items: stretch; gap: 6px; padding: calc(env(safe-area-inset-top, 0px) + 4px) 10px 0; }
+.gemini-helper-table-bar button { flex: 1 1 auto; min-width: 0; width: auto; height: 44px; min-height: 0; margin: 0; padding: 0 4px; border: 1px solid rgba(255, 226, 173, 0.35); border-radius: 12px; background: #231d16; box-shadow: none; color: #ffe2ad; font-size: 13px; letter-spacing: 0; line-height: 1; white-space: nowrap; }
 .gemini-helper-table-bar button.gemini-helper-table-close { flex: none; width: 48px; padding: 0; font-size: 19px; }
 /* Ours sits in the row, so Obsidian's own would be a second one */
 .modal.gemini-helper-table .modal-close-button,

@@ -2,7 +2,7 @@ import { Component, MarkdownRenderer, Modal, normalizePath, Notice, setIcon, TFi
 import { PEOPLE, personFiles } from "../rooms/peopleFiles";
 import { MOVES, openPeopleStage, type MoveId } from "../rooms/peopleStage";
 import { claudeFolder } from "./phoneMap";
-import { flicked, freeTile, listed, parseCards, readSpots, SHOWS, spotFor, toPixels, writeSpots, type Card, type Spot, type Step } from "./tableCore";
+import { flicked, freeTile, listed, parseCards, readSpots, SHOWS, spotFor, tidyPlaces, TILE, toPixels, writeSpots, type Card, type Spot, type Step } from "./tableCore";
 
 const TABLE = "Workspace/Table.md";
 const SPOTS = "Workspace/Table Layout.json";
@@ -45,6 +45,7 @@ class TableScreen extends Modal {
     const bar = contentEl.createDiv({ cls: "gemini-helper-table-bar" });
     this.cardsButton = bar.createEl("button", { attr: { "aria-expanded": "false" } });
     this.cardsButton.addEventListener("click", () => { this.showList(!this.list.hasClass("is-open")); });
+    bar.createEl("button", { text: "Tidy up" }).addEventListener("click", () => { this.tidyUp(); });
     bar.createEl("button", { text: "Shrink all" }).addEventListener("click", () => { this.shrinkAll(); });
     // The X on the right end closes it, the way other apps do.
     bar.createEl("button", { cls: "gemini-helper-table-close", text: "✕", attr: { "aria-label": "Close the table" } }).addEventListener("click", () => { this.close(); });
@@ -275,6 +276,39 @@ class TableScreen extends Modal {
       shown.spot = { ...shown.spot, ...this.freeTile(shown) };
       this.size(shown, true);
     }
+  }
+
+  /** Lays the open cards out so none of them overlap, over a neat row of squares. Any that don't fit turn into squares too. */
+  private tidyUp(): void {
+    const { clientWidth: width, clientHeight: height } = this.table;
+    if (!width || !height) return;
+    const out = Array.from(this.cards.values()).filter(({ spot }) => !spot.away);
+    // They keep the order they're in now, top to bottom.
+    const open = out.filter(({ spot }) => !spot.small).sort((a, b) => a.box.offsetTop - b.box.offsetTop || a.box.offsetLeft - b.box.offsetLeft);
+    const squares = out.filter(({ spot }) => spot.small);
+    const { top } = this.table.getBoundingClientRect();
+    // The house floats over the table, and it would cover the first card's X.
+    const house = this.table.ownerDocument.querySelector(".gemini-helper-home-stack .is-house")?.getBoundingClientRect();
+    const from = house && house.height && house.top - top < height / 4 ? Math.max(6, house.bottom - top + 6) : 6;
+    const across = Math.max(1, Math.floor((width + 6) / (TILE + 6)));
+    const floor = (count: number) => height - Math.ceil(count / across) * (TILE + 6);
+    let places = tidyPlaces(open.length, { width, height }, from, floor(squares.length));
+    if (places.length < open.length) places = tidyPlaces(open.length, { width, height }, from, floor(squares.length + open.length - places.length));
+    const extra = open.slice(places.length);
+    // Off the table first, so nobody's old place gets in the way.
+    for (const shown of [...squares, ...extra]) shown.spot = { ...shown.spot, small: false };
+    for (const shown of [...squares, ...extra]) {
+      shown.spot = { ...shown.spot, ...this.freeTile(shown) };
+      this.size(shown, true);
+    }
+    places.forEach((place, index) => {
+      const shown = open[index];
+      shown.spot = { ...shown.spot, ...place };
+      this.ease(shown);
+      this.place(shown);
+      this.keep(shown);
+      if (shown.card.kind === "person") this.fill(shown);
+    });
   }
 
   /** One finger moves a card by its bar, by the strip under a person, or by holding still on it anywhere, and resizes it by its corner. A tap on a small one opens it, and a quick flick sideways puts it away. */
