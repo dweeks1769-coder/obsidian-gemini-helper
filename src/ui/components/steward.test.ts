@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DOORS } from "src/core/companions";
+import { costsNothing, DOORS } from "src/core/companions";
 import { answeredIds, dueForSteward, GAP_MS, hideKeys, linesFor, LONGEST, mayRead, MOST_A_DAY, readRules, readSlips, stewardDoors, writeAnswer } from "src/core/steward";
 
 const note = "# SLIPS\n\n````rules\nCheck Claude.\n````\n\n````slip\nid: one\nreads: Apply List.md, ../secret.md, .obsidian/x.md\nASKED: \"Fix it.\"\n````\n\n````slip\nid: two\nwho: backup\nSame job.\n````\n\n````slip\nid: one\nA copy.\n````\n";
@@ -8,8 +8,8 @@ describe("the Steward", () => {
   it("reads the rules and each slip once", () => {
     expect(readRules(note)).toBe("Check Claude.");
     expect(readSlips(note)).toEqual([
-      { id: "one", reads: ["Apply List.md"], backup: false, body: 'ASKED: "Fix it."' },
-      { id: "two", reads: [], backup: true, body: "Same job." },
+      { id: "one", reads: ["Apply List.md"], who: "steward", body: 'ASKED: "Fix it."' },
+      { id: "two", reads: [], who: "backup", body: "Same job." },
     ]);
     expect(readSlips("")).toEqual([]);
   });
@@ -20,10 +20,19 @@ describe("the Steward", () => {
   });
 
   it("asks Qwen first, and the backup alone when Claude compares them", () => {
-    const [groq] = DOORS;
-    expect(stewardDoors(groq, false).map(door => door.name)).toEqual(["Qwen", "GPT-OSS"]);
-    expect(stewardDoors(groq, true).map(door => door.name)).toEqual(["GPT-OSS"]);
-    expect(stewardDoors(groq, false).every(door => door.secretId === groq.secretId)).toBe(true);
+    const [groq, openRouter] = DOORS;
+    expect(stewardDoors(groq, openRouter, "steward").map(door => door.name)).toEqual(["Qwen", "GPT-OSS"]);
+    expect(stewardDoors(groq, openRouter, "backup").map(door => door.name)).toEqual(["GPT-OSS"]);
+    expect(stewardDoors(groq, openRouter, "steward").every(door => door.secretId === groq.secretId)).toBe(true);
+  });
+
+  it("asks Nemotron alone, for free, with OpenRouter's own key", () => {
+    const [groq, openRouter] = DOORS;
+    const doors = stewardDoors(groq, openRouter, "nemotron");
+    expect(doors.map(door => door.name)).toEqual(["Nemotron"]);
+    expect(doors[0].secretId).toBe(openRouter.secretId);
+    expect(doors[0].models.every(model => costsNothing(doors[0], model))).toBe(true);
+    expect(readSlips("````slip\nid: n1\nwho: nemotron\nA job.\n````\n")[0].who).toBe("nemotron");
   });
 
   it("goes slow enough for the free plan", () => {

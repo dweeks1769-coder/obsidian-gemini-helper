@@ -5,7 +5,9 @@ import type { Door, Line } from "./companions";
  * She only reads and answers. Nothing here can change or delete a note, a rule or the queue (Darren, Dec 30, 2026).
  * No Obsidian imports here, so every rule can be tested without a phone or a key.
  */
-export interface Slip { id: string; /** Notes to show her the way they are on the phone right now. */ reads: string[]; /** Only the backup answers this one, to compare the two. */ backup: boolean; body: string }
+/** Who a slip is for. "steward" is the real order: Qwen, then the backup. */
+export type Who = "steward" | "backup" | "nemotron";
+export interface Slip { id: string; /** Notes to show her the way they are on the phone right now. */ reads: string[]; /** Only this one answers, to compare them. */ who: Who; body: string }
 
 /** Groq's free plan takes about 8,000 tokens a minute, and her answer counts too. */
 export const GAP_MS = 65_000;
@@ -15,13 +17,15 @@ export const MOST_TRIES = 3;
 /** About 4,500 tokens for everything she's shown. */
 export const LONGEST = 16_000;
 
-const QWEN = "qwen/qwen3.8-27b", BACKUP = "openai/gpt-oss-120b";
+const QWEN = "qwen/qwen3.8-27b", BACKUP = "openai/gpt-oss-120b", NEMOTRON = "nvidia/nemotron-3.5-super-vl:free";
 
 /** Her doors, in order. Each model gets its own, since they take different settings. */
-export function stewardDoors(groq: Door, backup: boolean): Door[] {
+export function stewardDoors(groq: Door, openRouter: Door, who: Who): Door[] {
   const qwen: Door = { ...groq, name: "Qwen", models: [QWEN], extra: { reasoning_effort: "low", reasoning_format: "hidden", max_tokens: 3000 } };
   const gpt: Door = { ...groq, name: "GPT-OSS", models: [BACKUP], extra: { reasoning_effort: "medium", include_reasoning: false, max_tokens: 3000 } };
-  return backup ? [gpt] : [qwen, gpt];
+  const nemotron: Door = { ...openRouter, name: "Nemotron", models: [NEMOTRON], extra: { reasoning: { exclude: true }, max_tokens: 3000 } };
+  if (who === "nemotron") return [nemotron];
+  return who === "backup" ? [gpt] : [qwen, gpt];
 }
 
 const blocks = (note: string, kind: string) => Array.from(note.matchAll(new RegExp(`^\`\`\`\`${kind}[ \\t]*\\r?\\n([\\s\\S]*?)^\`\`\`\`[ \\t]*\\r?$`, "gm")), ([, inside]) => inside.replace(/\r/g, "").trim());
@@ -38,7 +42,8 @@ export function readSlips(note: string): Slip[] {
     if (!id || slips.some(slip => slip.id === id)) continue;
     const reads = (/^reads:[ \t]*(.+)$/m.exec(block)?.[1] ?? "").split(",").map(path => path.trim()).filter(mayRead);
     const body = block.replace(/^(?:id|reads|who):.*\n?/gm, "").trim();
-    if (body) slips.push({ id, reads, backup: /^who:[ \t]*backup[ \t]*$/m.test(block), body });
+    const who = (/^who:[ \t]*(backup|nemotron)[ \t]*$/m.exec(block)?.[1] ?? "steward") as Who;
+    if (body) slips.push({ id, reads, who, body });
   }
   return slips;
 }

@@ -6,6 +6,14 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.163
+A third model for the Steward's test: Nemotron, free, on OpenRouter, with the key that's already saved. It only answers slips marked for it. Nothing new shows on his screen.
+
+Asked: "Try it." (from Darren, Wednesday, Dec 30, 2026, 2:10 PM, on a call), after Claude said Llama 3.3 70B needs a business account and "There's a free stand-in, Nemotron on OpenRouter, but nothing happens with it without your yes."
+- file src/core/steward.ts
+- file src/ui/stewardDesk.ts
+- new Nemotron
+
 ## 0.1.162
 The Steward's first piece: she reads Claude's job slips from a note and writes her answers in a note. Nothing new shows on his screen. All the words below are what she's sent, or what lands in her note.
 

@@ -13,6 +13,7 @@ export function registerSteward(plugin: Plugin, sync: () => boolean): void {
   const { app } = plugin;
   const doc = app.workspace.containerEl.ownerDocument;
   const groq = DOORS.find(door => door.id === "groq");
+  const openRouter = DOORS.find(door => door.id === "openrouter");
   const tries = new Map<string, number>();
   let busy = false, lastAsk = 0;
 
@@ -34,7 +35,7 @@ export function registerSteward(plugin: Plugin, sync: () => boolean): void {
   };
   const work = async () => {
     const slips = await note(SLIPS);
-    if (!groq || !slips) return;
+    if (!groq || !openRouter || !slips) return;
     const done = answeredIds(await note(ANSWERS) ?? "");
     const slip = readSlips(slips).find(({ id }) => !done.includes(id));
     const rules = readRules(slips);
@@ -42,7 +43,7 @@ export function registerSteward(plugin: Plugin, sync: () => boolean): void {
     const notes = await Promise.all(slip.reads.map(async path => ({ path, text: await note(path) ?? "This note isn't on the phone." })));
     lastAsk = Date.now();
     app.saveLocalStorage(COUNT_KEY, { day: day(), count: today() + 1 });
-    const { answer, misses } = await askInOrder(stewardDoors(groq, slip.backup), id => app.secretStorage.getSecret(id) ?? "", linesFor(rules, slip, `${plugin.manifest.name} ${plugin.manifest.version}`, notes), post);
+    const { answer, misses } = await askInOrder(stewardDoors(groq, openRouter, slip.who), id => app.secretStorage.getSecret(id) ?? "", linesFor(rules, slip, `${plugin.manifest.name} ${plugin.manifest.version}`, notes), post);
     const missed = misses.map(({ door, why }) => `${door}: ${why}`).join("; ");
     if (answer) {
       await write(slip.id, missed ? `${answer.door} (${missed})` : answer.door, answer.text);
