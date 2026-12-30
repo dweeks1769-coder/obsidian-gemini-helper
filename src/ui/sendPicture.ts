@@ -1,5 +1,5 @@
 import { normalizePath, Notice, type App } from "obsidian";
-import { dueWhileScrolling, holdFor, isExtra, NUDGE, PAUSE_MS, placeOf } from "./lookNow";
+import { dueWhileScrolling, holdFor, isExtra, NUDGE, PAUSE_MS, placeOf, SETTLE_MS, toTop } from "./lookNow";
 import { claudeFolder } from "./phoneMap";
 import { snapshot } from "./snapshot";
 
@@ -67,14 +67,14 @@ export function sendSnapshot(app: App, doc: Document, sync: () => boolean): void
   }, 200);
 }
 
-/** He said "look": a picture of the screen, and another for each screenful while he scrolls, at each pause, and at the bottom. They go out together once the page is still. One banner at the start, and no more after it unless something went wrong (Darren, Dec 30, 2026). */
-export function sendLook(app: App, doc: Document, sync: () => boolean): void {
+/** He said "look": a picture of the screen, and another for each screenful while he scrolls, at each pause, and at the bottom. They go out together once the page is still. One banner at the start, and no more after it unless something went wrong (Darren, Dec 30, 2026). With "top", the page goes to the very top first. */
+export function sendLook(app: App, doc: Document, sync: () => boolean, top = false): void {
   if (snapping) return;
   snapping = true;
   const win = doc.defaultView ?? window, taken: Promise<ArrayBuffer>[] = [], tops = new Map<Element, number>();
   /** Where each picture was taken, in the same order. */
   const spots: { page: Element | null; place: number }[] = [];
-  const began = Date.now();
+  let began = Date.now();
   let still = 0, pause = 0, scrolling = false;
   const take = (page: Element | null, place: number) => {
     spots.push({ page, place });
@@ -121,12 +121,21 @@ export function sendLook(app: App, doc: Document, sync: () => boolean): void {
     pause = win.setTimeout(() => { look(true); }, PAUSE_MS);
     wait();
   };
-  take(null, 0);
-  const words = doc.createDocumentFragment();
-  words.append(Object.assign(doc.createElement("span"), { className: "gemini-helper-look-words", textContent: "📸 Snapshot is being taken. Scroll slowly for more, or hold still and it sends." }));
-  new Notice(words, BANNER_MS);
-  doc.addEventListener("scroll", scrolled, true);
-  wait();
+  const start = () => {
+    began = Date.now();
+    // Again, in case the page was still gliding from his thumb.
+    if (top) toTop(doc, win.innerHeight);
+    take(null, 0);
+    const words = doc.createDocumentFragment();
+    words.append(Object.assign(doc.createElement("span"), { className: "gemini-helper-look-words", textContent: "📸 Snapshot is being taken. Scroll slowly for more, or hold still and it sends." }));
+    new Notice(words, BANNER_MS);
+    doc.addEventListener("scroll", scrolled, true);
+    wait();
+  };
+  if (top) {
+    toTop(doc, win.innerHeight);
+    win.setTimeout(start, SETTLE_MS);
+  } else start();
 }
 
 /** Opens his photos and hears what he picked. */

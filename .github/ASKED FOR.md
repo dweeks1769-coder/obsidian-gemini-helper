@@ -6,6 +6,15 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.156
+He was asked: "snapping from the very top would show the engine number, so I'd know which version landed. Do it now, or put it on Tweaker Monday?" His first idea: "Should it snap the screen up to the very top so you can see the engine number and all that?"
+
+Asked: "Do it. So when you do that, it just, if I'm at the bottom of the screen, it just goes all the way up to the top, then takes the photo." (from Darren, Wednesday, Dec 30, 2026, 1:00 PM, on a call)
+- file src/ui/applyList.ts
+- file src/ui/homeButton.ts
+- file src/ui/lookNow.ts
+- file src/ui/sendPicture.ts
+
 ## 0.1.155
 His yes to the exact line, "Our plugin makes a copy of the Fallout vault named Tweaker, with Air Sync and Easy Git left out, and it never changes the real one.": "Okay, yes. Yes." (from Darren, Wednesday, Dec 30, 2026, 11:51 AM, on a call). "Yes." to start building it (from Darren, Wednesday, Dec 30, 2026, 11:54 AM, on a call)
 

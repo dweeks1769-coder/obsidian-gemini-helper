@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueForLook, dueWhileScrolling, FRESH_MS, holdFor, isExtra, MOST, movedOn, parseLook, placeOf } from "../lookNow";
+import { dueForLook, dueWhileScrolling, FRESH_MS, holdFor, isExtra, MOST, movedOn, parseLook, placeOf, toTop, wantsTop } from "../lookNow";
 
 describe("a picture when he says look", () => {
   const asked = "2026-12-30T17:41:05Z", then = Date.parse(asked);
@@ -10,6 +10,20 @@ describe("a picture when he says look", () => {
     expect(parseLook(`Look: ${asked}\r\n`)).toBe(asked);
     expect(parseLook("Look: now")).toBe("");
     expect(parseLook("")).toBe("");
+  });
+
+  it("starts at the top only when Claude is checking", () => {
+    expect(parseLook(`Look: ${asked} top\r\n`)).toBe(asked);
+    expect(wantsTop(`Engine: 0.1.156\nLook: ${asked} top\nYellow: a, b`)).toBe(true);
+    expect(wantsTop(`Look: ${asked}\nYellow: a, top`)).toBe(false);
+    expect(wantsTop("")).toBe(false);
+  });
+
+  it("moves the page to the top and leaves small lists alone", () => {
+    const page = { scrollTop: 900, clientHeight: 800 }, list = { scrollTop: 50, clientHeight: 100 };
+    toTop({ querySelectorAll: () => [page, list] } as unknown as Document, 850);
+    expect(page.scrollTop).toBe(0);
+    expect(list.scrollTop).toBe(50);
   });
 
   it("takes one picture for each ask", () => {

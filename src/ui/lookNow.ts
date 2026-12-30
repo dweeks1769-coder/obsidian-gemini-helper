@@ -5,8 +5,22 @@ const EARLY_MS = 60_000;
 
 /** When Claude asked for a picture of the screen, from a line such as "Look: 2026-12-30T17:41:05Z" in the note that syncs by itself. */
 export function parseLook(note: string): string {
-  return /^Look:[ \t]*(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)[ \t]*\r?$/m.exec(note)?.[1] ?? "";
+  return /^Look:[ \t]*(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)(?:[ \t]+top)?[ \t]*\r?$/m.exec(note)?.[1] ?? "";
 }
+
+/** Claude is checking what a save did, so the picture starts at the very top, where the engine's number is (Darren, Dec 30, 2026). When Darren says "look", the page stays where he has it. */
+export const wantsTop = (note: string): boolean => /^Look:[ \t]*\S+[ \t]+top[ \t]*\r?$/m.test(note);
+
+/** The parts of an open page that scroll: reading a note, writing one, and any other kind of page. */
+const PAGES = [".markdown-preview-view", ".cm-scroller", ".view-content"].map(part => `.workspace-leaf.mod-active ${part}`).join(",");
+
+/** Moves the page he's on to the very top. Small lists inside it stay put. */
+export function toTop(doc: Document, screen: number): void {
+  for (const page of Array.from(doc.querySelectorAll(PAGES))) if (page.scrollTop > 0 && page.clientHeight >= screen * 0.4) page.scrollTop = 0;
+}
+
+/** Time for the page to draw itself at the top. */
+export const SETTLE_MS = 400;
 
 export interface LookMoment { asked: string; done: unknown; now: number; visible: boolean }
 

@@ -7,7 +7,7 @@ import { freshLine } from "./freshChat";
 import { nameFrontPage } from "./frontPageName";
 import { drawMeter } from "./meters";
 import { projectPercent, readJobs, type Job as LiveJob } from "./metersCore";
-import { dueForLook, parseLook } from "./lookNow";
+import { dueForLook, parseLook, wantsTop } from "./lookNow";
 import { behind, lookAtOthers } from "./others";
 import { parseWatch, type Watched } from "./othersCore";
 import { claudeFolder } from "./phoneMap";
@@ -40,7 +40,7 @@ const LOOK_WAIT_MS = 500;
 const pause = (ms: number) => new Promise<void>(resolve => { window.setTimeout(resolve, ms); });
 const why = (error: unknown) => error instanceof Error ? error.message : String(error);
 
-interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void; /** Takes a picture of the screen and sends it. */ look: () => void; wants: (version: string, putIn: PutIn[]) => void }
+interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void; /** Takes a picture of the screen and sends it, from the very top when asked. */ look: (top: boolean) => void; wants: (version: string, putIn: PutIn[]) => void }
 
 /** The Roadmap the front page links to, on the page itself or in a note shown inside it. */
 function findRoadmap(app: App, page: string): TFile | null {
@@ -106,7 +106,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
       const asked = parseLook(text);
       if (dueForLook({ asked, done: app.loadLocalStorage(LOOK_KEY), now: Date.now(), visible: app.workspace.containerEl.ownerDocument.visibilityState === "visible" })) {
         app.saveLocalStorage(LOOK_KEY, asked);
-        const soon = window.setTimeout(takePicture, LOOK_WAIT_MS);
+        const top = wantsTop(text);
+        const soon = window.setTimeout(() => { takePicture(top); }, LOOK_WAIT_MS);
         plugin.register(() => { window.clearTimeout(soon); });
       }
       red = parseFlags(text, "Red");
