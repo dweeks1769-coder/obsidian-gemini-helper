@@ -6,6 +6,12 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.159
+His first ask: "Fix it." (from Darren, Wednesday, Dec 30, 2026, 12:07 PM, on a call)
+
+Asked: "And I need the badging that says Fallout. You are here. It should be workshop." (from Darren, Wednesday, Dec 30, 2026, 1:42 PM, on a call)
+- file src/ui/vaultBoxes.ts
+
 ## 0.1.158
 His yes to the exact line, "The copy saves itself right into Obsidian's folder on the iPhone, as a new vault named Tweaker. No share screen, no zip. It never touches the Workshop vault, and stops if there's already a Tweaker." He was also told the update loses the copy he'd made.
 
