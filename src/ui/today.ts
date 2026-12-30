@@ -1,4 +1,3 @@
-import { drawMark } from "./tools";
 import { MARKS, type Today } from "./todayCore";
 
 export interface Fold { title: string; isFolded: () => boolean; fold: (value: boolean) => void }
@@ -24,7 +23,7 @@ export function drawToday(box: HTMLElement, { title, isFolded, fold }: Fold): (t
     if (folded) return;
     const add = (to: HTMLElement, { name, mark }: Today["items"][number]) => {
       const row = to.createDiv({ cls: `gemini-helper-today-row is-${mark}` });
-      drawMark(row.createSpan({ cls: "gemini-helper-mark" }), MARKS[mark]);
+      row.createSpan({ cls: "gemini-helper-mark", text: MARKS[mark] });
       row.createSpan({ text: name });
     };
     // What's being worked on goes first.

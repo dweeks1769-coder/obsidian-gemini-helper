@@ -2942,7 +2942,6 @@
 .gemini-helper-meter-piece > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 6px; color: #fff; font-size: 13px; font-weight: 700; line-height: 1; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
 .gemini-helper-meter-piece > span.gemini-helper-meter-number { justify-content: flex-start; font-size: 11px; }
 .gemini-helper-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; }
-.gemini-helper-mark > svg { width: 1.45em; height: 1.45em; color: #2ee66b !important; }
 .gemini-helper-meter-state { display: flex; align-items: center; gap: 4px; height: 18px; }
 .gemini-helper-meter-line { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; }
 .gemini-helper-meter-line > .gemini-helper-mark { width: 22px; height: 1.5em; }
