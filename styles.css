@@ -9552,6 +9552,8 @@ button.gemini-helper-fork-btn {
 /* The small minus and plus for Obsidian's own top and bottom buttons. Sits just over the bottom row, and drops down once that row is away. */
 .gemini-helper-bars { position: fixed; z-index: 20; left: 12px; bottom: calc(max(var(--native-toolbar-clearance, 0px), 76px) + 10px); width: 34px; height: 34px; min-height: 0; margin: 0; padding: 0; border: 1px solid var(--interactive-accent); border-radius: 50%; background: var(--background-primary); box-shadow: none; color: var(--interactive-accent); font-size: 20px; line-height: 1; }
 .gemini-helper-bars::after { content: ""; position: absolute; inset: -6px; }
+.gemini-helper-bars { transition: opacity 0.5s; }
+.gemini-helper-bars.is-faint { opacity: 0.25; }
 /* Clear down at the bottom, and in far enough that the screen's round corner can't cut it off. */
 .gemini-helper-bars.is-away { left: 36px; bottom: 4px; }
 /* Today's to-do list on the front page */

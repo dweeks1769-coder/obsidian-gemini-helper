@@ -3,6 +3,8 @@ import { claudeFolder } from "./phoneMap";
 
 const KEY = "rpg-engine-bars-hidden";
 const REPORT = "Workspace/Bars.md";
+/** Left alone this long, the button goes faint, the way the iPhone's own floating button does (Darren, Dec 30, 2026: "Can that fade out too?"). */
+const FADE_MS = 4000;
 /** What Obsidian puts on the page while its own buttons are hidden, as they are during a scroll. */
 const HIDDEN = "is-hidden-nav";
 
@@ -65,18 +67,28 @@ export function registerBars(plugin: Plugin): void {
       button.setAttribute("aria-label", away ? "Bring back Obsidian's buttons" : "Put Obsidian's buttons away");
       button.toggleClass("is-away", away);
     };
+    let fading = 0;
+    const wake = () => {
+      window.clearTimeout(fading);
+      button.removeClass("is-faint");
+      fading = window.setTimeout(() => { button.addClass("is-faint"); }, FADE_MS);
+    };
+    button.addEventListener("pointerdown", wake);
     button.addEventListener("click", () => {
+      wake();
       app.saveLocalStorage(KEY, hidden() ? null : "1");
       draw();
       hold();
       window.setTimeout(() => { tell(hidden() ? "After the minus" : "After the plus"); }, 2500);
     });
     draw();
+    wake();
     hold();
     tell("At the start");
     plugin.registerInterval(window.setInterval(hold, 1000));
     plugin.registerEvent(app.workspace.on("layout-change", hold));
     plugin.register(() => {
+      window.clearTimeout(fading);
       button.remove();
       if (!held) return;
       try { barOf(app)?.restoreNavigation?.(); } catch { /* Obsidian redraws them itself on the next start */ }
