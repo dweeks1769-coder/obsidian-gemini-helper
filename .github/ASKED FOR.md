@@ -11,3 +11,252 @@ Asked: "Yes. Yes." (from Darren, Wednesday, Dec 30, 2026, 7:47 AM, on a call, to
 - file .github/safety_net.py
 - file .github/test_safety_net.py
 - file .github/workflows/afterfall.yml
+
+The whole update was read to him on the call: the new symbols, a way to flip between sets, card zoom, and the flashing FRESH CHAT line.
+Asked: "All right, let's rock. Implement C right now, but I want to look at other choices. So I can do on the fly." (from Darren, Wednesday, Dec 30, 2026, on a call, about 8:20 AM). C is shaded steel. The emojis stay as one of the choices.
+- file scripts/bundle-symbols.mjs
+- file src/ui/buttonSymbols.ts
+- file src/ui/symbolPictures.ts
+- file src/ui/symbolStyle.ts
+- file src/ui/homeButton.ts
+- gone icon 🔐
+- gone icon 📷
+- gone icon ⚙️
+- gone icon 📁
+- gone icon 💬
+- gone 💬
+- new House
+- new Table
+- new Vault
+- new Camera
+- new Gear
+- new Folder
+- new Chat
+- new 🗺️
+- new Emojis
+- new Shaded steel
+- new Real 3D, steel
+- new Black with steel
+- new Round, metal rim
+
+Asked: "Yes." (from Darren, Wednesday, Dec 30, 2026, on a call, to a "Symbol style" choice in his Gear settings)
+- file src/ui/SettingsTab.tsx
+- file src/ui/settings/symbolSettings.ts
+- new Symbol style
+- new Changes every button right away.
+
+Asked: "I want to do a pinch." "Or a tap. To make it zoom." (from Darren, Wednesday, Dec 30, 2026, on a call, to zooming a card on the Workbench)
+- file src/ui/cardZoom.ts
+- file src/ui/cardZoomCore.ts
+- file src/ui/tableScreen.ts
+
+Asked: "Can that flash be in any table that I'm at or any setting?" "Yeah, but I want it flashing." "Not just highlighted." (from Darren, Wednesday, Dec 30, 2026, on a call, to the FRESH CHAT line)
+- file src/ui/freshChat.ts
+- file src/ui/applyList.ts
+- file styles.source.css
+- new FRESH CHAT:
+- new ❗ ${line}
+
+Asked: "I like choices." "You bring up more." (from Darren, Wednesday, Dec 30, 2026, on a call). Every picture and drawing made for his choices. They stay in GitHub. Only the sets on the list above go to the phone.
+- file assets/symbols/LICENSE - Microsoft Fluent Emoji.txt
+- file assets/symbols/README.md
+- file assets/symbols/concepts/black-camera.png
+- file assets/symbols/concepts/black-folder.png
+- file assets/symbols/concepts/black-gear.png
+- file assets/symbols/concepts/black-house.png
+- file assets/symbols/concepts/black-lock.png
+- file assets/symbols/concepts/black-map.png
+- file assets/symbols/concepts/black-wave.png
+- file assets/symbols/concepts/deep-camera.png
+- file assets/symbols/concepts/deep-folder.png
+- file assets/symbols/concepts/deep-gear.png
+- file assets/symbols/concepts/deep-house.png
+- file assets/symbols/concepts/deep-lock.png
+- file assets/symbols/concepts/deep-map.png
+- file assets/symbols/concepts/deep-wave.png
+- file assets/symbols/concepts/glass-camera.png
+- file assets/symbols/concepts/glass-folder.png
+- file assets/symbols/concepts/glass-gear.png
+- file assets/symbols/concepts/glass-house.png
+- file assets/symbols/concepts/glass-lock.png
+- file assets/symbols/concepts/glass-map.png
+- file assets/symbols/concepts/glass-wave.png
+- file assets/symbols/concepts/metal-camera.png
+- file assets/symbols/concepts/metal-folder.png
+- file assets/symbols/concepts/metal-gear.png
+- file assets/symbols/concepts/metal-house.png
+- file assets/symbols/concepts/metal-lock.png
+- file assets/symbols/concepts/metal-map.png
+- file assets/symbols/concepts/metal-wave.png
+- file assets/symbols/concepts/round-camera.png
+- file assets/symbols/concepts/round-folder.png
+- file assets/symbols/concepts/round-gear.png
+- file assets/symbols/concepts/round-house.png
+- file assets/symbols/concepts/round-lock.png
+- file assets/symbols/concepts/round-map.png
+- file assets/symbols/concepts/round-wave.png
+- file assets/symbols/concepts/steeltile-camera.png
+- file assets/symbols/concepts/steeltile-folder.png
+- file assets/symbols/concepts/steeltile-gear.png
+- file assets/symbols/concepts/steeltile-house.png
+- file assets/symbols/concepts/steeltile-lock.png
+- file assets/symbols/concepts/steeltile-map.png
+- file assets/symbols/concepts/steeltile-wave.png
+- file assets/symbols/house-boarded.png
+- file assets/symbols/house-camp.png
+- file assets/symbols/house-castle.png
+- file assets/symbols/house-hut.png
+- file assets/symbols/house-plain-green.png
+- file assets/symbols/house-plain-outline.png
+- file assets/symbols/house-plain-simple.png
+- file assets/symbols/house-plain-solid.png
+- file assets/symbols/house-three.png
+- file assets/symbols/house-trees.png
+- file assets/symbols/maptable-flags.png
+- file assets/symbols/maptable-holo.png
+- file assets/symbols/maptable-map.png
+- file assets/symbols/maptable-screen.png
+- file assets/symbols/sets/README.md
+- file assets/symbols/sets/black-camera.png
+- file assets/symbols/sets/black-folder.png
+- file assets/symbols/sets/black-gear.png
+- file assets/symbols/sets/black-house.png
+- file assets/symbols/sets/black-lock.png
+- file assets/symbols/sets/black-map.png
+- file assets/symbols/sets/black-wave.png
+- file assets/symbols/sets/google-camera.png
+- file assets/symbols/sets/google-folder.png
+- file assets/symbols/sets/google-gear.png
+- file assets/symbols/sets/google-house.png
+- file assets/symbols/sets/google-lock.png
+- file assets/symbols/sets/google-map.png
+- file assets/symbols/sets/iphone-camera.png
+- file assets/symbols/sets/iphone-folder.png
+- file assets/symbols/sets/iphone-gear.png
+- file assets/symbols/sets/iphone-house.png
+- file assets/symbols/sets/iphone-lock.png
+- file assets/symbols/sets/iphone-map.png
+- file assets/symbols/sets/iphone-wave.png
+- file assets/symbols/sets/line-camera.png
+- file assets/symbols/sets/line-folder.png
+- file assets/symbols/sets/line-gear.png
+- file assets/symbols/sets/line-house.png
+- file assets/symbols/sets/line-lock.png
+- file assets/symbols/sets/line-map.png
+- file assets/symbols/sets/md-camera.png
+- file assets/symbols/sets/md-folder.png
+- file assets/symbols/sets/md-gear.png
+- file assets/symbols/sets/md-house.png
+- file assets/symbols/sets/md-lock.png
+- file assets/symbols/sets/md-map.png
+- file assets/symbols/sets/ms3d-camera.png
+- file assets/symbols/sets/ms3d-folder.png
+- file assets/symbols/sets/ms3d-gear.png
+- file assets/symbols/sets/ms3d-house.png
+- file assets/symbols/sets/ms3d-lock.png
+- file assets/symbols/sets/ms3d-map.png
+- file assets/symbols/sets/msflat-camera.png
+- file assets/symbols/sets/msflat-folder.png
+- file assets/symbols/sets/msflat-gear.png
+- file assets/symbols/sets/msflat-house.png
+- file assets/symbols/sets/msflat-lock.png
+- file assets/symbols/sets/msflat-map.png
+- file assets/symbols/sets/om-camera.png
+- file assets/symbols/sets/om-folder.png
+- file assets/symbols/sets/om-gear.png
+- file assets/symbols/sets/om-house.png
+- file assets/symbols/sets/om-lock.png
+- file assets/symbols/sets/om-map.png
+- file assets/symbols/sets/ph-camera.png
+- file assets/symbols/sets/ph-folder.png
+- file assets/symbols/sets/ph-gear.png
+- file assets/symbols/sets/ph-house.png
+- file assets/symbols/sets/ph-lock.png
+- file assets/symbols/sets/ph-map.png
+- file assets/symbols/sets/real-camera.png
+- file assets/symbols/sets/real-folder.png
+- file assets/symbols/sets/real-gear.png
+- file assets/symbols/sets/real-house.png
+- file assets/symbols/sets/real-lock.png
+- file assets/symbols/sets/real-map.png
+- file assets/symbols/sets/real-wave.png
+- file assets/symbols/sets/realsteel-camera.png
+- file assets/symbols/sets/realsteel-folder.png
+- file assets/symbols/sets/realsteel-gear.png
+- file assets/symbols/sets/realsteel-house.png
+- file assets/symbols/sets/realsteel-lock.png
+- file assets/symbols/sets/realsteel-map.png
+- file assets/symbols/sets/realsteel-wave.png
+- file assets/symbols/sets/round-camera.png
+- file assets/symbols/sets/round-folder.png
+- file assets/symbols/sets/round-gear.png
+- file assets/symbols/sets/round-house.png
+- file assets/symbols/sets/round-lock.png
+- file assets/symbols/sets/round-map.png
+- file assets/symbols/sets/round-wave.png
+- file assets/symbols/sets/shaded-camera.png
+- file assets/symbols/sets/shaded-folder.png
+- file assets/symbols/sets/shaded-gear.png
+- file assets/symbols/sets/shaded-house.png
+- file assets/symbols/sets/shaded-lock.png
+- file assets/symbols/sets/shaded-map.png
+- file assets/symbols/sets/shaded-wave.png
+- file assets/symbols/sets/soft-camera.png
+- file assets/symbols/sets/soft-folder.png
+- file assets/symbols/sets/soft-gear.png
+- file assets/symbols/sets/soft-house.png
+- file assets/symbols/sets/soft-lock.png
+- file assets/symbols/sets/soft-map.png
+- file assets/symbols/sets/tw-camera.png
+- file assets/symbols/sets/tw-folder.png
+- file assets/symbols/sets/tw-gear.png
+- file assets/symbols/sets/tw-house.png
+- file assets/symbols/sets/tw-lock.png
+- file assets/symbols/sets/tw-map.png
+- file assets/symbols/source/cards.py
+- file assets/symbols/source/concepts.py
+- file assets/symbols/source/duo/md-camera.svg
+- file assets/symbols/source/duo/md-folder.svg
+- file assets/symbols/source/duo/md-gear.svg
+- file assets/symbols/source/duo/md-house.svg
+- file assets/symbols/source/duo/md-lock.svg
+- file assets/symbols/source/duo/md-map.svg
+- file assets/symbols/source/duo/md-wave.svg
+- file assets/symbols/source/duo/ph-camera.svg
+- file assets/symbols/source/duo/ph-folder.svg
+- file assets/symbols/source/duo/ph-gear.svg
+- file assets/symbols/source/duo/ph-house.svg
+- file assets/symbols/source/duo/ph-lock.svg
+- file assets/symbols/source/duo/ph-map.svg
+- file assets/symbols/source/duo/ph-wave.svg
+- file assets/symbols/source/export-solid.py
+- file assets/symbols/source/export.py
+- file assets/symbols/source/game.py
+- file assets/symbols/source/game3d.py
+- file assets/symbols/source/houses.py
+- file assets/symbols/source/own.py
+- file assets/symbols/source/r.py
+- file assets/symbols/source/r2.py
+- file assets/symbols/source/r3.py
+- file assets/symbols/source/render-centers.py
+- file assets/symbols/source/render-real.py
+- file assets/symbols/source/render-round5.py
+- file assets/symbols/source/render.html
+- file assets/symbols/source/sets.py
+- file assets/symbols/table-toolbox.png
+- file assets/symbols/table-workbench.png
+- file assets/symbols/vault-beams.png
+- file assets/symbols/vault-bolt.png
+- file assets/symbols/vault-light.png
+- file assets/symbols/vault-mountain.png
+- file assets/symbols/vault-plain.png
+- file assets/symbols/vault-rings.png
+- file assets/symbols/vault-rugged.png
+- file assets/symbols/vault-simple-bar.png
+- file assets/symbols/vault-simple-dot.png
+- file assets/symbols/vault-simple-hole.png
+- file assets/symbols/vault-simple-plate.png
+- file assets/symbols/vault-simple-ring.png
+- file assets/symbols/vault-word.png
+- file assets/symbols/wave-3d.png
+- file assets/symbols/wave-flat.png
