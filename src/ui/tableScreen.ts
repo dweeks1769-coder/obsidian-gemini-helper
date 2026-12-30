@@ -1,6 +1,7 @@
 import { Component, MarkdownRenderer, Modal, normalizePath, Notice, setIcon, TFile, type App, type Plugin } from "obsidian";
 import { PEOPLE, personFiles } from "../rooms/peopleFiles";
 import { MOVES, openPeopleStage, type MoveId } from "../rooms/peopleStage";
+import { zoomable, type Zoom } from "./cardZoom";
 import { claudeFolder } from "./phoneMap";
 import { flicked, freeTile, listed, parseCards, readSpots, SHOWS, spotFor, tidyAround, TILE, toPixels, writeSpots, type Card, type Spot, type Step } from "./tableCore";
 import { addTo, archiveTo, cardBlock, takeOut } from "./myCards";
@@ -19,7 +20,7 @@ const STEADY = 11;
 const SAVE_MS = 1500;
 const PICTURES = { words: "list-checks", note: "notebook-text", person: "person-standing" } as const;
 
-interface Shown { card: Card; spot: Spot; box: HTMLElement; title: HTMLElement; body: HTMLElement; shrink: HTMLElement; toss: HTMLElement; /** Notes and pictures this card draws from. */ from: Set<string>; life: Component; turn: number }
+interface Shown { card: Card; spot: Spot; box: HTMLElement; title: HTMLElement; body: HTMLElement; shrink: HTMLElement; toss: HTMLElement; /** Notes and pictures this card draws from. */ from: Set<string>; life: Component; turn: number; /** A person has none, since a finger spins them. */ zoom?: Zoom }
 
 /** The table, full screen. Claude puts cards up through his note, and they change here as the note syncs in. */
 class TableScreen extends Modal {
@@ -143,6 +144,8 @@ class TableScreen extends Modal {
     const corner = box.createDiv({ cls: "gemini-helper-card-corner", attr: { "aria-label": `Resize ${card.title}` } });
     const shown: Shown = { card, spot: spotFor(card, this.spots), box, title, body, shrink, toss, from: new Set(), life: new Component(), turn: 0 };
     this.cards.set(card.id, shown);
+    // Two fingers that just let go weren't a tap on what was under them.
+    if (card.kind !== "person") shown.zoom = zoomable(body, { off: () => shown.spot.small || box.hasClass("is-held"), used: () => { this.lastHold = Date.now(); } });
     this.lift(shown);
     box.addEventListener("pointerdown", () => { this.lift(shown); }, true);
     // Fingers are followed by hand in drag(). A click with no finger just before it comes from a keyboard or VoiceOver.
@@ -185,6 +188,7 @@ class TableScreen extends Modal {
   private size(shown: Shown, small: boolean): void {
     if (small && shown.spot.tileX === undefined) shown.spot = { ...shown.spot, ...this.freeTile(shown) };
     shown.spot = { ...shown.spot, small };
+    if (small) shown.zoom?.reset();
     if (!small) this.fitIn(shown);
     this.ease(shown);
     this.place(shown);
@@ -196,6 +200,7 @@ class TableScreen extends Modal {
   /** Off the table, never gone. Claude's note isn't touched, and the list of cards brings it back. */
   private putAway(shown: Shown): void {
     shown.spot = { ...shown.spot, away: true };
+    shown.zoom?.reset();
     this.keep(shown);
     this.settle(shown);
   }
@@ -376,6 +381,8 @@ class TableScreen extends Modal {
       if (grab) return;
       if (how !== "hold") { event.preventDefault(); take(event); return; }
       calm();
+      // A second finger is a pinch, not a hold.
+      if (!event.isPrimary) return;
       // The other handles answer right away, and a typing box needs its own long press.
       if (shown.spot.small || (event.target as Element).closest(".gemini-helper-card-bar, .gemini-helper-card-grip, .gemini-helper-card-corner, input, textarea")) return;
       waiting = { id: event.pointerId, x: event.clientX, y: event.clientY, timer: window.setTimeout(() => {
@@ -503,6 +510,7 @@ class TableScreen extends Modal {
       tapTwice(old, () => { this.archive(card); }, 5000, "Tap again to archive it");
     }
     shown.body.replaceChildren(fresh);
+    shown.zoom?.redrawn();
     shown.body.scrollTop = scrollTop;
   }
 

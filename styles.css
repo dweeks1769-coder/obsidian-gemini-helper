@@ -9694,6 +9694,10 @@ button.gemini-helper-fork-btn {
 .gemini-helper-card-body :is(h1, h2, h3) { margin: 12px 0 6px; font-size: 18px; line-height: 1.25; }
 .gemini-helper-card-body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .gemini-helper-card-body :is(input, textarea) { user-select: text; -webkit-user-select: text; }
+/* One finger scrolls, and slides a zoomed card around. Two fingers are followed by hand. */
+.gemini-helper-card-body { touch-action: pan-x pan-y; }
+.gemini-helper-card-body.is-zoomed { overflow-x: auto; }
+.gemini-helper-card-body.is-pinching { overflow: hidden; }
 /* Held down, an iPhone picks up the picture by itself instead of the card */
 .gemini-helper-card-body img { max-width: 100%; border-radius: 6px; pointer-events: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
 .gemini-helper-card-corner { position: absolute; right: 0; bottom: 0; width: 40px; height: 40px; touch-action: none; cursor: nwse-resize; }
