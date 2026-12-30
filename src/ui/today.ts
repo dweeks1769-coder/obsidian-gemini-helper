@@ -19,11 +19,14 @@ export function drawToday(box: HTMLElement): (today: Today) => void {
     for (const item of [...left.filter(({ mark }) => mark === "now"), ...left.filter(({ mark }) => mark === "next")]) add(box, item);
     if (!done.length) return;
     const flip = box.createEl("button", { cls: "gemini-helper-today-done" });
+    // The same big arrow as the one under the progress bar.
+    const count = flip.createSpan(), arrow = flip.createDiv({ cls: "gemini-helper-meter-arrow" });
     const drawer = box.createDiv();
     for (const item of done) add(drawer, item);
     const show = () => {
       drawer.toggle(open);
-      flip.setText(`✅ ${done.length} of ${items.length} done ${open ? "▴" : "▾"}`);
+      count.setText(`✅ ${done.length} of ${items.length} done`);
+      arrow.setText(open ? "▲" : "▼");
       flip.setAttribute("aria-expanded", String(open));
     };
     flip.addEventListener("click", () => { open = !open; show(); });
