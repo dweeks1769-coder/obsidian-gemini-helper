@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mendFolder } from "../syncMemory";
+import { mendFolder, quietBanners } from "../syncMemory";
 import { examine, goodRun, readSuspects, type FileRecord, type Mapping, type SyncRun } from "../syncMemoryCore";
 
 const sha = (letter: string) => letter.repeat(40);
@@ -66,5 +66,19 @@ describe("Easy Git's memory", () => {
     const easy = git(log, () => { log.unshift(run({ timestamp: 9_500_000 })); });
     expect(await mendFolder(easy, easy.settings.mappings[0], () => ({ m: seen }), () => { throw new Error("stored"); })).toBe(0);
     expect(easy.saves()).toBe(0);
+  });
+
+  it("turns the banners down to errors only, once, and never in the middle of a sync", async () => {
+    let saves = 0, syncing = true;
+    const settings: { mappings: Mapping[]; showNotifications: boolean; notificationLevel?: string } = { mappings: [folder()], showNotifications: true };
+    const easy = { settings, isSyncing: () => syncing, saveSettings: () => { saves++; return Promise.resolve(); } };
+    expect(await quietBanners(easy)).toBe(false);
+    expect(settings.notificationLevel).toBeUndefined();
+    syncing = false;
+    expect(await quietBanners(easy)).toBe(true);
+    expect(settings.notificationLevel).toBe("errors");
+    settings.notificationLevel = "off";
+    expect(await quietBanners(easy)).toBe(true);
+    expect([settings.notificationLevel, saves]).toEqual(["off", 1]);
   });
 });

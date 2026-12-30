@@ -5,11 +5,13 @@ const ID = "easy-git";
 /** The version whose code this was checked against. Any other one is left alone until it has been read too. */
 const CHECKED = "2.0.1";
 const SUSPECTS_KEY = "rpg-engine-sync-suspects";
+/** Set once the banners have been turned down, so his own later choice is never changed back. */
+const QUIET_KEY = "rpg-engine-sync-quiet";
 
 /** The few parts of Easy Git this uses. Its sign-in is never read: saving goes through Easy Git's own save. */
 interface EasyGit {
   manifest?: { version?: string };
-  settings?: { mappings?: Mapping[]; syncLog?: unknown };
+  settings?: { mappings?: Mapping[]; syncLog?: unknown; notificationLevel?: string; showNotifications?: boolean };
   isSyncing?: (id: string) => boolean;
   scanLocalShas?: (mapping: Mapping) => Promise<Record<string, FileRecord>>;
   saveSettings?: () => Promise<void>;
@@ -19,6 +21,19 @@ function find(app: App): EasyGit | undefined {
   const { plugins } = app as App & { plugins?: { plugins?: Record<string, EasyGit | undefined> } };
   const git = plugins?.plugins?.[ID];
   return git?.manifest?.version === CHECKED ? git : undefined;
+}
+
+/** With a sync every 30 seconds, a banner for each one is always in the way. Easy Git's own "Errors only" keeps the ones that matter. True when it's settled. */
+export async function quietBanners(git: EasyGit): Promise<boolean> {
+  const { settings } = git;
+  if (!settings || !git.saveSettings || !Array.isArray(settings.mappings)) return false;
+  if (settings.mappings.some(({ id }) => git.isSyncing?.(id))) return false;
+  const level = settings.notificationLevel ?? (settings.showNotifications === false ? "off" : "all");
+  if (level !== "all") return true;
+  settings.notificationLevel = "errors";
+  settings.showNotifications = true;
+  await git.saveSettings();
+  return true;
 }
 
 /** Looks at one folder after a clean sync, and returns how many fingerprints it corrected. */
@@ -52,6 +67,7 @@ export function registerSyncMemory(plugin: Plugin): void {
     if (busy || !git || !Array.isArray(git.settings?.mappings)) return;
     busy = true;
     try {
+      if (app.loadLocalStorage(QUIET_KEY) !== "1" && await quietBanners(git)) app.saveLocalStorage(QUIET_KEY, "1");
       for (const mapping of git.settings.mappings) {
         const run = goodRun(mapping, git.settings.syncLog);
         // One look for each finished sync is enough.
