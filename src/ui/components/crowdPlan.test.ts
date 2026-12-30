@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { crowdLine, CrowdRun, junkAt, LIMIT_MS, marcherAt, MAX_STEPS, STEP } from "../../rooms/crowdPlan";
+import { allLine, crowdLine, CrowdRun, junkAt, LIMIT_MS, marcherAt, MAX_STEPS, STEP } from "../../rooms/crowdPlan";
 import { ROOM } from "../../rooms/roomPlan";
 
 /** Plays a phone that shows `speed(guards)` pictures a second. */
@@ -55,5 +55,10 @@ describe("the crowd test", () => {
     }
     expect(marcherAt(7, 3)).toEqual(marcherAt(7, 3));
     expect(junkAt(0).look).not.toBe(junkAt(1).look);
+  });
+
+  it("tells Claude in one line how a whole Test all went", () => {
+    expect(allLine("0.2.0", ["three.js", "LittleJS", "Babylon Lite"], 3)).toBe("- TEST ALL, RPG Engine 0.2.0: ✅ finished, 3 of 3. Tested: three.js, LittleJS, Babylon Lite");
+    expect(allLine("0.2.0", [], 3, "because the room was left during LittleJS")).toBe("- TEST ALL, RPG Engine 0.2.0: ⚠️ stopped early, because the room was left during LittleJS. Tested: none");
   });
 });

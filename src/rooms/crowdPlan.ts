@@ -169,3 +169,10 @@ export function watchChip(gl: WebGL2RenderingContext): { sent: () => void; behin
     stop() { for (const fence of fences) gl.deleteSync(fence); fences = []; },
   };
 }
+
+/** How a whole Test all went, in one line for Claude. The numbers for each engine are written above it as they finish. */
+export function allLine(version: string, done: string[], total: number, stopped?: string): string {
+  const got = done.length ? done.join(", ") : "none";
+  const how = stopped ? `⚠️ stopped early, ${stopped}` : `✅ finished, ${total} of ${total}`;
+  return `- TEST ALL, RPG Engine ${version}: ${how}. Tested: ${got}`;
+}

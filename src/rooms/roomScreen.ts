@@ -1,6 +1,6 @@
 import { Modal, normalizePath, Notice, type App, type Plugin } from "obsidian";
 import { claudeFolder } from "../ui/phoneMap";
-import { BEHIND, CROWD_VIEW, crowdLine, CrowdRun, type Ending } from "./crowdPlan";
+import { allLine, BEHIND, CROWD_VIEW, crowdLine, CrowdRun, type Ending } from "./crowdPlan";
 import { guardAt, reportLine, SPEED, START, STYLES, walk } from "./roomPlan";
 import { openBabylonRoom } from "./babylonRoom";
 import { openLittleRoom } from "./littleRoom";
@@ -11,6 +11,8 @@ import { openThreeRoom, type Engine } from "./threeRoom";
 const LOG = "Workspace/Room Tests.md";
 const TRIPS = 10;
 const REST_MS = 15_000;
+/** Writing to the log starts a sync a few seconds later. This lets it finish before anything is timed. */
+const READY_MS = 10_000;
 const pause = (ms: number) => new Promise<void>(resolve => { window.setTimeout(resolve, ms); });
 
 /** Claude reads this, so nobody has to read numbers out loud. */
@@ -270,18 +272,33 @@ export function registerRooms(plugin: Plugin): Door[] {
   const testAll = async () => {
     if (running) return;
     running = true;
+    const fair = rooms.filter(({ compares = true }) => compares);
+    const { version } = plugin.manifest, tested: string[] = [];
+    let stopped: string | undefined = "and it never got going";
     try {
-      const fair = rooms.filter(({ compares = true }) => compares);
+      // Written first, so a run that takes the whole app down still leaves a mark.
+      await log(plugin.app, [`- TEST ALL, RPG Engine ${version}: started`]);
+      new Notice("Hands off, please. The tests start in a few seconds.", READY_MS);
+      await pause(READY_MS);
       // The phone is warmer for the later ones, so a different engine goes first each time.
       const first = Math.floor(Math.random() * fair.length);
       for (let i = 0; i < fair.length; i++) {
         const { name, open3D } = fair[(first + i) % fair.length];
         if (i) { new Notice(`Resting the phone, then ${name}.`, REST_MS); await pause(REST_MS); }
         const left = await new Promise<boolean>(after => { new RoomScreen(plugin.app, name, open3D, true, after).open(); });
-        if (left) { new Notice("The crowd tests stopped, because the room was left."); return; }
+        if (left) { stopped = `because the room was left during ${name}`; return; }
+        tested.push(name);
       }
-      new Notice("All the crowd tests are done.", 10_000);
-    } finally { running = false; }
+      stopped = undefined;
+    } catch (error) {
+      stopped = `because it broke: ${error instanceof Error ? error.message : String(error)}`;
+      throw error;
+    } finally {
+      running = false;
+      await log(plugin.app, [allLine(version, tested, fair.length, stopped)]);
+      // The house sends the log a few seconds after it changes.
+      new Notice(`${stopped ? "⚠️ The tests stopped early." : "✅ All the tests are done."} The results go to Claude by themselves.`, 15_000);
+    }
   };
   const openAll = () => { testAll().catch((error: unknown) => { console.error("The crowd tests broke", error); }); };
   const allTitle = "Test room: crowd test for every engine";
