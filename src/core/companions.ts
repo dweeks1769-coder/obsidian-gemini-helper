@@ -70,7 +70,7 @@ export function explain(status: number): string {
   return `it answered with error ${status}`;
 }
 
-/** Pulls the words out of a reply, without any thinking a model left in. */
+/** Pulls the words out of a reply, without any thinking a model left in. Gemma puts hers in "thought" tags. */
 export function readAnswer(text: string): string {
   let data: unknown;
   try {
@@ -80,7 +80,7 @@ export function readAnswer(text: string): string {
   }
   const { choices } = (data ?? {}) as { choices?: { message?: { content?: unknown } }[] };
   const content = Array.isArray(choices) ? choices[0]?.message?.content : undefined;
-  return typeof content === "string" ? content.replace(/<think>[\s\S]*?(<\/think>|$)/gi, "").trim() : "";
+  return typeof content === "string" ? content.replace(/<(think|thought)>[\s\S]*?(<\/\1>|$)/gi, "").trim() : "";
 }
 
 /** Asks one door, moving through its models until one answers. */

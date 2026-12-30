@@ -6,6 +6,14 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.165
+Gemma takes the Steward's test, free, with the Google key that's already saved. She only answers slips marked for her. Her thinking gets left out of her answer. Nothing new shows on his screen: her name only lands in the answers note.
+
+Asked: "Yes. Oh, you want to put her through the gauntlet." (from Darren, Wednesday, Dec 30, 2026, 2:51 PM, on a call), to the line "Gemma takes the same 8 slips, free, on the Google key."
+- file src/core/steward.ts
+- file src/core/companions.ts
+- new Gemma
+
 ## 0.1.164
 Three more testers for the Steward's test, all on keys that are already saved, and every AI works at the same time. Nothing new shows on his screen. The words below are what the judging model is asked, or what lands in the answers note.
 

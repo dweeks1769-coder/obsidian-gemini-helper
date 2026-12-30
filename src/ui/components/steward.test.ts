@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answered, costsNothing, DOORS } from "src/core/companions";
+import { answered, costsNothing, DOORS, readAnswer } from "src/core/companions";
 import { answeredIds, askDecision, askFor, dueForSteward, GAP_MS, gapAfter, hideKeys, linesFor, LONGEST, mayRead, MOST_A_DAY, readDecision, readRules, readSlips, stewardDoors, writeAnswer } from "src/core/steward";
 
 const note = "# SLIPS\n\n````rules\nCheck Claude.\n````\n\n````slip\nid: one\nreads: Apply List.md, ../secret.md, .obsidian/x.md\nASKED: \"Fix it.\"\n````\n\n````slip\nid: two\nwho: backup\nSame job.\n````\n\n````slip\nid: one\nA copy.\n````\n";
@@ -42,9 +42,17 @@ describe("the Steward", () => {
       seen.push(`${new URL(url).hostname} ${String((JSON.parse(body) as { model: string }).model)}`);
       return Promise.resolve({ status: 200, text: JSON.stringify({ choices: [{ message: { content: "VERDICT: GOOD" } }] }) });
     };
-    for (const who of ["glm", "helium"] as const) expect((await askFor(who, groq, openRouter, () => "key", [], post)).answer?.text).toBe("VERDICT: GOOD");
-    expect(seen).toEqual(["openrouter.ai z-ai/glm-5.3:free", "generativelanguage.googleapis.com gemini-helium"]);
+    for (const who of ["glm", "helium", "gemma"] as const) expect((await askFor(who, groq, openRouter, () => "key", [], post)).answer?.text).toBe("VERDICT: GOOD");
+    expect(seen).toEqual(["openrouter.ai z-ai/glm-5.3:free", "generativelanguage.googleapis.com gemini-helium", "generativelanguage.googleapis.com gemma-4-31b-it"]);
     expect(gapAfter("helium")).toBeLessThan(gapAfter("backup"));
+  });
+
+  it("leaves Gemma's thinking out of her answer", () => {
+    const reply = (content: string) => JSON.stringify({ choices: [{ message: { content } }] });
+    expect(readAnswer(reply("<thought>VERDICT: GOOD?\nNo.</thought>VERDICT: WRONG"))).toBe("VERDICT: WRONG");
+    expect(readAnswer(reply("<thought>cut off"))).toBe("");
+    expect(readAnswer(reply("<think>a</think>VERDICT: GOOD"))).toBe("VERDICT: GOOD");
+    expect(readSlips("````slip\nid: m1\nwho: gemma\nA job.\n````\n")[0].who).toBe("gemma");
   });
 
   it("reads the judging model's picks, and never makes one up", async () => {

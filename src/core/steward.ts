@@ -6,7 +6,7 @@ import { answered, askDoor, explain, type Answer, type Door, type Line, type Mis
  * No Obsidian imports here, so every rule can be tested without a phone or a key.
  */
 /** Who a slip is for. "steward" is the real order: Qwen, then the backup. */
-export const WHO = ["steward", "backup", "nemotron", "glm", "helium", "decision"] as const;
+export const WHO = ["steward", "backup", "nemotron", "glm", "helium", "decision", "gemma"] as const;
 export type Who = typeof WHO[number];
 export interface Slip { id: string; /** Notes to show her the way they are on the phone right now. */ reads: string[]; /** Only this one answers, to compare them. */ who: Who; body: string }
 
@@ -22,7 +22,7 @@ export const MOST_TRIES = 3;
 /** About 4,500 tokens for everything she's shown. */
 export const LONGEST = 16_000;
 
-const QWEN = "qwen/qwen3.8-27b", BACKUP = "openai/gpt-oss-120b", NEMOTRON = "nvidia/nemotron-3.5-super-vl:free", GLM = "z-ai/glm-5.3:free", HELIUM = "gemini-helium", DECISION = "gemini-decision-2";
+const QWEN = "qwen/qwen3.8-27b", BACKUP = "openai/gpt-oss-120b", NEMOTRON = "nvidia/nemotron-3.5-super-vl:free", GLM = "z-ai/glm-5.3:free", HELIUM = "gemini-helium", DECISION = "gemini-decision-2", GEMMA = "gemma-4-31b-it";
 const GOOGLE = "https://generativelanguage.googleapis.com/v1beta/";
 const GOOGLE_KEY = "gemini-helper-google-api-key";
 
@@ -33,9 +33,12 @@ export function stewardDoors(groq: Door, openRouter: Door, who: Who): Door[] {
   const nemotron: Door = { ...openRouter, name: "Nemotron", models: [NEMOTRON], extra: { reasoning: { exclude: true }, max_tokens: 3000 } };
   const glm: Door = { ...openRouter, name: "GLM", models: [GLM], extra: { reasoning: { effort: "low", exclude: true }, max_tokens: 4000 } };
   const helium: Door = { id: "google", name: "Gemini Helium", url: `${GOOGLE}openai/chat/completions`, models: [HELIUM], extra: { reasoning_effort: "low", max_tokens: 4000 }, secretId: GOOGLE_KEY };
+  // Gemma's thinking is only on or off, and "high" is on.
+  const gemma: Door = { ...helium, name: "Gemma", models: [GEMMA], extra: { reasoning_effort: "high", max_tokens: 6000 } };
   if (who === "nemotron") return [nemotron];
   if (who === "glm") return [glm];
   if (who === "helium") return [helium];
+  if (who === "gemma") return [gemma];
   return who === "backup" ? [gpt] : [qwen, gpt];
 }
 
@@ -122,7 +125,7 @@ export function readSlips(note: string): Slip[] {
     if (!id || slips.some(slip => slip.id === id)) continue;
     const reads = (/^reads:[ \t]*(.+)$/m.exec(block)?.[1] ?? "").split(",").map(path => path.trim()).filter(mayRead);
     const body = block.replace(/^(?:id|reads|who):.*\n?/gm, "").trim();
-    const who = (/^who:[ \t]*(backup|nemotron|glm|helium|decision)[ \t]*$/m.exec(block)?.[1] ?? "steward") as Who;
+    const who = (/^who:[ \t]*(backup|nemotron|glm|helium|decision|gemma)[ \t]*$/m.exec(block)?.[1] ?? "steward") as Who;
     if (body) slips.push({ id, reads, who, body });
   }
   return slips;
