@@ -6,6 +6,13 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.166
+The job's name shows in blue, to the right of "In progress" (or "On hold"), above the bar. The box on the bar keeps just the number. A long name goes onto another line, so none of it gets cut off.
+
+Asked: "And it doesn't tell me what it is. I told you to put in what it is, and you never did that." "Should it be right of the progress, or should it actually be in the progress bar?" "Oh, you could do blue in there." "Push that update." (from Darren, Wednesday, Dec 30, 2026, between 3:00 and 3:14 PM, on a call)
+- file src/ui/meters.ts
+- file styles.source.css
+
 ## 0.1.165
 Gemma takes the Steward's test, free, with the Google key that's already saved. She only answers slips marked for her. Her thinking gets left out of her answer. Nothing new shows on his screen: her name only lands in the answers note.
 

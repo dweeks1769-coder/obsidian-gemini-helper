@@ -51,7 +51,9 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
       const [mark, ...words] = status(job).split(" "), flash = moving(job) ? " gemini-helper-moving" : "";
       shown.state.empty();
       shown.state.createSpan({ cls: waits === "yes" ? "gemini-helper-mark gemini-helper-ask" : `gemini-helper-mark${flash}`, text: job === active ? WORKING : mark });
-      shown.state.createSpan({ text: words.join(" ") });
+      shown.state.createSpan({ cls: "gemini-helper-meter-words", text: words.join(" ") });
+      // What the job is, in blue, to the right of "In progress" (Darren, Dec 30, 2026).
+      shown.state.createSpan({ cls: "gemini-helper-meter-name", text: job.name });
       // Green moves, yellow is on hold or waits for his yes, red is stopped. Only the question mark is purple (Darren, Dec 30, 2026).
       shown.column.toggleClass("is-yes", waits === "yes");
       shown.column.toggleClass("is-hold", waits === "hold");
