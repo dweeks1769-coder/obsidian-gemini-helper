@@ -6,6 +6,10 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.160
+Asked: "Tweaker, you're here. The Fallout thing, when it says you are here, is still Fallout, not Workshop. Get that changed." "Get it changed." "Right now." (from Darren, Wednesday, Dec 30, 2026, 1:45 PM, on a call)
+- file src/ui/vaultBoxes.ts
+
 ## 0.1.159
 His first ask: "Fix it." (from Darren, Wednesday, Dec 30, 2026, 12:07 PM, on a call)
 

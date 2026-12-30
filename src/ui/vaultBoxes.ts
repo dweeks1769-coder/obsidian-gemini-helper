@@ -9,7 +9,8 @@ export function parseVaults(note: string): Vault[] {
   const line = /^Vaults:[ \t]*(.+)$/m.exec(note)?.[1] ?? "";
   return line.split(",").map(part => {
     const [name, folder] = part.replace(/\(not yet\)/i, "").split("=").map(word => word.trim());
-    return { name, folder: folder || name, made: !/\(not yet\)/i.test(part) };
+    // The Tweaker has its own old copy of the note, from before the name changed. A line with an equals sign always wins (Darren, Dec 30, 2026).
+    return { name: !folder && name === "Fallout" ? "Workshop" : name, folder: folder || name, made: !/\(not yet\)/i.test(part) };
   }).filter(vault => vault.name);
 }
 
