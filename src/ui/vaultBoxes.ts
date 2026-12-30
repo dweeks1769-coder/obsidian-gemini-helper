@@ -1,12 +1,22 @@
 import { addIcon, Menu, Notice, type App } from "obsidian";
 import { openVaultCopy } from "./vaultCopy";
 
-export interface Vault { name: string; made: boolean }
+/** `name` is what he calls it, and `folder` is what Obsidian calls it. */
+export interface Vault { name: string; folder: string; made: boolean }
 
-/** The vaults to show, from a line such as "Vaults: Tweaker (not yet), Fallout, Master (not yet)" in Claude's note. */
+/** The vaults to show, from a line such as "Vaults: Workshop = Fallout, Tweaker (not yet)" in Claude's note. The part after the equals sign is the folder, when it has another name. */
 export function parseVaults(note: string): Vault[] {
   const line = /^Vaults:[ \t]*(.+)$/m.exec(note)?.[1] ?? "";
-  return line.split(",").map(part => ({ name: part.replace(/\(not yet\)/i, "").trim(), made: !/\(not yet\)/i.test(part) })).filter(vault => vault.name);
+  return line.split(",").map(part => {
+    const [name, folder] = part.replace(/\(not yet\)/i, "").split("=").map(word => word.trim());
+    return { name, folder: folder || name, made: !/\(not yet\)/i.test(part) };
+  }).filter(vault => vault.name);
+}
+
+/** Where the switch goes: the next vault that's made, and around again. None when there's nowhere else to go, so the button stays away. */
+export function nextVault(vaults: Vault[], here: string): Vault | undefined {
+  const at = vaults.findIndex(vault => vault.folder.toLowerCase() === here.toLowerCase());
+  return [...vaults.slice(at + 1), ...vaults.slice(0, Math.max(at, 0))].find(vault => vault.made);
 }
 
 /** Obsidian's own link for opening another vault. */
@@ -46,12 +56,12 @@ export function tableIcon(): string {
 export function openVaultMenu(app: App, vaults: Vault[], at: { x: number; y: number }): void {
   const here = app.vault.getName().toLowerCase();
   const menu = new Menu();
-  for (const { name, made } of vaults) {
-    const current = name.toLowerCase() === here;
+  for (const { name, folder, made } of vaults) {
+    const current = folder.toLowerCase() === here;
     menu.addItem(entry => entry.setTitle(current ? `${name} (you're here)` : made ? name : `${name} (not made yet)`)
       .setIcon(current ? "check" : null).onClick(() => {
         if (current) new Notice(`You're in ${name} now.`);
-        else if (made) window.open(vaultLink(name));
+        else if (made) window.open(vaultLink(folder));
         // This one starts as a copy of the vault he's in, with the syncing left out (Darren, Dec 30, 2026).
         else if (name.toLowerCase() === "tweaker") openVaultCopy(app, name);
         else if (Date.now() - (asked.get(name) ?? -Infinity) > ASK_MS) {

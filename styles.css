@@ -9427,6 +9427,10 @@ button.gemini-helper-fork-btn {
 .gemini-helper-home-stack.sides-right .gemini-helper-home-side { right: auto; left: calc(100% + 8px); }
 .gemini-helper-home-stack.is-open :is(.gemini-helper-home-extras, .gemini-helper-home-side) { display: flex; }
 .gemini-helper-home-stack.opens-up .gemini-helper-home-extras { top: auto; bottom: calc(100% + 8px); }
+/* The vault switch sits where the shortcuts open, and makes room for them */
+.gemini-helper-home-stack .gemini-helper-home-button.is-switch { position: absolute; top: calc(100% + 8px); left: 5px; display: none; }
+.gemini-helper-home-stack.opens-up .gemini-helper-home-button.is-switch { top: auto; bottom: calc(100% + 8px); }
+.gemini-helper-home-stack.has-switch:not(.is-open) .gemini-helper-home-button.is-switch { display: flex; }
 .gemini-helper-home-stack .gemini-helper-home-button {
   flex: 0 0 auto;
   display: flex;

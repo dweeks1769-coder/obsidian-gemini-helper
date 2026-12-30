@@ -13,7 +13,7 @@ import { registerPhoneMap } from "./phoneMap";
 import { registerApplyList } from "./applyList";
 import { findHomePath } from "./homePath";
 import { registerWantedUpdate } from "./wantedUpdate";
-import { openVaultMenu } from "./vaultBoxes";
+import { nextVault, openVaultMenu, vaultLink } from "./vaultBoxes";
 import { pickSymbolSet, symbolSet, watchSymbolSet } from "./symbolStyle";
 import { addFreshChat } from "./freshChat";
 import { YELLOW } from "./versionLine";
@@ -435,11 +435,13 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         stack.classList.toggle("sides-right", left < BUTTON + GAP);
       };
       let hideChoices = () => { /* nothing to pick yet */ };
+      let showSwitch = () => { /* not built yet */ };
       const fresh = addFreshChat(doc, YELLOW);
       const show = () => {
         fresh.show(ready.fresh());
         stack.classList.toggle("is-open", open);
         if (!open) hideChoices();
+        showSwitch();
         // The number on the house: how many things Claude has ready.
         if (ready.count()) stack.dataset.ready = String(ready.count());
         else delete stack.dataset.ready;
@@ -503,6 +505,15 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       const side = doc.createElement("div");
       side.className = "gemini-helper-home-side";
       stack.appendChild(side);
+      // One tap to the other vault, always out while the shortcuts are folded away ("I need a quick switch button between vaults", Darren, Dec 30, 2026).
+      const other = () => nextVault(ready.vaults(), app.vault.getName());
+      const swap = addButton(stack, "arrow-left-right", "Switch", () => {
+        const to = other();
+        if (to) clearThen(doc, () => { window.open(vaultLink(to.folder)); });
+      });
+      swap.classList.add("is-switch");
+      showSwitch = () => { stack.classList.toggle("has-switch", !!other()); };
+      showSwitch();
       const holds = new Map<Element, () => void>();
       for (const { icon, label, act, twice, stay, asks, hold, beside } of shortcuts) {
         if (asks) {
