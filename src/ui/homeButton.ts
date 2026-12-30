@@ -14,10 +14,10 @@ import { registerApplyList } from "./applyList";
 import { findHomePath } from "./homePath";
 import { registerWantedUpdate } from "./wantedUpdate";
 import { openVaultMenu } from "./vaultBoxes";
-import { symbolSet, watchSymbolSet } from "./symbolStyle";
+import { pickSymbolSet, symbolSet, watchSymbolSet } from "./symbolStyle";
 import { addFreshChat } from "./freshChat";
 import { YELLOW } from "./versionLine";
-import { buttonName, isPicture } from "./buttonSymbols";
+import { ALL_SETS, buttonName, isPicture } from "./buttonSymbols";
 import { registerWorkbench } from "./workbench";
 import { registerTable } from "./tableScreen";
 import { registerThumbDot } from "./thumbDot";
@@ -526,6 +526,18 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         if (hold) holds.set(made, () => { foldAll(); hold(doc); });
       }
 
+      // Hold the house, tap a style ("I need to do this on the fly." "I should like press and hold.", Darren, Dec 30, 2026).
+      holds.set(house, () => {
+        const { left, top } = stack.getBoundingClientRect();
+        foldAll();
+        const menu = new Menu(), now = symbolSet(app);
+        for (const set of ALL_SETS) menu.addItem(entry => entry.setTitle(set.name).setChecked(set === now).onClick(() => {
+          pickSymbolSet(app, set.id);
+          // The buttons open up, so he sees the new look on all of them.
+          window.setTimeout(() => { showAll(true); }, 150);
+        }));
+        menu.showAtPosition({ x: left, y: top }, doc);
+      });
       const repaint = () => {
         const { pictures } = symbolSet(app);
         for (const button of taps.keys()) {
