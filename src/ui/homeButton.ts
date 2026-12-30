@@ -13,7 +13,7 @@ import { registerPhoneMap } from "./phoneMap";
 import { registerApplyList } from "./applyList";
 import { findHomePath } from "./homePath";
 import { registerWantedUpdate } from "./wantedUpdate";
-import { openVaultMenu, vaultDoor } from "./vaultBoxes";
+import { openVaultMenu, tableIcon, vaultDoor } from "./vaultBoxes";
 import { registerWorkbench } from "./workbench";
 import { registerTable } from "./tableScreen";
 import { registerThumbDot } from "./thumbDot";
@@ -356,8 +356,9 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   plugin.addRibbonIcon("house", "Go home", goHome);
   const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void, doc: Document) => void; twice?: (doc: Document) => void; stay?: boolean; /** Taps open these beside the button, and each one does its own job. */ asks?: Choice[]; /** What holding it down does. */ hold?: (doc: Document) => void; /** Stands beside the house instead of in the column under it. */ beside?: boolean }[] = [
     // Darren's order, from the house down (Dec 29, 2026). The wave may move to the front page one day.
-    { icon: "menu", label: "Open menu", act: at => { openLinesMenu(plugin, at, menuParts); }, beside: true },
-    { icon: "layout-dashboard", label: "Open the Workbench", act: table.open },
+    // Menu, Table and Chat are his names for them (Dec 30, 2026). One word each, so the iPhone's Voice Control hears "Tap Menu".
+    { icon: "menu", label: "Menu", act: at => { openLinesMenu(plugin, at, menuParts); }, beside: true },
+    { icon: tableIcon(), label: "Table", act: table.open },
     { icon: vaultDoor(), label: "Go to another vault", act: at => { openVaultMenu(app, ready.vaults(), at); } },
     // Leaves settings and pop-ups open, since those are what Claude needs to see.
     {
@@ -376,7 +377,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
     {
       icon: "audio-lines",
-      label: "Start a conversation. Tap twice to open the chat instead",
+      label: "Chat",
       act: run("Voice button", actions.startVoiceCall),
       twice: run("Chat button", actions.openChat),
     },

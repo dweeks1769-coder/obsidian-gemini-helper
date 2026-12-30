@@ -33,6 +33,14 @@ export function vaultDoor(): string {
   return DOOR;
 }
 
+const TABLE = "rpg-engine-table";
+
+/** A real table, seen a little from above, for the Workbench (Darren asked for one, Dec 30, 2026). */
+export function tableIcon(): string {
+  addIcon(TABLE, `<g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M24 24 H76 L94 48 H6 Z"/><path d="M14 50 V88 M86 50 V88 M32 50 V72 M68 50 V72"/></g>`);
+  return TABLE;
+}
+
 /** Every vault, from any screen. One that isn't made yet opens Obsidian's list of vaults, where it gets made. */
 export function openVaultMenu(app: App, vaults: Vault[], at: { x: number; y: number }): void {
   const here = app.vault.getName().toLowerCase();

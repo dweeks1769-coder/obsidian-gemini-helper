@@ -9,6 +9,11 @@ export function versionState(current: string, wanted: string): { good: boolean; 
   return isNewer(wanted, current) ? { good: false, words: `NEEDS UPDATE to ${wanted}` } : { good: true, words: "✅ Up to date" };
 }
 
+/** Lines for the front page from Claude's note, such as "Red: NEEDS YOUR YES, the Rule Book" for what needs Darren, or "Blue: NEW, the touch pad is in" for news. */
+export function parseFlags(note: string, color: "Red" | "Blue"): string[] {
+  return Array.from(note.matchAll(new RegExp(`^${color}:[ \\t]*([^,\\r\\n]+),[ \\t]*(\\S.*?)[ \\t]*\\r?$`, "gm")), ([, needs, what]) => `${needs.trim().toUpperCase()}: ${what}`);
+}
+
 /** Green when it's up to date and red when it isn't. Real colors, because his theme turns every named color green, red included. */
 export function paint(el: HTMLElement, good: boolean | undefined): void {
   if (good === undefined) el.style.removeProperty("color");

@@ -17,7 +17,7 @@ import { blocked, readMoves } from "./tidyFilesCore";
 import { drawToday } from "./today";
 import { readToday, type Today } from "./todayCore";
 import { parseVaults, type Vault } from "./vaultBoxes";
-import { paint, versionState } from "./versionLine";
+import { paint, parseFlags, versionState } from "./versionLine";
 import { parseEngine } from "./wantedUpdate";
 
 const NOTE = "Apply List.md";
@@ -58,6 +58,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
   let today: Today = { day: "", items: [] };
   let tomorrow: Today = { day: "", items: [] };
   let watch: Watched[] = [];
+  /** What needs Darren goes in red on the front page, and news goes in blue. */
+  let red: string[] = [], blue: string[] = [];
   /** The engine version Claude has ready. */
   let wanted = "";
   let busy = false;
@@ -88,6 +90,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       today = readToday(text);
       tomorrow = readToday(text, "Tomorrow");
       watch = parseWatch(text);
+      red = parseFlags(text, "Red");
+      blue = parseFlags(text, "Blue");
       jobs = parseJobs(text);
     } catch (error) {
       jobs = [];
@@ -256,8 +260,12 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     const others = createDiv({ cls: "gemini-helper-front-version" });
     const showState = () => {
       const late = behind(app);
-      others.setText(late?.length ? `NEEDS UPDATE: ${late.join(", ")}` : "");
-      others.toggle(!!late?.length);
+      const needs = [...red, ...late?.length ? [`NEEDS UPDATE: ${late.join(", ")}`] : []];
+      others.empty();
+      for (const text of needs) others.createDiv({ text });
+      // A real blue, because his theme turns every named color green.
+      for (const text of blue) others.createDiv({ text }).style.setProperty("color", "#4da3ff", "important");
+      others.toggle(needs.length + blue.length > 0);
       paint(others, false);
       const { good, words } = versionState(plugin.manifest.version, wanted);
       state.setText(words);
