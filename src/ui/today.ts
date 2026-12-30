@@ -8,7 +8,7 @@ export function drawToday(box: HTMLElement): (today: Today) => void {
     if (!items.length) return;
     const done = items.filter(({ mark }) => mark === "done"), left = items.filter(({ mark }) => mark !== "done");
     const head = box.createDiv({ cls: "gemini-helper-today-head" });
-    head.createSpan({ text: "TODAY" });
+    head.createSpan({ text: "WORK PLAN" });
     head.createSpan({ text: day });
     const add = (to: HTMLElement, { name, mark }: Today["items"][number]) => {
       const row = to.createDiv({ cls: `gemini-helper-today-row is-${mark}` });
