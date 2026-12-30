@@ -12,6 +12,8 @@ import { registerSafeJobs } from "./safeJobs";
 import { tapTwice } from "./tapTwice";
 import { filesFor, MOVES_KEY, tidy } from "./tidyFiles";
 import { blocked, readMoves } from "./tidyFilesCore";
+import { drawToday } from "./today";
+import { readToday, type Today } from "./todayCore";
 import { parseVaults, type Vault } from "./vaultBoxes";
 import { paint, versionState } from "./versionLine";
 import { parseEngine } from "./wantedUpdate";
@@ -47,6 +49,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
   let vaults: Vault[] = [];
   /** The jobs going on now, for the bar on the front page. */
   let live: LiveJob[] = [];
+  /** Today's to-do list, under the bar and over the Roadmap. */
+  let today: Today = { day: "", items: [] };
   /** The engine version Claude has ready. */
   let wanted = "";
   let busy = false;
@@ -74,6 +78,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       wants(wanted);
       vaults = parseVaults(text);
       live = readJobs(text);
+      today = readToday(text);
       jobs = parseJobs(text);
     } catch (error) {
       jobs = [];
@@ -245,7 +250,10 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     const box = createDiv({ cls: "gemini-helper-meter" });
     head.after(box);
     const fill = drawMeter(box);
-    const showMeter = () => { fill(live); };
+    const list = createDiv({ cls: "gemini-helper-today" });
+    box.after(list);
+    const fillToday = drawToday(list);
+    const showMeter = () => { fill(live); fillToday(today); };
     const line = createDiv({ cls: "gemini-helper-front-version" });
     spot.after(line);
     // The 3D rooms stand in one column down the right side, beside the links, so the page gets no longer.
