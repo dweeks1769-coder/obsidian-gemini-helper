@@ -325,18 +325,9 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   plugin.addCommand({ id: "sync-and-update", name: "Sync and update", icon: "refresh-cw", callback: () => { syncAndUpdate(plugin); } });
   plugin.addRibbonIcon("house", "Go home", goHome);
   const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void, doc: Document) => void; twice?: (doc: Document) => void; stay?: boolean }[] = [
-    // First, so it sits right under the house. That's where Darren wants it (Dec 29, 2026).
+    // Darren's order, from the house down (Dec 29, 2026). The wave may move to the front page one day.
     { icon: "layout-dashboard", label: "Open the table", act: table.open },
-    { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
-    { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
-    { icon: "menu", label: "Open menu", act: at => { openLinesMenu(plugin, at, menuParts); } },
     { icon: vaultDoor(), label: "Go to another vault", act: at => { openVaultMenu(app, ready.vaults(), at); } },
-    {
-      icon: "audio-lines",
-      label: "Start a conversation. Tap twice to open the chat instead",
-      act: run("Voice button", actions.startVoiceCall),
-      twice: run("Chat button", actions.openChat),
-    },
     // Leaves settings and pop-ups open, since those are what Claude needs to see.
     {
       icon: "eye",
@@ -345,6 +336,15 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       // The same thing, so a second tap out of habit can't land on whatever is behind the eye.
       twice: doc => { sendSnapshot(app, doc, () => startSync(app)); },
       stay: true,
+    },
+    { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
+    { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
+    { icon: "menu", label: "Open menu", act: at => { openLinesMenu(plugin, at, menuParts); } },
+    {
+      icon: "audio-lines",
+      label: "Start a conversation. Tap twice to open the chat instead",
+      act: run("Voice button", actions.startVoiceCall),
+      twice: run("Chat button", actions.openChat),
     },
   ];
 
