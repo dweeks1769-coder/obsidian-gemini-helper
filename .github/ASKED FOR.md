@@ -6,6 +6,12 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.147
+His go-ahead to Claude's suggestion, "I'd put the number in a small dark rectangle, with a plain white number inside.": "Okay, try it." (from Darren, Wednesday, Dec 30, 2026, 10:44 AM, on a call)
+
+Asked: "I don't like the one though. That's a little with the white lettering. I don't know. I don't like that." (from Darren, Wednesday, Dec 30, 2026, 10:44 AM, on a call)
+- file styles.source.css
+
 ## 0.1.146
 His yes to the line, "Drop the description, put a rectangle with a big number in the center of the bar, percent stays on the right. Build it, yes or no?": "Yes." (from Darren, Wednesday, Dec 30, 2026, 10:39 AM, on a call)
 
