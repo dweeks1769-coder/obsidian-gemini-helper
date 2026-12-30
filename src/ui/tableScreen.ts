@@ -3,9 +3,14 @@ import { PEOPLE, personFiles } from "../rooms/peopleFiles";
 import { MOVES, openPeopleStage, type MoveId } from "../rooms/peopleStage";
 import { claudeFolder } from "./phoneMap";
 import { flicked, freeTile, listed, parseCards, readSpots, SHOWS, spotFor, tidyAround, TILE, toPixels, writeSpots, type Card, type Spot, type Step } from "./tableCore";
+import { addTo, archiveTo, cardBlock, takeOut } from "./myCards";
+import { keepPictures } from "./sendPicture";
+import { tapTwice } from "./tapTwice";
 
 const TABLE = "Workspace/Table.md";
 const SPOTS = "Workspace/Table Layout.json";
+const MINE = "Workspace/My Cards.md";
+const OLD = "Workspace/My Cards Archive.md";
 /** Farther than this and a tap was really a drag. */
 const WOBBLE = 5;
 /** Held this long without moving, anywhere on a card, and it lifts, the way apps do on the Home Screen. Any sooner is a scroll or a spin. */
@@ -27,6 +32,7 @@ class TableScreen extends Modal {
   private list!: HTMLElement;
   /** Drawers he opened on the list stay open while the table is up. */
   private readonly openDrawers = new Set<string>();
+  private sheet: HTMLElement | undefined;
   private saving = 0;
   private reading: Promise<void> = Promise.resolve();
   private top = 1;
@@ -47,6 +53,7 @@ class TableScreen extends Modal {
     this.cardsButton.addEventListener("click", () => { this.showList(!this.list.hasClass("is-open")); });
     bar.createEl("button", { text: "Tidy up" }).addEventListener("click", () => { this.tidyUp(); });
     bar.createEl("button", { text: "Shrink all" }).addEventListener("click", () => { this.shrinkAll(); });
+    bar.createEl("button", { cls: "gemini-helper-table-close", text: "+", attr: { "aria-label": "Add a card of your own" } }).addEventListener("click", () => { this.addCard(); });
     // The X on the right end closes it, the way other apps do.
     bar.createEl("button", { cls: "gemini-helper-table-close", text: "✕", attr: { "aria-label": "Close the Workbench" } }).addEventListener("click", () => { this.close(); });
     this.table = contentEl.createDiv({ cls: "gemini-helper-table-top" });
@@ -69,7 +76,7 @@ class TableScreen extends Modal {
     }
     life.load();
     const changed = (file: { path: string }) => {
-      if (file.path === this.path(TABLE)) this.refresh();
+      if (file.path === this.path(TABLE) || file.path === this.path(MINE)) this.refresh();
       else for (const shown of this.cards.values()) if (shown.from.has(file.path)) this.fill(shown);
     };
     life.registerEvent(app.vault.on("create", changed));
@@ -101,8 +108,11 @@ class TableScreen extends Modal {
       const path = this.path(SPOTS);
       this.spots = readSpots(await vault.adapter.exists(path) ? await vault.adapter.read(path) : "");
     }
-    const file = vault.getAbstractFileByPath(this.path(TABLE));
-    const cards = file instanceof TFile ? parseCards(await vault.read(file)) : [];
+    const cards: Card[] = [];
+    for (const name of [TABLE, MINE]) {
+      const file = vault.getAbstractFileByPath(this.path(name));
+      if (file instanceof TFile) cards.push(...parseCards(await vault.read(file)));
+    }
     if (!this.table.isConnected) return;
     const wanted = new Set(cards.map(({ id }) => id));
     for (const [id, { box, life }] of this.cards) if (!wanted.has(id)) { life.unload(); box.remove(); this.cards.delete(id); }
@@ -117,7 +127,7 @@ class TableScreen extends Modal {
     }
     this.opened = true;
     this.countCards();
-    this.status.setText(cards.length ? "" : "The Workbench is empty. Claude hasn't put anything up.");
+    this.status.setText(cards.length ? "" : "The Workbench is empty. Tap the plus to add a card.");
   }
 
   /** Puts a new card on the table. */
@@ -276,6 +286,51 @@ class TableScreen extends Modal {
       shown.spot = { ...shown.spot, ...this.freeTile(shown) };
       this.size(shown, true);
     }
+  }
+
+  /** Changes one of his notes, or starts it. */
+  private async write(name: string, change: (text: string) => string): Promise<void> {
+    const { vault } = this.app, file = vault.getAbstractFileByPath(this.path(name));
+    if (file instanceof TFile) await vault.process(file, change);
+    else await vault.create(this.path(name), change(""));
+  }
+
+  /** A small sheet for a card of his own: words, photos, or both. */
+  private addCard(): void {
+    if (this.sheet) { this.sheet.remove(); this.sheet = undefined; return; }
+    this.showList(false);
+    const sheet = this.sheet = this.contentEl.createDiv({ cls: "gemini-helper-table-add" });
+    const close = () => { sheet.remove(); if (this.sheet === sheet) this.sheet = undefined; };
+    const head = sheet.createDiv({ cls: "gemini-helper-table-add-head" });
+    head.createSpan({ text: "NEW CARD" });
+    head.createEl("button", { text: "✕", attr: { "aria-label": "Close without adding" } }).addEventListener("click", close);
+    const box = sheet.createEl("textarea", { attr: { rows: "4", placeholder: "Type or talk. The first line is the card's name." } });
+    const count = sheet.createDiv({ cls: "gemini-helper-table-add-count" });
+    const row = sheet.createDiv({ cls: "gemini-helper-table-add-row" });
+    const pictures: string[] = [];
+    row.createEl("button", { text: "Add a photo" }).addEventListener("click", () => {
+      keepPictures(this.app, sheet.ownerDocument, paths => { pictures.push(...paths); count.setText(pictures.length === 1 ? "✅ 1 photo added" : `✅ ${pictures.length} photos added`); });
+    });
+    row.createEl("button", { cls: "mod-cta", text: "Put it up" }).addEventListener("click", () => {
+      const text = box.value.trim();
+      if (!text && !pictures.length) { count.setText("Type something or add a photo first."); return; }
+      const block = cardBlock({ text, pictures }, new Date());
+      // The words stay in the box until the card is safely saved.
+      this.write(MINE, note => addTo(note, block)).then(close, (error: unknown) => { count.setText(`❌ It couldn't be saved: ${error instanceof Error ? error.message : String(error)}`); });
+    });
+  }
+
+  /** Into the archive first and off the Workbench second, so a card can't get lost in between. */
+  private archive(card: Card): void {
+    const move = async () => {
+      const { vault } = this.app, file = vault.getAbstractFileByPath(this.path(MINE));
+      const out = file instanceof TFile ? takeOut(await vault.read(file), card.source) : undefined;
+      if (!out) throw new Error("the card wasn't in the note");
+      await this.write(OLD, note => archiveTo(note, out.block, new Date()));
+      await this.write(MINE, note => takeOut(note, card.source)?.note ?? note);
+      new Notice(`${card.title} is in the archive.`);
+    };
+    move().catch((error: unknown) => { new Notice(`❌ It couldn't be archived: ${error instanceof Error ? error.message : String(error)}`, 15_000); });
   }
 
   /** Lays the open cards out so none of them overlap, over a neat row of squares. Any that don't fit turn into squares too. */
@@ -443,6 +498,10 @@ class TableScreen extends Modal {
     await MarkdownRenderer.render(app, text, fresh, source, life);
     if (turn !== shown.turn) return;
     const { scrollTop } = shown.body;
+    if (card.id.startsWith("mine-")) {
+      const old = fresh.createEl("button", { cls: "gemini-helper-card-archive", text: "Archive this card" });
+      tapTwice(old, () => { this.archive(card); }, 5000, "Tap again to archive it");
+    }
     shown.body.replaceChildren(fresh);
     shown.body.scrollTop = scrollTop;
   }

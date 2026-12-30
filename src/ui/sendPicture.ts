@@ -62,8 +62,8 @@ export function sendSnapshot(app: App, doc: Document, sync: () => boolean): void
   }, 200);
 }
 
-/** Opens his photos, and puts what he picks where Claude can see it. Nothing is sent until he picks. */
-export function sendPicture(app: App, doc: Document, sync: () => boolean): void {
+/** Opens his photos and hears what he picked. */
+function pick(doc: Document, picked: (files: File[]) => void): void {
   const input = doc.createElement("input");
   input.type = "file";
   input.accept = "image/*";
@@ -75,8 +75,32 @@ export function sendPicture(app: App, doc: Document, sync: () => boolean): void 
   input.addEventListener("change", () => {
     const files = Array.from(input.files ?? []);
     input.remove();
-    if (!files.length) return;
-    deliver(app, files.map(file => () => shrink(doc, file)), sync, "picture").catch((error: unknown) => { new Notice(`❌ That picture didn't go: ${error instanceof Error ? error.message : String(error)}`, 15_000); });
+    if (files.length) picked(files);
   });
   input.click();
+}
+
+/** Opens his photos, and puts what he picks where Claude can see it. Nothing is sent until he picks. */
+export function sendPicture(app: App, doc: Document, sync: () => boolean): void {
+  pick(doc, files => {
+    deliver(app, files.map(file => () => shrink(doc, file)), sync, "picture").catch((error: unknown) => { new Notice(`❌ That picture didn't go: ${error instanceof Error ? error.message : String(error)}`, 15_000); });
+  });
+}
+
+/** Opens his photos for a card of his own. The pictures are kept in the vault, and he hears where. */
+export function keepPictures(app: App, doc: Document, kept: (paths: string[]) => void): void {
+  pick(doc, files => {
+    const keep = async () => {
+      const folder = normalizePath(`${claudeFolder(app)}/Workspace/My Pictures`);
+      if (!await app.vault.adapter.exists(folder)) await app.vault.createFolder(folder);
+      const when = new Date(), paths: string[] = [];
+      for (const [index, file] of files.entries()) {
+        const path = `${folder}/${pictureName(when, index)}`;
+        await app.vault.createBinary(path, await shrink(doc, file));
+        paths.push(path);
+      }
+      kept(paths);
+    };
+    keep().catch((error: unknown) => { new Notice(`❌ That picture couldn't be added: ${error instanceof Error ? error.message : String(error)}`, 15_000); });
+  });
 }

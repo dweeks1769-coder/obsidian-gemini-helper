@@ -2867,6 +2867,7 @@
   -webkit-user-select: none;
 }
 .gemini-helper-home-button svg { width: 22px; height: 22px; }
+.gemini-helper-home-stack .gemini-helper-home-button.is-held { border-color: #ffb000; color: #ffb000; transform: scale(1.15); }
 .gemini-helper-home-stack .gemini-helper-home-button.is-house { width: 54px; height: 54px; }
 .gemini-helper-home-button.is-house svg { width: 28px; height: 28px; }
 .gemini-helper-home-stack[data-ready]::after {
@@ -3039,9 +3040,9 @@
 /* The table: a dark felt top, cards he can slide, shrink and stretch. Small controls, so the table gets the room */
 .gemini-helper-table .modal-content { display: flex; flex-direction: column; padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); background: #17201b; }
 /* The buttons reach down to the first row of dots */
-.gemini-helper-table-bar { flex: none; display: flex; align-items: stretch; gap: 6px; padding: calc(env(safe-area-inset-top, 0px) + 4px) 10px 0; }
+.gemini-helper-table-bar { flex: none; display: flex; align-items: stretch; gap: 4px; padding: calc(env(safe-area-inset-top, 0px) + 4px) 10px 0; }
 .gemini-helper-table-bar button { flex: 1 1 auto; min-width: 0; width: auto; height: 44px; min-height: 0; margin: 0; padding: 0 4px; border: 1px solid rgba(255, 226, 173, 0.35); border-radius: 12px; background: #231d16; box-shadow: none; color: #ffe2ad; font-size: 13px; letter-spacing: 0; line-height: 1; white-space: nowrap; }
-.gemini-helper-table-bar button.gemini-helper-table-close { flex: none; width: 48px; padding: 0; font-size: 19px; }
+.gemini-helper-table-bar button.gemini-helper-table-close { flex: none; width: 42px; padding: 0; font-size: 19px; }
 /* Ours sits in the row, so Obsidian's own would be a second one */
 .modal.gemini-helper-table .modal-close-button,
 .modal.gemini-helper-table > :not(.modal-content),
@@ -3049,6 +3050,16 @@
 .gemini-helper-table-status { position: absolute; top: 45%; left: 24px; right: 24px; color: rgba(255, 226, 173, 0.7); text-align: center; pointer-events: none; }
 .gemini-helper-table-list { position: absolute; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 54px); left: calc(env(safe-area-inset-left, 0px) + 10px); right: calc(env(safe-area-inset-right, 0px) + 10px); display: none; flex-direction: column; max-height: 70%; padding: 6px; border: 1px solid var(--interactive-accent); border-radius: 12px; background: var(--background-primary); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65); color: var(--text-normal); overflow-y: auto; overscroll-behavior: contain; }
 .gemini-helper-table-list.is-open { display: flex; }
+/* The sheet for a card of his own. Up top, so the keyboard doesn't cover it. */
+.gemini-helper-table-add { position: absolute; z-index: 6; top: calc(env(safe-area-inset-top, 0px) + 54px); left: calc(env(safe-area-inset-left, 0px) + 10px); right: calc(env(safe-area-inset-right, 0px) + 10px); padding: 6px 12px 12px; border: 1px solid var(--interactive-accent); border-radius: 12px; background: var(--background-primary); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65); color: var(--text-normal); }
+.gemini-helper-table-add-head { display: flex; align-items: center; justify-content: space-between; font-size: 16px; font-weight: 700; }
+.gemini-helper-table-add button { height: 44px; min-height: 0; margin: 0; }
+.gemini-helper-table-add-head button { width: 44px; padding: 0; border: none !important; background: transparent; box-shadow: none; color: var(--text-normal); font-size: 20px; }
+.gemini-helper-table-add textarea { display: block; width: 100%; font-size: 16px; resize: none; }
+.gemini-helper-table-add-count { min-height: 26px; padding: 4px 0; font-size: 14px; }
+.gemini-helper-table-add-row { display: flex; gap: 10px; }
+.gemini-helper-table-add-row button { flex: 1 1 0; }
+.gemini-helper-card-archive { display: block; width: 100%; height: 44px; margin: 14px 0 0; }
 .gemini-helper-table-list button.gemini-helper-table-row { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: auto; min-height: 46px; flex: none; margin: 0; padding: 4px 10px; border: none; border-radius: 8px; background: transparent; box-shadow: none; color: var(--text-normal); font-size: 15px; text-align: left; }
 .gemini-helper-table-row.is-drawer { font-weight: 700; }
 .gemini-helper-table-row-icon { display: flex; flex: none; color: var(--interactive-accent); }

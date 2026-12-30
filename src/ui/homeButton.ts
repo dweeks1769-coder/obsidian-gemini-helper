@@ -168,6 +168,9 @@ interface RibbonItem { title?: string; icon?: string; hidden?: boolean; callback
 
 interface NamedCommand { id: string; name: string }
 
+/** Long enough that a slow tap isn't a hold. */
+const HOLD_MS = 500;
+
 /** Finds BRAT's "check and update" command and Easy Git's sync command by name, so their ids can change. */
 export function findSyncCommands(commands: NamedCommand[]): { update?: string; sync?: string } {
   const unsafe = /delete|reset|clear|force|restore|only check|don't/i;
@@ -341,7 +344,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   plugin.addCommand({ id: "send-snapshot", name: "Send Claude a snapshot of this screen", icon: "camera", callback: () => { sendSnapshot(app, activeDocument, () => startSync(app)); } });
   plugin.addCommand({ id: "sync-and-update", name: "Sync and update", icon: "refresh-cw", callback: () => { syncAndUpdate(plugin); } });
   plugin.addRibbonIcon("house", "Go home", goHome);
-  const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void, doc: Document) => void; twice?: (doc: Document) => void; stay?: boolean; /** Stands beside the house instead of in the column under it. */ beside?: boolean }[] = [
+  const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void, doc: Document) => void; twice?: (doc: Document) => void; stay?: boolean; /** What holding it down does. */ hold?: (doc: Document) => void; /** Stands beside the house instead of in the column under it. */ beside?: boolean }[] = [
     // Darren's order, from the house down (Dec 29, 2026). The wave may move to the front page one day.
     { icon: "menu", label: "Open menu", act: at => { openLinesMenu(plugin, at, menuParts); }, beside: true },
     { icon: "layout-dashboard", label: "Open the Workbench", act: table.open },
@@ -353,6 +356,8 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       act: (_at, _home, doc) => { sendSnapshot(app, doc, () => startSync(app)); },
       // The same thing, so a second tap out of habit can't land on whatever is behind the eye.
       twice: doc => { sendSnapshot(app, doc, () => startSync(app)); },
+      // Held down, it opens his photos and the camera instead.
+      hold: doc => { sendPicture(app, doc, () => startSync(app)); },
       stay: true,
     },
     { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
@@ -454,7 +459,8 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       const side = doc.createElement("div");
       side.className = "gemini-helper-home-side";
       stack.appendChild(side);
-      for (const { icon, label, act, twice, stay, beside } of shortcuts) {
+      const holds = new Map<Element, () => void>();
+      for (const { icon, label, act, twice, stay, hold, beside } of shortcuts) {
         // Picking a shortcut closes whatever is in the way, does its job and folds the rest away again.
         const pick = (action: () => void) => () => { clearThen(doc, action); };
         const once = () => {
@@ -466,11 +472,12 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
           }
           clearThen(doc, () => { act({ x: left, y: top }, () => { clearThen(doc, goHome); }, doc); });
         };
-        addButton(beside ? side : extras, icon, label, twice ? tapCounter(once, stay ? () => { foldAll(); twice(doc); } : pick(() => { twice(doc); }), timers) : once);
+        const made = addButton(beside ? side : extras, icon, label, twice ? tapCounter(once, stay ? () => { foldAll(); twice(doc); } : pick(() => { twice(doc); }), timers) : once);
+        if (hold) holds.set(made, () => { foldAll(); hold(doc); });
       }
 
       // Fingers are followed by hand: iPhones drop the browser's own click when a tap wobbles.
-      let press: { id: number; x: number; y: number; dx: number; dy: number; button?: Element; dragged: boolean } | undefined;
+      let press: { id: number; x: number; y: number; dx: number; dy: number; button?: Element; dragged: boolean; held: boolean; timer: number } | undefined;
       let lastPress = -Infinity;
       const buttonAt = (target: EventTarget | null) => (target as Element | null)?.closest(".gemini-helper-home-button") ?? undefined;
       plugin.registerDomEvent(stack, "pointerdown", event => {
@@ -485,7 +492,16 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
           dy: event.clientY - (box.top + HOUSE / 2),
           button: buttonAt(event.target),
           dragged: false,
+          held: false,
+          timer: 0,
         };
+        const { button } = press, mine = press;
+        // A button that can be held lights up once it's been held long enough.
+        if (button && holds.has(button)) press.timer = win.setTimeout(() => {
+          if (press !== mine || mine.dragged) return;
+          mine.held = true;
+          button.classList.add("is-held");
+        }, HOLD_MS);
         stack.setPointerCapture(event.pointerId);
       });
       plugin.registerDomEvent(stack, "pointermove", event => {
@@ -502,15 +518,19 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       };
       plugin.registerDomEvent(stack, "pointerup", event => {
         if (!press || event.pointerId !== press.id) return;
-        const { dragged, button } = press;
+        const { dragged, button, held, timer } = press;
         press = undefined;
+        win.clearTimeout(timer);
+        button?.classList.remove("is-held");
         lastPress = win.performance.now();
         if (dragged) saveSpot();
         // Waits for the finger to be fully up: closing a page any sooner lets the tap fall through to the one behind it.
-        else if (button) window.setTimeout(() => { taps.get(button)?.(); }, 20);
+        else if (button) window.setTimeout(() => { (held ? holds : taps).get(button)?.(); }, 20);
       });
       plugin.registerDomEvent(stack, "pointercancel", () => {
         if (press?.dragged) saveSpot();
+        if (press) win.clearTimeout(press.timer);
+        press?.button?.classList.remove("is-held");
         press = undefined;
       });
       // Stops the page from sliding along with a drag, and the leftover click from landing on whatever is behind a button that just folded away.
