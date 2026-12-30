@@ -21,11 +21,16 @@ export function stackHeight(count: number): number {
   return count * BUTTON + (count - 1) * GAP;
 }
 
+/** How high the house can go: the very top, beside the Dynamic Island, while Obsidian's own buttons are away (Darren, Dec 30, 2026). When they're back, or a pop-up such as Settings is open, it stays below them so it can't get stuck. */
+export function topEdge(page: Document): number {
+  return page.body.classList.contains("is-hidden-nav") && !page.querySelector(".modal-container") ? 0 : TOP;
+}
+
 /** Top-left corner of the house in pixels, always fully on screen and clear of the native buttons. It never moves when the shortcuts open. */
-export function spotToPixels(spot: HomeSpot, width: number, height: number): { left: number; top: number } {
+export function spotToPixels(spot: HomeSpot, width: number, height: number, highest = TOP): { left: number; top: number } {
   return {
     left: clamp(spot.x * width - HOUSE / 2, EDGE, width - HOUSE - EDGE),
-    top: clamp(spot.y * height - HOUSE / 2, TOP, lowEdge(height) - HOUSE),
+    top: clamp(spot.y * height - HOUSE / 2, highest, lowEdge(height) - HOUSE),
   };
 }
 

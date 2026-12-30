@@ -1,5 +1,5 @@
 import { Menu, Notice, Platform, setIcon, type App, type Plugin, type TFile, type WorkspaceLeaf } from "obsidian";
-import { BUTTON, GAP, HOUSE, isDrag, opensUp, pointToSpot, readSpot, spotToPixels } from "./homeButtonPosition";
+import { BUTTON, GAP, HOUSE, isDrag, opensUp, pointToSpot, readSpot, spotToPixels, topEdge } from "./homeButtonPosition";
 import { keepTouches } from "./keepTouches";
 import { tapCounter } from "./tapCounter";
 import { registerHomeLock, type HomeLock } from "./homeLock";
@@ -427,7 +427,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       const size = () => ({ width: doc.documentElement.clientWidth || win.innerWidth, height: win.innerHeight });
       const place = () => {
         const { width, height } = size();
-        const { left, top } = spotToPixels(spot, width, height);
+        const { left, top } = spotToPixels(spot, width, height, topEdge(doc));
         stack.style.left = `${left}px`;
         stack.style.top = `${top}px`;
         stack.classList.toggle("opens-up", opensUp(top, height, shortcuts.filter(({ beside }) => !beside).length));

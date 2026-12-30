@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { findHomePath, findSyncCommands } from "./homeButton";
-import { BOTTOM, DEFAULT_SPOT, isDrag, opensUp, pointToSpot, readSpot, spotToPixels, stackHeight, TOP } from "./homeButtonPosition";
+import { BOTTOM, DEFAULT_SPOT, isDrag, opensUp, pointToSpot, readSpot, spotToPixels, stackHeight, TOP, topEdge } from "./homeButtonPosition";
 import { dueForUpdate } from "./autoUpdate";
 import { tapCounter } from "./tapCounter";
 import { needsLock, needsRelease, registerHomeLock } from "./homeLock";
@@ -160,6 +160,13 @@ describe("home button position", () => {
       expect(spotToPixels({ x, y: 0 }, 430, 932).top).toBe(TOP);
       expect(spotToPixels({ x, y: 1 }, 430, 932).top + 54).toBe(932 - BOTTOM);
     }
+  });
+  it("goes all the way to the top only while Obsidian's buttons are away and nothing is popped up", () => {
+    const page = (away: boolean, popup: boolean) => ({ body: { classList: { contains: (name: string) => away && name === "is-hidden-nav" } }, querySelector: () => popup ? {} : null }) as unknown as Document;
+    const top = (away: boolean, popup: boolean) => spotToPixels({ x: 1, y: 0 }, 430, 932, topEdge(page(away, popup))).top;
+    expect(top(true, false)).toBe(0);
+    expect(top(false, false)).toBe(TOP);
+    expect(top(true, true)).toBe(TOP);
   });
   it("lands with the house where it was dropped", () => {
     expect(spotToPixels(pointToSpot(200, 400, 393, 852), 393, 852)).toEqual({ left: 173, top: 373 });

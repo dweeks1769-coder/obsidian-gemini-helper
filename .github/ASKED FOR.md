@@ -6,6 +6,13 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.153
+His "Yes." (from Darren, Wednesday, Dec 30, 2026, 11:26 AM, on a call) to the exact line, "When Obsidian's top buttons are hidden, the house can go all the way up to just under the clock." Then he changed where it stops, in the words below.
+
+Asked: "What clock? It should be all the way. It should be able to go all the way to the top." "With it, top, yeah, where the dynamic island is." (from Darren, Wednesday, Dec 30, 2026, 11:26 AM, on a call)
+- file src/ui/homeButton.ts
+- file src/ui/homeButtonPosition.ts
+
 ## 0.1.152
 His go-ahead to both: "Do it. Finish it up and do a waypoint." (from Darren, Wednesday, Dec 30, 2026, 11:23 AM, on a call)
 
