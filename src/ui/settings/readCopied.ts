@@ -21,3 +21,21 @@ export function withLimit<T>(work: Promise<T>, ms: number): Promise<T | undefine
     work.then(value => { stop(); resolve(value); }, (error: unknown) => { stop(); reject(error instanceof Error ? error : new Error(String(error))); });
   });
 }
+
+/** Obsidian's phone app is built on Capacitor, whose own clipboard works where the web page's is refused. */
+async function phoneClipboard(): Promise<string | undefined> {
+  const { Capacitor } = window as unknown as { Capacitor?: { Plugins?: { Clipboard?: { read?: () => Promise<{ value?: string }> } } } };
+  return (await Capacitor?.Plugins?.Clipboard?.read?.())?.value;
+}
+
+/** Long enough to answer when the phone asks whether pasting is all right. */
+const PASTE_WAIT_MS = 30_000;
+
+/** What he copied, straight from the phone. Pasting into a hidden box can do nothing at all on an iPhone. */
+export function readPhone(doc: Document): Promise<{ text: string; tried: string[] } | undefined> {
+  return withLimit(readCopied([
+    ["phone", () => phoneClipboard()],
+    ["page", () => doc.defaultView?.navigator.clipboard?.readText()],
+    ["app", () => window.navigator.clipboard?.readText()],
+  ]), PASTE_WAIT_MS);
+}

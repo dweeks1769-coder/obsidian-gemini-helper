@@ -13,6 +13,7 @@ import { tapTwice } from "./tapTwice";
 import { filesFor, MOVES_KEY, tidy } from "./tidyFiles";
 import { blocked, readMoves } from "./tidyFilesCore";
 import { parseVaults, type Vault } from "./vaultBoxes";
+import { paint, versionState } from "./versionLine";
 import { parseEngine } from "./wantedUpdate";
 import type { Door } from "../rooms/roomScreen";
 
@@ -46,6 +47,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
   let vaults: Vault[] = [];
   /** The jobs going on now, for the bar on the front page. */
   let live: LiveJob[] = [];
+  /** The engine version Claude has ready. */
+  let wanted = "";
   let busy = false;
   /** The rename a job just started, so the job can wait and see whether it worked. */
   let naming: Promise<void> | undefined;
@@ -67,7 +70,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       const file = app.vault.getAbstractFileByPath(notePath());
       const text = file instanceof TFile ? await app.vault.read(file) : "";
       buffer = parseBuffer(text);
-      wants(parseEngine(text));
+      wanted = parseEngine(text);
+      wants(wanted);
       vaults = parseVaults(text);
       live = readJobs(text);
       jobs = parseJobs(text);
@@ -230,7 +234,13 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     const spot = el.createDiv({ cls: "gemini-helper-apply-spot" });
     if (!ROADMAP.test(section.text)) el.prepend(spot);
     // The engine's version goes right under the page's title, and the Roadmap's right above the Roadmap link.
-    const head = createDiv({ cls: "gemini-helper-front-version", text: `${plugin.manifest.name} ${plugin.manifest.version}` });
+    const head = createDiv({ cls: "gemini-helper-front-version", text: `${plugin.manifest.name} ${plugin.manifest.version} ` });
+    const state = head.createSpan();
+    const showState = () => {
+      const { good, words } = versionState(plugin.manifest.version, wanted);
+      state.setText(words);
+      paint(state, good);
+    };
     el.prepend(head);
     const box = createDiv({ cls: "gemini-helper-meter" });
     head.after(box);
@@ -277,9 +287,11 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     top.registerEvent(app.vault.on("modify", file => { if (file.path === findRoadmap(app, ctx.sourcePath)?.path) showVersion(); }));
     // Links are only known once Obsidian has read the notes, which can be after the page is drawn.
     top.registerEvent(app.metadataCache.on("resolved", showVersion));
-    top.onunload = () => { cards.delete(showMeter); };
+    top.onunload = () => { cards.delete(showMeter); cards.delete(showState); };
     cards.add(showMeter);
     showMeter();
+    cards.add(showState);
+    showState();
     ctx.addChild(top);
     const draw = () => { drawInto(spot, ""); };
     const child = new MarkdownRenderChild(spot);

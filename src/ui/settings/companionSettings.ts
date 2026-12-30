@@ -4,19 +4,14 @@ import { t } from "src/i18n";
 import { answered, askDoor, COMPANION_SECRETS, DOORS, explain, keyProblem, savedWords, type Line, type Post } from "src/core/companions";
 import type { SettingsContext } from "./settingsContext";
 import { judge, type Health } from "src/core/keyHealth";
-import { addKeyLine, eyeOnTheRight, refreshKeyLines, saveHealth } from "./keyStatus";
-import { readCopied, withLimit } from "./readCopied";
+import { addKeyLine, eyeOnTheRight, refreshKeyLines, saveHealth, xInTheBox } from "./keyStatus";
+import { readPhone } from "./readCopied";
+import { addVersionLine } from "../versionLine";
 
 const post: Post = async (url, headers, body) => {
   const { status, text } = await requestUrl({ url, method: "POST", headers, body, throw: false });
   return { status, text };
 };
-
-/** Obsidian's phone app is built on Capacitor, whose own clipboard works where the web page's is refused. */
-async function phoneClipboard(): Promise<string | undefined> {
-  const { Capacitor } = window as unknown as { Capacitor?: { Plugins?: { Clipboard?: { read?: () => Promise<{ value?: string }> } } } };
-  return (await Capacitor?.Plugins?.Clipboard?.read?.())?.value;
-}
 
 const HELLO: Line[] = [
   { role: "system", content: "You are a companion in a story. Answer in one short, friendly sentence." },
@@ -39,7 +34,6 @@ async function checkGoogle(key: string): Promise<{ health: Health; words: string
 }
 
 /** Long enough to read and answer the iPhone's own question about pasting. */
-const PASTE_WAIT_MS = 30_000;
 
 /** Claude reads this, so nobody has to show the screen after a test. It never holds a key. */
 async function logTest(app: App, lines: string[]): Promise<void> {
@@ -153,21 +147,7 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
       });
       text.inputEl.type = "password";
       text.inputEl.setAttribute("autocomplete", "off");
-      // The X sits inside the box at its right end, the way other apps do it.
-      // Set right here instead of in the stylesheet: Obsidian's rules for phones reach into settings, and they stretched it over the key.
-      const holder = createDiv({ cls: "gemini-helper-key-box" });
-      holder.setCssStyles({ position: "relative", display: "block" });
-      text.inputEl.replaceWith(holder);
-      holder.append(text.inputEl);
-      text.inputEl.setCssStyles({ width: "100%", maxWidth: "100%", margin: "0", paddingRight: "44px" });
-      // Not a real button, so no button style can stretch it, fill it in or push it out of the box.
-      remove = holder.createSpan({ text: "✕", attr: { role: "button", tabindex: "0", "aria-label": `Erase the ${name} key` } });
-      remove.setCssStyles({
-        position: "absolute", top: "0", right: "0", bottom: "0", zIndex: "2", width: "42px", display: "flex", alignItems: "center", justifyContent: "center",
-        color: "var(--text-normal)", fontSize: "17px", lineHeight: "1", cursor: "pointer",
-      });
-      remove.addEventListener("click", () => { erase(); });
-      remove.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); erase(); } });
+      ({ remove } = xInTheBox(text.inputEl, name, () => { erase(); }));
     });
     const erase = () => {
       const problem = store("");
@@ -192,11 +172,7 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
       button.setButtonText("Pasting...");
       show("⏳ Asking the phone for what you copied. If it asks, tap Allow Paste.");
       try {
-        const copied = await withLimit(readCopied([
-          ["phone", () => phoneClipboard()],
-          ["page", () => button.buttonEl.ownerDocument.defaultView?.navigator.clipboard?.readText()],
-          ["app", () => window.navigator.clipboard?.readText()],
-        ]), PASTE_WAIT_MS);
+        const copied = await readPhone(button.buttonEl.ownerDocument);
         if (copied?.text) await keep(copied.text);
         else tell(false, `Nothing came through. Copy the key again, or press and hold the box and paste. For Claude: ${copied ? copied.tried.join("; ") : "the phone never answered"}`);
       } finally {
@@ -208,6 +184,8 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
 
     show();
   }
+
+  addVersionLine(plugin, containerEl);
 
   const results = containerEl.createEl("ul");
   let busy = false;

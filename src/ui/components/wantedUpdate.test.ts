@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { linkTarget, roadmapVersion } from "../roadmapVersion";
+import { versionState } from "../versionLine";
 import { dueForWanted, parseEngine, QUIET_MS, RETRY_MS } from "../wantedUpdate";
 
 describe("updates by themselves", () => {
@@ -21,5 +22,12 @@ describe("updates by themselves", () => {
     expect(roadmapVersion("# THE ROADMAP - VERSION 11.1 - DECEMBER 29, 2026\n\nVERSION 9")).toBe("11.1");
     expect(roadmapVersion("# Roadmap\n\nVERSION 9")).toBe("");
     expect(linkTarget("[[Claude/For Darren/The Roadmap|THE ROADMAP]]")).toBe("Claude/For Darren/The Roadmap");
+  });
+
+  it("says up to date or needs an update", () => {
+    expect(versionState("0.1.90", "0.1.90")).toEqual({ good: true, words: "✅ Up to date" });
+    expect(versionState("0.1.89", "0.1.90")).toEqual({ good: false, words: "NEEDS UPDATE to 0.1.90" });
+    expect(versionState("0.1.91", "0.1.90").good).toBe(true);
+    expect(versionState("0.1.90", "").good).toBe(true);
   });
 });
