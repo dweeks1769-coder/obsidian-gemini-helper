@@ -6,6 +6,105 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.134
+The whole update was read to him: press and hold the house, four more styles, the flashing purple question mark, "Needs your yes" on the bar, the new yellow (number 2), and the pictures that stay on GitHub.
+Asked: "Yes. Yes to all." (from Darren, Wednesday, Dec 30, 2026, on a call, about 8:37 AM, to the list with this update on it)
+
+Asked: "I was just thinking about purple too. Let's do that. Yeah." "I want the yellow changed, and I want the flashing thing." (from Darren, Wednesday, Dec 30, 2026, on a call)
+- file src/ui/applyList.ts
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- file src/ui/versionLine.ts
+- file styles.source.css
+- new Purple
+- new gemini-helper-mark gemini-helper-ask
+- new ? Needs your yes
+
+Asked: "I need to do this on the fly." "I should like press and hold." (from Darren, Wednesday, Dec 30, 2026, 8:35 AM, on a call). Hold the house, tap a style.
+- file src/ui/homeButton.ts
+
+Asked: "Or O for the icons." "Ooh, I'm liking P too." "Both M and K too." (from Darren, Wednesday, Dec 30, 2026, on a call)
+- file scripts/bundle-symbols.mjs
+- file src/ui/symbolPictures.ts
+- new Black, round steel rim
+- new Steel plate with bolts
+- new Gunmetal
+- new Blued steel
+
+The pictures behind his choices. They stay on GitHub. Amber and brass are the two he didn't pick, and they don't go to the phone.
+Asked: "But I want some more choices up there real quick." (from Darren, Wednesday, Dec 30, 2026, on a call)
+- file assets/symbols/source/concepts2.py
+- file assets/symbols/concepts/amber-camera.png
+- file assets/symbols/concepts/amber-folder.png
+- file assets/symbols/concepts/amber-gear.png
+- file assets/symbols/concepts/amber-house.png
+- file assets/symbols/concepts/amber-lock.png
+- file assets/symbols/concepts/amber-map.png
+- file assets/symbols/concepts/amber-wave.png
+- file assets/symbols/concepts/blackround-camera.png
+- file assets/symbols/concepts/blackround-folder.png
+- file assets/symbols/concepts/blackround-gear.png
+- file assets/symbols/concepts/blackround-house.png
+- file assets/symbols/concepts/blackround-lock.png
+- file assets/symbols/concepts/blackround-map.png
+- file assets/symbols/concepts/blackround-wave.png
+- file assets/symbols/concepts/blued-camera.png
+- file assets/symbols/concepts/blued-folder.png
+- file assets/symbols/concepts/blued-gear.png
+- file assets/symbols/concepts/blued-house.png
+- file assets/symbols/concepts/blued-lock.png
+- file assets/symbols/concepts/blued-map.png
+- file assets/symbols/concepts/blued-wave.png
+- file assets/symbols/concepts/brass-camera.png
+- file assets/symbols/concepts/brass-folder.png
+- file assets/symbols/concepts/brass-gear.png
+- file assets/symbols/concepts/brass-house.png
+- file assets/symbols/concepts/brass-lock.png
+- file assets/symbols/concepts/brass-map.png
+- file assets/symbols/concepts/brass-wave.png
+- file assets/symbols/concepts/gunmetal-camera.png
+- file assets/symbols/concepts/gunmetal-folder.png
+- file assets/symbols/concepts/gunmetal-gear.png
+- file assets/symbols/concepts/gunmetal-house.png
+- file assets/symbols/concepts/gunmetal-lock.png
+- file assets/symbols/concepts/gunmetal-map.png
+- file assets/symbols/concepts/gunmetal-wave.png
+- file assets/symbols/concepts/hexplate-camera.png
+- file assets/symbols/concepts/hexplate-folder.png
+- file assets/symbols/concepts/hexplate-gear.png
+- file assets/symbols/concepts/hexplate-house.png
+- file assets/symbols/concepts/hexplate-lock.png
+- file assets/symbols/concepts/hexplate-map.png
+- file assets/symbols/concepts/hexplate-wave.png
+- file assets/symbols/sets/blackround-camera.png
+- file assets/symbols/sets/blackround-folder.png
+- file assets/symbols/sets/blackround-gear.png
+- file assets/symbols/sets/blackround-house.png
+- file assets/symbols/sets/blackround-lock.png
+- file assets/symbols/sets/blackround-map.png
+- file assets/symbols/sets/blackround-wave.png
+- file assets/symbols/sets/blued-camera.png
+- file assets/symbols/sets/blued-folder.png
+- file assets/symbols/sets/blued-gear.png
+- file assets/symbols/sets/blued-house.png
+- file assets/symbols/sets/blued-lock.png
+- file assets/symbols/sets/blued-map.png
+- file assets/symbols/sets/blued-wave.png
+- file assets/symbols/sets/gunmetal-camera.png
+- file assets/symbols/sets/gunmetal-folder.png
+- file assets/symbols/sets/gunmetal-gear.png
+- file assets/symbols/sets/gunmetal-house.png
+- file assets/symbols/sets/gunmetal-lock.png
+- file assets/symbols/sets/gunmetal-map.png
+- file assets/symbols/sets/gunmetal-wave.png
+- file assets/symbols/sets/hexplate-camera.png
+- file assets/symbols/sets/hexplate-folder.png
+- file assets/symbols/sets/hexplate-gear.png
+- file assets/symbols/sets/hexplate-house.png
+- file assets/symbols/sets/hexplate-lock.png
+- file assets/symbols/sets/hexplate-map.png
+- file assets/symbols/sets/hexplate-wave.png
+
 ## 0.1.133
 Asked: "Yes. Yes." (from Darren, Wednesday, Dec 30, 2026, 7:47 AM, on a call, to building both parts of the safety net)
 - file .github/safety_net.py
