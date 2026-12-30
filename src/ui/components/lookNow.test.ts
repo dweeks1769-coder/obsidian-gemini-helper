@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueForLook, dueWhileScrolling, FRESH_MS, isExtra, MOST, movedOn, parseLook, placeOf } from "../lookNow";
+import { dueForLook, dueWhileScrolling, FRESH_MS, holdFor, isExtra, MOST, movedOn, parseLook, placeOf } from "../lookNow";
 
 describe("a picture when he says look", () => {
   const asked = "2026-12-30T17:41:05Z", then = Date.parse(asked);
@@ -58,5 +58,14 @@ describe("a picture when he says look", () => {
     expect(dueForLook({ ...moment, now: then - 10 * 60_000 })).toBe(false);
     expect(dueForLook({ ...moment, visible: false })).toBe(false);
     expect(dueForLook({ ...moment, asked: "" })).toBe(false);
+  });
+});
+
+describe("waiting for him to start scrolling", () => {
+  it("holds 10 seconds from the start, then 4 once he's under way", () => {
+    expect(holdFor(0)).toBe(10_000);
+    expect(holdFor(2_000)).toBe(8_000);
+    expect(holdFor(9_000)).toBe(4_000);
+    expect(holdFor(30_000)).toBe(4_000);
   });
 });

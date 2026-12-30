@@ -18,6 +18,10 @@ export function dueForLook({ asked, done, now, visible }: LookMoment): boolean {
 
 /** Once the page has been still this long, the pictures go out together. */
 export const STILL_MS = 4000;
+/** Time to read the banner and start scrolling before the first picture goes out alone (Darren, Dec 30, 2026). */
+export const START_MS = 10_000;
+/** How long to hold on from here. A stray nudge in the first 10 seconds never cuts them short. */
+export const holdFor = (sinceStart: number): number => Math.max(STILL_MS, START_MS - sinceStart);
 /** Enough for a long page, and few enough to send on a weak signal. */
 export const MOST = 8;
 

@@ -1,5 +1,5 @@
 import { normalizePath, Notice, type App } from "obsidian";
-import { dueWhileScrolling, isExtra, PAUSE_MS, placeOf, STILL_MS } from "./lookNow";
+import { dueWhileScrolling, holdFor, isExtra, PAUSE_MS, placeOf, STILL_MS } from "./lookNow";
 import { claudeFolder } from "./phoneMap";
 import { snapshot } from "./snapshot";
 
@@ -72,6 +72,7 @@ export function sendLook(app: App, doc: Document, sync: () => boolean): void {
   const win = doc.defaultView ?? window, taken: Promise<ArrayBuffer>[] = [], tops = new Map<Element, number>();
   /** Where each picture was taken, in the same order. */
   const spots: { page: Element | null; place: number }[] = [];
+  const began = Date.now();
   let still = 0, pause = 0;
   const take = (page: Element | null, place: number) => {
     spots.push({ page, place });
@@ -89,7 +90,7 @@ export function sendLook(app: App, doc: Document, sync: () => boolean): void {
   };
   const wait = () => {
     win.clearTimeout(still);
-    still = win.setTimeout(finish, STILL_MS);
+    still = win.setTimeout(finish, holdFor(Date.now() - began));
   };
   const scrolled = ({ target }: Event) => {
     const page = target === doc ? doc.scrollingElement : target as Element | null;
