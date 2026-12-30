@@ -1,5 +1,6 @@
 import { normalizePath, Notice, type App } from "obsidian";
 import { claudeFolder } from "./phoneMap";
+import { snapshot } from "./snapshot";
 
 const FOLDER = "Workspace/From Darren";
 /** Big enough to read small print in a screenshot, small enough to send on a weak signal. */
@@ -36,6 +37,31 @@ async function shrink(doc: Document, file: File): Promise<ArrayBuffer> {
   } finally { URL.revokeObjectURL(url); }
 }
 
+/** Puts finished pictures in the folder Claude looks in, and sends them. */
+async function deliver(app: App, pictures: (() => Promise<ArrayBuffer>)[], sync: () => boolean, one: string): Promise<void> {
+  const folder = normalizePath(`${claudeFolder(app)}/${FOLDER}`);
+  if (!await app.vault.adapter.exists(folder)) await app.vault.createFolder(folder);
+  const when = new Date();
+  for (const [index, picture] of pictures.entries()) await app.vault.createBinary(`${folder}/${pictureName(when, index)}`, await picture());
+  const what = pictures.length === 1 ? `Your ${one} is` : `${pictures.length} pictures are`;
+  new Notice(sync() ? `✅ ${what} on the way to Claude. Tell Claude: I sent a ${one}.` : `✅ ${what} saved. Tap Sync and update to send.`, 10_000);
+}
+
+let snapping = false;
+/** Two taps on the eye: a picture of the screen he's on, taken right then. */
+export function sendSnapshot(app: App, doc: Document, sync: () => boolean): void {
+  if (snapping) return;
+  snapping = true;
+  // Taken before anything is said, so no message covers the top of the screen.
+  window.setTimeout(() => {
+    const taken = snapshot(doc);
+    taken.then(() => { new Notice("📸 Snapshot taken. Sending it…"); }, () => { /* said below */ });
+    deliver(app, [() => taken], sync, "snapshot")
+      .catch((error: unknown) => { new Notice(`❌ That snapshot didn't work: ${error instanceof Error ? error.message : String(error)}`, 15_000); })
+      .finally(() => { snapping = false; });
+  }, 200);
+}
+
 /** Opens his photos, and puts what he picks where Claude can see it. Nothing is sent until he picks. */
 export function sendPicture(app: App, doc: Document, sync: () => boolean): void {
   const input = doc.createElement("input");
@@ -50,15 +76,7 @@ export function sendPicture(app: App, doc: Document, sync: () => boolean): void 
     const files = Array.from(input.files ?? []);
     input.remove();
     if (!files.length) return;
-    const send = async () => {
-      const folder = normalizePath(`${claudeFolder(app)}/${FOLDER}`);
-      if (!await app.vault.adapter.exists(folder)) await app.vault.createFolder(folder);
-      const when = new Date();
-      for (const [index, file] of files.entries()) await app.vault.createBinary(`${folder}/${pictureName(when, index)}`, await shrink(doc, file));
-      const what = files.length === 1 ? "Your picture is" : `${files.length} pictures are`;
-      new Notice(sync() ? `✅ ${what} on the way to Claude. Tell Claude: I sent a picture.` : `✅ ${what} saved. Tap Sync and update to send.`, 10_000);
-    };
-    send().catch((error: unknown) => { new Notice(`❌ That picture didn't go: ${error instanceof Error ? error.message : String(error)}`, 15_000); });
+    deliver(app, files.map(file => () => shrink(doc, file)), sync, "picture").catch((error: unknown) => { new Notice(`❌ That picture didn't go: ${error instanceof Error ? error.message : String(error)}`, 15_000); });
   });
   input.click();
 }

@@ -15,7 +15,7 @@ import { registerWantedUpdate } from "./wantedUpdate";
 import { openVaultMenu, vaultDoor } from "./vaultBoxes";
 import { registerWorkbench } from "./workbench";
 import { registerTable } from "./tableScreen";
-import { sendPicture } from "./sendPicture";
+import { sendPicture, sendSnapshot } from "./sendPicture";
 import { registerRooms, type Door } from "../rooms/roomScreen";
 import { testOnce } from "./settings/companionSettings";
 
@@ -157,6 +157,11 @@ async function toggleFiles(app: App): Promise<void> {
   await app.workspace.revealLeaf(files);
 }
 
+/** One with `careful` asks before it turns off, because nothing from Claude can reach the phone without it. */
+interface Switch { title: string; toggle: Toggle; careful?: string }
+const CAREFUL_MS = 15_000;
+let warned = -Infinity;
+
 interface RibbonItem { title?: string; icon?: string; hidden?: boolean; callback?: (event: MouseEvent) => unknown }
 
 interface NamedCommand { id: string; name: string }
@@ -190,7 +195,7 @@ function syncAndUpdate(plugin: Plugin): void {
 }
 
 /** The same list as Obsidian's three lines button. That list isn't in the public plugin API, so read it with care. */
-function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, goHome: () => void, version: string, lock: HomeLock, switches: { title: string; toggle: Toggle }[], showScreen: () => void, ready: { open: () => void; count: () => number }, rooms: Door[]): Menu {
+function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, goHome: () => void, version: string, lock: HomeLock, switches: Switch[], showScreen: () => void, ready: { open: () => void; count: () => number }, rooms: Door[]): Menu {
   const { app } = plugin;
   const { leftRibbon } = app.workspace as unknown as { leftRibbon?: { items?: RibbonItem[] } };
   const { commands } = app as App & { commands?: { executeCommandById?: (id: string) => boolean } };
@@ -200,10 +205,16 @@ function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, goHome: () 
   for (const { title, open, under } of rooms) if (!under) menu.addItem(entry => entry.setTitle(title).setIcon("box").onClick(open));
   menu.addItem(entry => entry.setTitle("Sync and update").setIcon("refresh-cw").onClick(() => { syncAndUpdate(plugin); }));
   menu.addItem(entry => entry.setTitle("Show Claude this screen").setIcon("eye").onClick(showScreen));
+  menu.addItem(entry => entry.setTitle("Send Claude a photo").setIcon("image").onClick(() => { sendPicture(app, activeDocument, () => startSync(app)); }));
   menu.addItem(entry => entry.setTitle(lock.isUnlocked() ? "Lock home page" : "Unlock home page to edit")
     .setIcon(lock.isUnlocked() ? "lock" : "lock-open").onClick(() => { lock.toggle(); }));
-  for (const { title, toggle } of switches) {
+  for (const { title, toggle, careful } of switches) {
     menu.addItem(entry => entry.setTitle(title).setChecked(toggle.isOn()).onClick(() => {
+      if (careful && toggle.isOn() && Date.now() - warned > CAREFUL_MS) {
+        warned = Date.now();
+        new Notice(`${title} is on, and it stays on. ${careful}`, CAREFUL_MS);
+        return;
+      }
       toggle.toggle();
       new Notice(`${title}: ${toggle.isOn() ? "on" : "off"}.`);
     }));
@@ -244,9 +255,9 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   };
   const lock = registerHomeLock(plugin);
   const goHome = run("Home button", () => openHome(app, lock.isUnlocked()));
-  const switches = [
+  const switches: Switch[] = [
     { title: "Open to home after a break", toggle: registerHomeReturn(plugin, goHome) },
-    { title: "Sync by itself", toggle: registerAutoSync(plugin, () => startSync(app)) },
+    { title: "Sync by itself", toggle: registerAutoSync(plugin, () => startSync(app)), careful: "To turn it off, open this menu and tap it again. Then nothing from Claude comes in until it's back on." },
     { title: "Stamp new notes", toggle: registerNoteStamp(plugin) },
   ];
   registerSyncMemory(plugin);
@@ -286,9 +297,10 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   });
   plugin.addCommand({ id: "go-home", name: "Go home", icon: "house", callback: goHome });
   plugin.addCommand({ id: "send-picture", name: "Send Claude a picture", icon: "image", callback: () => { sendPicture(app, activeDocument, () => startSync(app)); } });
+  plugin.addCommand({ id: "send-snapshot", name: "Send Claude a snapshot of this screen", icon: "camera", callback: () => { sendSnapshot(app, activeDocument, () => startSync(app)); } });
   plugin.addCommand({ id: "sync-and-update", name: "Sync and update", icon: "refresh-cw", callback: () => { syncAndUpdate(plugin); } });
   plugin.addRibbonIcon("house", "Go home", goHome);
-  const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void) => void; twice?: () => void; stay?: boolean }[] = [
+  const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void) => void; twice?: (doc: Document) => void; stay?: boolean }[] = [
     { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
     { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
     { icon: "menu", label: "Open menu", act: (at, home) => { openLinesMenu(plugin, at, home, plugin.manifest.version, lock, switches, phoneMap.showScreen, ready, rooms); } },
@@ -302,9 +314,9 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     // Leaves settings and pop-ups open, since those are what Claude needs to see.
     {
       icon: "eye",
-      label: "Show Claude this screen. Tap twice to send a picture from your photos",
+      label: "Show Claude this screen. Tap twice to send a snapshot of it",
       act: () => { phoneMap.showScreen(); },
-      twice: () => { sendPicture(app, activeDocument, () => startSync(app)); },
+      twice: doc => { sendSnapshot(app, doc, () => startSync(app)); },
       stay: true,
     },
     { icon: "layout-dashboard", label: "Open the table", act: table.open },
@@ -406,7 +418,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
           }
           clearThen(doc, () => { act({ x: left, y: top }, () => { clearThen(doc, goHome); }); });
         };
-        addButton(extras, icon, label, twice ? tapCounter(once, stay ? () => { foldAll(); twice(); } : pick(twice), timers) : once);
+        addButton(extras, icon, label, twice ? tapCounter(once, stay ? () => { foldAll(); twice(doc); } : pick(() => { twice(doc); }), timers) : once);
       }
 
       // Fingers are followed by hand: iPhones drop the browser's own click when a tap wobbles.
