@@ -1,18 +1,17 @@
 import { SYMBOL_PICTURES as picture } from "./symbolPictures";
-import { tableIcon } from "./vaultBoxes";
 
 /**
- * What's on each of the four buttons Darren is picking for (Dec 30, 2026). To put a pick in, change that one line.
- * House: picture["house-trees" | "house-boarded" | "house-three" | "house-camp" | "house-hut" | "house-castle"]
- * Vault: he picked the plain cog with VAULT under it, and asked for a new center: picture["vault-bolt" | "vault-rings" | "vault-beams" | "vault-light"] (or "vault-word", the first one)
- * Table: picture["table-workbench" | "table-toolbox"]
- * Chat: picture["wave-flat" | "wave-3d"]
+ * What's on the house's buttons. One artist drew them all, because Darren wants them "all from the same company" (Dec 30, 2026).
+ * To change companies, run scripts/bundle-symbols.mjs with its name. A button with no picture gets the iPhone's own emoji.
  */
 export const buttonSymbols = () => ({
-  House: "🏠", // not picked yet
-  Vault: "🔐", // not picked yet
-  Table: tableIcon(), // not picked yet
-  Chat: picture["wave-flat"], // his pick: B, light to deep blue
+  House: picture.house ?? "🏠",
+  Table: picture.map ?? "🗺️",
+  Vault: picture.lock ?? "🔐",
+  Camera: picture.camera ?? "📷",
+  Gear: picture.gear ?? "⚙️",
+  Folder: picture.folder ?? "📁",
+  Chat: picture.wave, // his pick: flat, light to deep blue
 });
 
 /** A picture comes as its own data. Anything else is an emoji or the name of a drawn icon. */

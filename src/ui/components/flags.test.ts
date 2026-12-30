@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { endingKeys, parseFlags } from "../versionLine";
+import { endingKeys, flashes, parseFlags } from "../versionLine";
 
 vi.mock("obsidian", () => ({ requestUrl: vi.fn(), normalizePath: (path: string) => path, Notice: class { /* nothing to show in a test */ }, TFile: class { /* no files in a test */ }, Menu: class { /* nothing to show in a test */ }, Modal: class { /* nothing to show in a test */ } }));
 
@@ -13,6 +13,10 @@ describe("keys that run out", () => {
 });
 
 describe("colored lines on the front page", () => {
+  it("flashes the fresh chat line and nothing else", () => {
+    const lines = parseFlags('Yellow: FRESH CHAT, this chat is getting long. Say "make a waypoint", then start a new chat\nYellow: PICK, the symbols', "Yellow");
+    expect(lines.map(flashes)).toEqual([true, false]);
+  });
   it("reads what it needs and what for", () => {
     expect(parseFlags("Engine: 0.1.124\r\nRed: Needs your yes, the Rule Book\r\nRed: NEEDS TESTING, 7 things, one at a time\nRed: nothing here\n", "Red")).toEqual([
       "NEEDS YOUR YES: the Rule Book", "NEEDS TESTING: 7 things, one at a time",

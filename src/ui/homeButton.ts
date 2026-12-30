@@ -364,7 +364,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     { icon: symbols.Vault, label: "Vault", act: at => { openVaultMenu(app, ready.vaults(), at); } },
     // Leaves settings and pop-ups open, since those are what Claude needs to see.
     {
-      icon: "📷",
+      icon: symbols.Camera,
       label: "Camera",
       act: () => { /* it asks which one */ },
       asks: [
@@ -375,8 +375,8 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       hold: doc => { sendPicture(app, doc, () => startSync(app)); },
       stay: true,
     },
-    { icon: "⚙️", label: "Gear, Settings", act: run("Settings button", () => openSettings(app)) },
-    { icon: "📁", label: "Folder", act: run("Files button", () => toggleFiles(app)) },
+    { icon: symbols.Gear, label: "Gear, Settings", act: run("Settings button", () => openSettings(app)) },
+    { icon: symbols.Folder, label: "Folder", act: run("Files button", () => toggleFiles(app)) },
     {
       // His waveform, back in place of the chat bubble (Darren, Dec 30, 2026).
       icon: symbols.Chat,

@@ -7,6 +7,10 @@ import { parseEngine } from "./wantedUpdate";
 /** Easier on the eyes than a bright yellow, and not orange (Darren, Dec 30, 2026). */
 export const SOFT_YELLOW = "#e3cf72";
 
+/** The FRESH CHAT line flashes, "to really grab my attention" (Darren, Dec 30, 2026). "box" flashes the whole box, "words" only the words. */
+export const FLASH: "box" | "words" = "box";
+export const flashes = (line: string): boolean => line.startsWith("FRESH CHAT:");
+
 /** What goes to the right of the version number. */
 export function versionState(current: string, wanted: string): { good: boolean; words: string } {
   return isNewer(wanted, current) ? { good: false, words: `NEEDS UPDATE to ${wanted}` } : { good: true, words: "✅ Up to date" };

@@ -20,7 +20,7 @@ import { readCheats, readToday, type Today } from "./todayCore";
 import { parseVaults, type Vault } from "./vaultBoxes";
 import { brokenKeys } from "./settings/keyStatus";
 import { DOORS } from "src/core/companions";
-import { endingKeys, paint, parseFlags, SOFT_YELLOW, versionState } from "./versionLine";
+import { endingKeys, FLASH, flashes, paint, parseFlags, SOFT_YELLOW, versionState } from "./versionLine";
 import { parseEngine } from "./wantedUpdate";
 
 const NOTE = "Apply List.md";
@@ -276,7 +276,15 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       for (const text of needs) others.createDiv({ text });
       // Real colors, because his theme turns every named one green.
       for (const [lines, color] of [[notes, SOFT_YELLOW], [green, "#2ee66b"]] as const) {
-        for (const text of lines) others.createDiv({ text: lines === notes ? `❗ ${text}` : text }).style.setProperty("color", color, "important");
+        for (const text of lines) {
+          const words = lines === notes ? `❗ ${text}` : text;
+          const line = others.createDiv({ text: words });
+          line.style.setProperty("color", color, "important");
+          if (lines !== notes || !flashes(text)) continue;
+          line.addClass("gemini-helper-flash", `is-${FLASH}`);
+          line.setAttribute("data-words", words);
+          line.style.setProperty("--flash", color);
+        }
       }
       others.toggle(needs.length + notes.length + green.length > 0);
       paint(others, false);

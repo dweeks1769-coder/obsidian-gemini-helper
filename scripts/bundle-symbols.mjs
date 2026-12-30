@@ -1,12 +1,25 @@
-// Writes the button pictures into a source file, because only main.js, manifest.json and styles.css reach the phone.
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+// Writes one company's button pictures into a source file, because only main.js, manifest.json and styles.css reach the phone.
+//   node scripts/bundle-symbols.mjs ms3d        ms3d, msflat, google, tw, om or line. "apple" puts in none, so the iPhone draws its own.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
+const credits = {
+  apple: "The iPhone draws these itself.",
+  ms3d: "Microsoft Fluent Emoji, Copyright (c) Microsoft Corporation, MIT License. The full text is in assets/symbols.",
+  msflat: "Microsoft Fluent Emoji, Copyright (c) Microsoft Corporation, MIT License. The full text is in assets/symbols.",
+  google: "Noto Color Emoji by Google, SIL Open Font License 1.1.",
+  tw: "Twemoji, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
+  om: "OpenMoji, CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/",
+  line: "Lucide, ISC License. The table and the vault are our own, in the same style.",
+};
+const set = process.argv[2];
+if (!credits[set]) throw new Error(`Pick one of: ${Object.keys(credits).join(", ")}`);
 const folder = new URL("../assets/symbols/", import.meta.url);
-const names = readdirSync(folder).filter(name => name.endsWith(".png")).sort();
-const lines = names.map(name => `  "${name.slice(0, -4)}": "data:image/png;base64,${readFileSync(new URL(name, folder)).toString("base64")}",`);
+const data = path => `data:image/png;base64,${readFileSync(new URL(path, folder)).toString("base64")}`;
+const pictures = ["house", "map", "lock", "camera", "gear", "folder"].filter(name => set !== "apple" && existsSync(new URL(`sets/${set}-${name}.png`, folder)))
+  .map(name => `  ${name}: "${data(`sets/${set}-${name}.png`)}",`);
 writeFileSync(new URL("../src/ui/symbolPictures.ts", import.meta.url), `// Made by scripts/bundle-symbols.mjs from assets/symbols. Don't edit it by hand.
-// house-* and table-toolbox: Microsoft Fluent Emoji, Copyright (c) Microsoft Corporation, MIT License. The full text is in assets/symbols.
-export const SYMBOL_PICTURES = {
-${lines.join("\n")}
-} as const;
+// Set: ${set}. ${credits[set]}
+export const SYMBOL_PICTURES: Partial<Record<"house" | "map" | "lock" | "camera" | "gear" | "folder", string>> & { wave: string } = {
+${pictures.map(line => `${line}\n`).join("")}  wave: "${data("wave-flat.png")}",
+};
 `);
