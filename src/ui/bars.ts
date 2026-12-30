@@ -9,7 +9,7 @@ const FADE_MS = 4000;
 const HIDDEN = "is-hidden-nav";
 
 /** Obsidian's bottom row. Not part of its public plugin tools, so every piece is checked before it's used. */
-interface Bar { hideNavigation?: () => void; restoreNavigation?: () => void; isVisible?: unknown }
+interface Bar { hideNavigation?: () => void; restoreNavigation?: () => void; isVisible?: unknown; /** While this is on, Obsidian leaves its buttons alone during a scroll. */ isHeld?: boolean }
 const barOf = (app: App): Bar | undefined => (app as App & { mobileNavbar?: Bar }).mobileNavbar;
 
 /** Names of what an object can do, never what's in it. */
@@ -34,12 +34,15 @@ export function registerBars(plugin: Plugin): void {
       try {
         if (hidden()) {
           held = true;
+          // Without this they come back on every scroll up (Darren, Dec 30, 2026: "every time I scroll down, those icons come back up").
+          if (bar && "isHeld" in bar) bar.isHeld = true;
           if (body.classList.contains(HIDDEN)) return;
           // Obsidian's own way, seen in the report from his phone. It takes the top and the bottom away together.
           if (bar?.hideNavigation) bar.hideNavigation();
           else body.classList.add(HIDDEN);
         } else if (held) {
           held = false;
+          if (bar && "isHeld" in bar) bar.isHeld = false;
           if (bar?.restoreNavigation) bar.restoreNavigation();
           body.classList.remove(HIDDEN);
         }
@@ -91,7 +94,11 @@ export function registerBars(plugin: Plugin): void {
       window.clearTimeout(fading);
       button.remove();
       if (!held) return;
-      try { barOf(app)?.restoreNavigation?.(); } catch { /* Obsidian redraws them itself on the next start */ }
+      try {
+        const bar = barOf(app);
+        if (bar && "isHeld" in bar) bar.isHeld = false;
+        bar?.restoreNavigation?.();
+      } catch { /* Obsidian redraws them itself on the next start */ }
       body.classList.remove(HIDDEN);
     });
   });
