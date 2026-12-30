@@ -16,7 +16,7 @@ import { openVaultMenu, vaultDoor } from "./vaultBoxes";
 import { registerWorkbench } from "./workbench";
 import { registerTable } from "./tableScreen";
 import { sendPicture, sendSnapshot } from "./sendPicture";
-import { registerRooms, type Door } from "../rooms/roomScreen";
+import { registerRooms } from "../rooms/roomScreen";
 import { testOnce } from "./settings/companionSettings";
 
 export { findHomePath };
@@ -194,18 +194,12 @@ function syncAndUpdate(plugin: Plugin): void {
   });
 }
 
-/** The same list as Obsidian's three lines button. That list isn't in the public plugin API, so read it with care. */
-function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, goHome: () => void, version: string, lock: HomeLock, switches: Switch[], showScreen: () => void, ready: { open: () => void; count: () => number }, rooms: Door[]): Menu {
-  const { app } = plugin;
+interface MenuParts { version: string; lock: HomeLock; switches: Switch[]; ready: { open: () => void; count: () => number } }
+
+/** What he needs now and then: the switches, the command palette, and everything on Obsidian's own three lines button. That list isn't in the public plugin API, so read it with care. */
+function addTheRest(menu: Menu, app: App, { lock, switches, version }: MenuParts): void {
   const { leftRibbon } = app.workspace as unknown as { leftRibbon?: { items?: RibbonItem[] } };
   const { commands } = app as App & { commands?: { executeCommandById?: (id: string) => boolean } };
-  const menu = new Menu();
-  menu.addItem(entry => entry.setTitle("Go home").setIcon("house").onClick(goHome));
-  if (ready.count()) menu.addItem(entry => entry.setTitle(`Claude has ${ready.count()} ready`).setIcon("list-checks").onClick(ready.open));
-  for (const { title, open, under } of rooms) if (!under) menu.addItem(entry => entry.setTitle(title).setIcon("box").onClick(open));
-  menu.addItem(entry => entry.setTitle("Sync and update").setIcon("refresh-cw").onClick(() => { syncAndUpdate(plugin); }));
-  menu.addItem(entry => entry.setTitle("Show Claude this screen").setIcon("eye").onClick(showScreen));
-  menu.addItem(entry => entry.setTitle("Send Claude a photo").setIcon("image").onClick(() => { sendPicture(app, activeDocument, () => startSync(app)); }));
   menu.addItem(entry => entry.setTitle(lock.isUnlocked() ? "Lock home page" : "Unlock home page to edit")
     .setIcon(lock.isUnlocked() ? "lock" : "lock-open").onClick(() => { lock.toggle(); }));
   for (const { title, toggle, careful } of switches) {
@@ -222,7 +216,7 @@ function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, goHome: () 
   menu.addSeparator();
   for (const item of leftRibbon?.items ?? []) {
     const { title, icon, hidden, callback } = item;
-    // Go home is already at the top.
+    // The house already does that one.
     if (hidden || !title || !callback || title === "Go home") continue;
     menu.addItem(entry => entry.setTitle(title).setIcon(icon ?? null).onClick(event => {
       callback(event instanceof MouseEvent ? event : new MouseEvent("click"));
@@ -233,6 +227,33 @@ function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, goHome: () 
     commands?.executeCommandById?.("command-palette:open");
   }));
   menu.addItem(entry => entry.setTitle(`RPG Engine version ${version}`).setIcon("info").onClick(() => { new Notice(`RPG Engine version ${version}`); }));
+}
+
+/** Short on purpose. Home, the table and showing the screen are on the house, and the tests are on the Dashboard. The rest waits behind More. */
+function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, parts: MenuParts, whole = false): Menu {
+  const { app } = plugin;
+  const { ready } = parts;
+  const menu = new Menu();
+  if (ready.count()) menu.addItem(entry => entry.setTitle(`Claude has ${ready.count()} ready`).setIcon("list-checks").onClick(ready.open));
+  // Without this nothing from Claude comes in, so while it's off the way back on stays in plain sight.
+  for (const { title, toggle, careful } of parts.switches) if (careful && !toggle.isOn()) {
+    menu.addItem(entry => entry.setTitle(`${title} is OFF. Tap to turn it on`).setIcon("alert-triangle").onClick(() => {
+      toggle.toggle();
+      new Notice(`${title}: on.`);
+    }));
+  }
+  menu.addItem(entry => entry.setTitle("Sync and update").setIcon("refresh-cw").onClick(() => { syncAndUpdate(plugin); }));
+  menu.addItem(entry => entry.setTitle("Send Claude a photo").setIcon("image").onClick(() => { sendPicture(app, activeDocument, () => startSync(app)); }));
+  // Claude's map of the phone reads all of it at once.
+  if (whole) addTheRest(menu, app, parts);
+  else menu.addItem(entry => entry.setTitle("More…").setIcon("more-horizontal").onClick(() => {
+    // The first menu has to be all the way gone before the next one can open.
+    window.setTimeout(() => {
+      const more = new Menu();
+      addTheRest(more, app, parts);
+      more.showAtPosition(at);
+    }, 150);
+  }));
   menu.showAtPosition(at);
   return menu;
 }
@@ -263,7 +284,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   registerSyncMemory(plugin);
   // Filled in once the house is built.
   let showNumber = () => { /* no house yet */ };
-  const table = registerTable(plugin), tests = registerRooms(plugin), rooms = [table, ...tests];
+  const table = registerTable(plugin), tests = registerRooms(plugin);
   registerWorkbench(plugin);
   // A room test is worth nothing until Claude can read it, so it goes out right away instead of waiting its turn.
   let sending: number | undefined;
@@ -290,9 +311,10 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     rooms: () => tests,
   });
   switches.push({ title: "Run safe jobs by itself", toggle: ready.safeJobs });
+  const menuParts: MenuParts = { version: plugin.manifest.version, lock, switches, ready };
   const phoneMap = registerPhoneMap(plugin, {
     documents: () => openDocuments(app),
-    openMenu: () => openLinesMenu(plugin, { x: 40, y: 200 }, goHome, plugin.manifest.version, lock, switches, () => undefined, ready, rooms),
+    openMenu: () => openLinesMenu(plugin, { x: 40, y: 200 }, menuParts, true),
     sync: () => startSync(app),
   });
   plugin.addCommand({ id: "go-home", name: "Go home", icon: "house", callback: goHome });
@@ -303,7 +325,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void) => void; twice?: (doc: Document) => void; stay?: boolean }[] = [
     { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
     { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
-    { icon: "menu", label: "Open menu", act: (at, home) => { openLinesMenu(plugin, at, home, plugin.manifest.version, lock, switches, phoneMap.showScreen, ready, rooms); } },
+    { icon: "menu", label: "Open menu", act: at => { openLinesMenu(plugin, at, menuParts); } },
     { icon: vaultDoor(), label: "Go to another vault", act: at => { openVaultMenu(app, ready.vaults(), at); } },
     {
       icon: "audio-lines",
