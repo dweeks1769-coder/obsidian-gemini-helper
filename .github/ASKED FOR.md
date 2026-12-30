@@ -6,6 +6,13 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.149
+His yes to the exact line, "When you pause or reach the bottom, the phone takes one more picture, so the end of the page never gets missed.": "Do it." (from Darren, Wednesday, Dec 30, 2026, 11:00 AM, on a call)
+
+Asked: "You should have gotten the entire QE." (from Darren, Wednesday, Dec 30, 2026, 10:58 AM, on a call)
+- file src/ui/lookNow.ts
+- file src/ui/sendPicture.ts
+
 ## 0.1.148
 His yes to the exact line, "The number on the load bar uses the same green as the QE numbers.": "Yep. Yep." (from Darren, Wednesday, Dec 30, 2026, about 10:47 AM, on a call)
 

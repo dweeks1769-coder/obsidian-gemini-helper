@@ -23,3 +23,24 @@ export const MOST = 8;
 
 /** About a screenful since the last picture, with a little left over so nothing falls between two of them. */
 export const movedOn = (from: number, to: number, height: number): boolean => height > 0 && Math.abs(to - from) >= height * 0.8;
+
+/** Held still this long while scrolling, and what's on the screen gets its own picture. */
+export const PAUSE_MS = 700;
+/** A smaller move than this shows nothing new. */
+const NUDGE = 24;
+
+/** Where the page really is. A phone lets it bounce past both ends for a moment. */
+export const placeOf = (top: number, height: number, full: number): number => Math.min(Math.max(top, 0), Math.max(full - height, 0));
+
+export interface LookScroll { last: number; place: number; height: number; full: number; paused: boolean; taken: number }
+
+/** One more picture: each screenful, at a pause, and at the bottom, so the end of the page never gets missed (Darren, Dec 30, 2026). The last one is kept for the bottom. */
+export function dueWhileScrolling({ last, place, height, full, paused, taken }: LookScroll): boolean {
+  const bottom = full - height - place <= 2;
+  if (height <= 0 || taken >= (bottom ? MOST : MOST - 1)) return false;
+  return movedOn(last, place, height) || ((bottom || paused) && Math.abs(place - last) >= NUDGE);
+}
+
+/** True when the picture in the middle shows nothing the ones before and after it don't, so short pauses never use up the pictures. */
+export const isExtra = (before: number, middle: number, after: number, height: number): boolean =>
+  (middle - before) * (after - middle) >= 0 && !movedOn(before, after, height);

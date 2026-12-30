@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueForLook, FRESH_MS, movedOn, parseLook } from "../lookNow";
+import { dueForLook, dueWhileScrolling, FRESH_MS, isExtra, MOST, movedOn, parseLook, placeOf } from "../lookNow";
 
 describe("a picture when he says look", () => {
   const asked = "2026-12-30T17:41:05Z", then = Date.parse(asked);
@@ -23,6 +23,34 @@ describe("a picture when he says look", () => {
     expect(movedOn(0, 640, 800)).toBe(true);
     expect(movedOn(900, 200, 800)).toBe(true);
     expect(movedOn(0, 10, 0)).toBe(false);
+  });
+
+  it("takes the end of the page, even when the last bit is short", () => {
+    const page = { last: 1000, place: 1200, height: 800, full: 2000, paused: false, taken: 2 };
+    expect(dueWhileScrolling(page)).toBe(true);
+    expect(dueWhileScrolling({ ...page, last: 1200 })).toBe(false);
+    expect(dueWhileScrolling({ ...page, full: 4000 })).toBe(false);
+    expect(dueWhileScrolling({ ...page, full: 4000, paused: true })).toBe(true);
+    expect(dueWhileScrolling({ ...page, full: 4000, paused: true, last: 1190 })).toBe(false);
+  });
+
+  it("keeps the last picture for the bottom", () => {
+    const page = { last: 0, place: 1200, height: 800, full: 9000, paused: true, taken: MOST - 1 };
+    expect(dueWhileScrolling(page)).toBe(false);
+    expect(dueWhileScrolling({ ...page, full: 2000 })).toBe(true);
+    expect(dueWhileScrolling({ ...page, full: 2000, taken: MOST })).toBe(false);
+  });
+
+  it("drops a picture its neighbors already cover, and no other", () => {
+    expect(isExtra(0, 200, 400, 800)).toBe(true);
+    expect(isExtra(0, 600, 800, 800)).toBe(false);
+    expect(isExtra(0, 600, 100, 800)).toBe(false);
+  });
+
+  it("doesn't count the bounce past either end", () => {
+    expect(placeOf(-60, 800, 2000)).toBe(0);
+    expect(placeOf(1260, 800, 2000)).toBe(1200);
+    expect(placeOf(500, 800, 2000)).toBe(500);
   });
 
   it("never takes one late, out of sight, or without an ask", () => {
