@@ -6,6 +6,14 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.152
+His go-ahead to both: "Do it. Finish it up and do a waypoint." (from Darren, Wednesday, Dec 30, 2026, 11:23 AM, on a call)
+
+Asked: "It should when I say look, it should start going right when I say look." "And then if I pause for more than, I don't know, 2 seconds or something like this, it ends." (from Darren, Wednesday, Dec 30, 2026, 11:23 AM, on a call)
+- file src/ui/applyList.ts
+- file src/ui/lookNow.ts
+- file src/ui/sendPicture.ts
+
 ## 0.1.151
 His yes to the exact line, "After the banner pops up, the phone waits 10 seconds for you to start scrolling before it sends.": "Yes, do it right now." (from Darren, Wednesday, Dec 30, 2026, 11:19 AM, on a call)
 

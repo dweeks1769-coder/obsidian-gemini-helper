@@ -17,11 +17,14 @@ export function dueForLook({ asked, done, now, visible }: LookMoment): boolean {
 }
 
 /** Once the page has been still this long, the pictures go out together. */
-export const STILL_MS = 4000;
+export const STILL_MS = 2000;
 /** Time to read the banner and start scrolling before the first picture goes out alone (Darren, Dec 30, 2026). */
 export const START_MS = 10_000;
-/** How long to hold on from here. A stray nudge in the first 10 seconds never cuts them short. */
-export const holdFor = (sinceStart: number): number => Math.max(STILL_MS, START_MS - sinceStart);
+/** The note that asks for a picture comes in during a sync, and nothing can go out until that sync is over. */
+const SYNC_MS = 4000;
+/** How long to hold on from here. Before he scrolls he gets the 10 seconds, and a stray nudge never cuts them short. Once he's scrolling, a 2 second pause ends it (Darren, Dec 30, 2026). */
+export const holdFor = (sinceStart: number, scrolling: boolean): number =>
+  scrolling ? Math.max(STILL_MS, SYNC_MS - sinceStart) : Math.max(0, START_MS - sinceStart);
 /** Enough for a long page, and few enough to send on a weak signal. */
 export const MOST = 8;
 
@@ -31,7 +34,7 @@ export const movedOn = (from: number, to: number, height: number): boolean => he
 /** Held still this long while scrolling, and what's on the screen gets its own picture. */
 export const PAUSE_MS = 700;
 /** A smaller move than this shows nothing new. */
-const NUDGE = 24;
+export const NUDGE = 24;
 
 /** Where the page really is. A phone lets it bounce past both ends for a moment. */
 export const placeOf = (top: number, height: number, full: number): number => Math.min(Math.max(top, 0), Math.max(full - height, 0));

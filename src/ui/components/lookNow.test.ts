@@ -62,10 +62,14 @@ describe("a picture when he says look", () => {
 });
 
 describe("waiting for him to start scrolling", () => {
-  it("holds 10 seconds from the start, then 4 once he's under way", () => {
-    expect(holdFor(0)).toBe(10_000);
-    expect(holdFor(2_000)).toBe(8_000);
-    expect(holdFor(9_000)).toBe(4_000);
-    expect(holdFor(30_000)).toBe(4_000);
+  it("holds 10 seconds until he scrolls", () => {
+    expect(holdFor(0, false)).toBe(10_000);
+    expect(holdFor(9_000, false)).toBe(1_000);
+    expect(holdFor(12_000, false)).toBe(0);
+  });
+  it("ends after a 2 second pause once he's scrolling, and never before the sync is over", () => {
+    expect(holdFor(5_000, true)).toBe(2_000);
+    expect(holdFor(30_000, true)).toBe(2_000);
+    expect(holdFor(500, true)).toBe(3_500);
   });
 });

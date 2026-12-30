@@ -35,8 +35,8 @@ const FOLD_KEY = "rpg-engine-work-plan-folded";
 const TOMORROW_KEY = "rpg-engine-tomorrow-open";
 /** The last time he said "look" that already got its picture. */
 const LOOK_KEY = "rpg-engine-look-done";
-/** The note comes in during a sync, and the picture can only go out once that sync is over. */
-const LOOK_WAIT_MS = 4000;
+/** A moment for the page to settle. The banner comes as soon as it can, because he's already waiting (Darren, Dec 30, 2026). */
+const LOOK_WAIT_MS = 500;
 const pause = (ms: number) => new Promise<void>(resolve => { window.setTimeout(resolve, ms); });
 const why = (error: unknown) => error instanceof Error ? error.message : String(error);
 

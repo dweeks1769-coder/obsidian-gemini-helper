@@ -1,9 +1,11 @@
 import { normalizePath, Notice, type App } from "obsidian";
-import { dueWhileScrolling, holdFor, isExtra, PAUSE_MS, placeOf, STILL_MS } from "./lookNow";
+import { dueWhileScrolling, holdFor, isExtra, NUDGE, PAUSE_MS, placeOf } from "./lookNow";
 import { claudeFolder } from "./phoneMap";
 import { snapshot } from "./snapshot";
 
 const FOLDER = "Workspace/From Darren";
+/** Long enough to read the one banner. */
+const BANNER_MS = 4000;
 /** Big enough to read small print in a screenshot, small enough to send on a weak signal. */
 export const LONGEST = 1600;
 
@@ -73,7 +75,7 @@ export function sendLook(app: App, doc: Document, sync: () => boolean): void {
   /** Where each picture was taken, in the same order. */
   const spots: { page: Element | null; place: number }[] = [];
   const began = Date.now();
-  let still = 0, pause = 0;
+  let still = 0, pause = 0, scrolling = false;
   const take = (page: Element | null, place: number) => {
     spots.push({ page, place });
     const picture = snapshot(doc);
@@ -90,7 +92,7 @@ export function sendLook(app: App, doc: Document, sync: () => boolean): void {
   };
   const wait = () => {
     win.clearTimeout(still);
-    still = win.setTimeout(finish, holdFor(Date.now() - began));
+    still = win.setTimeout(finish, holdFor(Date.now() - began, scrolling));
   };
   const scrolled = ({ target }: Event) => {
     const page = target === doc ? doc.scrollingElement : target as Element | null;
@@ -103,6 +105,7 @@ export function sendLook(app: App, doc: Document, sync: () => boolean): void {
         if (spots.length === 1) spots[0] = { page, place };
         return;
       }
+      if (Math.abs(place - last) >= NUDGE) scrolling = true;
       const [before, middle] = spots.slice(-2);
       const extra = middle?.page === page && before.page === page && isExtra(before.place, middle.place, place, height);
       if (!dueWhileScrolling({ last, place, height, full, paused, taken: taken.length - (extra ? 1 : 0) })) return;
@@ -121,7 +124,7 @@ export function sendLook(app: App, doc: Document, sync: () => boolean): void {
   take(null, 0);
   const words = doc.createDocumentFragment();
   words.append(Object.assign(doc.createElement("span"), { className: "gemini-helper-look-words", textContent: "📸 Snapshot is being taken. Scroll slowly for more, or hold still and it sends." }));
-  new Notice(words, STILL_MS);
+  new Notice(words, BANNER_MS);
   doc.addEventListener("scroll", scrolled, true);
   wait();
 }
