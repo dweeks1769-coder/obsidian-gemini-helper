@@ -1,8 +1,8 @@
-import { Component, MarkdownRenderer, Menu, Modal, normalizePath, Notice, setIcon, TFile, type App, type Plugin } from "obsidian";
+import { Component, MarkdownRenderer, Modal, normalizePath, Notice, setIcon, TFile, type App, type Plugin } from "obsidian";
 import { PEOPLE, personFiles } from "../rooms/peopleFiles";
 import { MOVES, openPeopleStage, type MoveId } from "../rooms/peopleStage";
 import { claudeFolder } from "./phoneMap";
-import { flicked, freeTile, parseCards, readSpots, spotFor, toPixels, writeSpots, type Card, type Spot, type Step } from "./tableCore";
+import { flicked, freeTile, listed, parseCards, readSpots, spotFor, toPixels, writeSpots, type Card, type Spot, type Step } from "./tableCore";
 
 const TABLE = "Workspace/Table.md";
 const SPOTS = "Workspace/Table Layout.json";
@@ -23,7 +23,10 @@ class TableScreen extends Modal {
   private spots = new Map<string, Spot>();
   private table!: HTMLElement;
   private status!: HTMLElement;
-  private awayButton!: HTMLElement;
+  private cardsButton!: HTMLElement;
+  private list!: HTMLElement;
+  /** Drawers he opened on the list stay open while the table is up. */
+  private readonly openDrawers = new Set<string>();
   private saving = 0;
   private reading: Promise<void> = Promise.resolve();
   private top = 1;
@@ -40,13 +43,21 @@ class TableScreen extends Modal {
     containerEl.addClass("gemini-helper-room-page");
     modalEl.addClasses(["gemini-helper-room", "gemini-helper-table"]);
     const bar = contentEl.createDiv({ cls: "gemini-helper-table-bar" });
-    this.status = bar.createSpan({ text: "Setting the table..." });
-    this.awayButton = bar.createEl("button");
-    this.awayButton.addEventListener("click", () => { this.showAway(); });
-    this.countAway();
+    this.cardsButton = bar.createEl("button", { attr: { "aria-expanded": "false" } });
+    this.cardsButton.addEventListener("click", () => { this.showList(!this.list.hasClass("is-open")); });
     bar.createEl("button", { text: "Shrink all" }).addEventListener("click", () => { this.shrinkAll(); });
-    bar.createEl("button", { text: "Leave" }).addEventListener("click", () => { this.close(); });
+    // The X on the right end closes it, the way other apps do.
+    bar.createEl("button", { cls: "gemini-helper-table-close", text: "✕", attr: { "aria-label": "Close the table" } }).addEventListener("click", () => { this.close(); });
     this.table = contentEl.createDiv({ cls: "gemini-helper-table-top" });
+    // Only speaks up when there's nothing to see.
+    this.status = contentEl.createDiv({ cls: "gemini-helper-table-status", text: "Setting the table..." });
+    this.list = contentEl.createDiv({ cls: "gemini-helper-table-list" });
+    // A tap anywhere else puts the list away.
+    contentEl.addEventListener("pointerdown", event => {
+      const on = event.target as Node;
+      if (this.list.hasClass("is-open") && !this.list.contains(on) && !this.cardsButton.contains(on)) this.showList(false);
+    }, true);
+    this.countCards();
     // Obsidian's own swipes would pull a side panel over the table.
     for (const type of ["touchstart", "touchmove", "touchend"] as const) {
       containerEl.addEventListener(type, event => {
@@ -67,6 +78,7 @@ class TableScreen extends Modal {
   }
 
   onClose(): void {
+    if (!this.contentEl.hasChildNodes()) return;
     if (this.saving) { window.clearTimeout(this.saving); this.save(); }
     for (const { life } of this.cards.values()) life.unload();
     this.cards.clear();
@@ -103,9 +115,8 @@ class TableScreen extends Modal {
       this.glow(shown);
     }
     this.opened = true;
-    this.countAway();
-    const time = new Date(file instanceof TFile ? file.stat.mtime : Date.now()).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-    this.status.setText(cards.length ? `Last change ${time}` : "The table is empty. Claude hasn't put anything up.");
+    this.countCards();
+    this.status.setText(cards.length ? "" : "The table is empty. Claude hasn't put anything up.");
   }
 
   /** Puts a new card on the table. */
@@ -169,38 +180,66 @@ class TableScreen extends Modal {
     if (shown.card.kind === "person") this.fill(shown);
   }
 
-  /** Off the table, never gone. Claude's note isn't touched, and Put away brings it back. */
+  /** Off the table, never gone. Claude's note isn't touched, and the list of cards brings it back. */
   private putAway(shown: Shown): void {
     shown.spot = { ...shown.spot, away: true };
     this.keep(shown);
     this.settle(shown);
   }
 
-  private away(): Shown[] { return Array.from(this.cards.values()).filter(({ spot }) => spot.away); }
-
-  private countAway(): void {
-    const count = this.away().length;
-    this.awayButton.setText(count ? `Put away (${count})` : "Put away");
+  private countCards(): void {
+    this.cardsButton.setText(`Cards (${this.cards.size}) ${this.list.hasClass("is-open") ? "▴" : "▾"}`);
+    if (this.list.hasClass("is-open")) this.drawList();
   }
 
-  private showAway(): void {
-    const menu = new Menu();
-    if (!this.away().length) menu.addItem(item => item.setTitle("Nothing's put away. Flick a card sideways, and it waits here.").setDisabled(true));
-    for (const shown of this.away()) menu.addItem(item => item.setTitle(shown.card.title).setIcon("undo-2").onClick(() => {
-      shown.spot = { ...shown.spot, away: false, small: false };
-      this.fitIn(shown);
-      this.lift(shown);
-      this.keep(shown);
-      this.settle(shown);
-    }));
-    const { left, bottom } = this.awayButton.getBoundingClientRect();
-    menu.showAtPosition({ x: left, y: bottom + 4 }, this.awayButton.ownerDocument);
+  private showList(open: boolean): void {
+    this.list.toggleClass("is-open", open);
+    this.cardsButton.setAttribute("aria-expanded", String(open));
+    this.countCards();
+  }
+
+  /** Every card there is, on the table or put away. A tap brings one up. */
+  private drawList(): void {
+    const { list } = this;
+    list.empty();
+    const row = (shown: Shown, to: HTMLElement) => {
+      const { card, spot } = shown;
+      const line = to.createEl("button", { cls: "gemini-helper-table-row" });
+      setIcon(line.createSpan({ cls: "gemini-helper-table-row-icon" }), PICTURES[card.kind]);
+      line.createSpan({ cls: "gemini-helper-table-row-name", text: card.title });
+      line.createSpan({ cls: "gemini-helper-table-row-where", text: spot.away ? "put away" : "on the table" });
+      line.addEventListener("click", () => { this.showList(false); this.bringUp(shown); });
+    };
+    const { loose, drawers } = listed(Array.from(this.cards.values()));
+    for (const shown of loose) row(shown, list);
+    for (const [name, inside] of drawers) {
+      const open = this.openDrawers.has(name);
+      const head = list.createEl("button", { cls: "gemini-helper-table-row is-drawer", attr: { "aria-expanded": String(open) } });
+      head.createSpan({ cls: "gemini-helper-table-row-name", text: `${name} (${inside.length})` });
+      head.createSpan({ text: open ? "▴" : "▾" });
+      head.addEventListener("click", () => {
+        if (open) this.openDrawers.delete(name); else this.openDrawers.add(name);
+        this.drawList();
+      });
+      if (open) for (const shown of inside) row(shown, list.createDiv({ cls: "gemini-helper-table-inside" }));
+    }
+    if (!this.cards.size) list.createDiv({ text: "No cards yet." });
+  }
+
+  /** Opens a card on top of the others, wherever it was. */
+  private bringUp(shown: Shown): void {
+    shown.spot = { ...shown.spot, away: false, small: false };
+    this.fitIn(shown);
+    this.lift(shown);
+    this.keep(shown);
+    this.settle(shown);
+    this.glow(shown);
   }
 
   /** After a card leaves or comes back. A person stops moving while nobody can see them. */
   private settle(shown: Shown): void {
     this.place(shown);
-    this.countAway();
+    this.countCards();
     if (shown.card.kind === "person") this.fill(shown);
   }
 
@@ -409,7 +448,14 @@ class TableScreen extends Modal {
 
 /** The command, and what the Dashboard needs to draw its button. */
 export function registerTable(plugin: Plugin): { title: string; name: string; open: () => void } {
-  const title = "The table", open = () => { new TableScreen(plugin.app, plugin).open(); };
+  const title = "The table", open = () => {
+    up?.close();
+    up = new TableScreen(plugin.app, plugin);
+    up.open();
+  };
+  // A table whose engine has gone can't do anything, so it never stays up without one.
+  let up: TableScreen | undefined;
+  plugin.register(() => { up?.close(); });
   plugin.addCommand({ id: "table", name: title, icon: "layout-dashboard", callback: open });
   return { title, name: "TABLE", open };
 }

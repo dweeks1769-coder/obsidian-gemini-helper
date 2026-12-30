@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { download, isNewer } from "../selfUpdate";
+import { download, isNewer, untilClear } from "../selfUpdate";
 
 /** A pretend GitHub that serves one version. */
 function site(version: string, over: Record<string, string> = {}) {
@@ -40,5 +40,14 @@ describe("self update", () => {
     await expect(download(site("0.1.28", { "main.js": "x" }).get, "fallout", "0.1.27", 5)).rejects.toThrow("all the way");
     await expect(download(site("0.1.28").get, "other", "0.1.27", 5)).rejects.toThrow("look right");
     await expect(download(site("0.1.28", { "manifest.json": "<html>" }).get, "fallout", "0.1.27", 5)).rejects.toThrow();
+  });
+});
+
+describe("waiting to restart", () => {
+  it("doesn't restart while something is open, even if it opened during the download", async () => {
+    const answers = [false, false, true];
+    let waits = 0;
+    await untilClear(() => answers.shift() ?? true, () => { waits++; return Promise.resolve(); });
+    expect(waits).toBe(2);
   });
 });

@@ -32,20 +32,37 @@ interface Plugins { loadManifests?: () => Promise<void>; disablePlugin?: (id: st
 
 let running = false;
 
-/** Gets the newest version of this plugin and restarts it. Returns what happened, in plain words. */
-export async function updateSelf(plugin: Plugin): Promise<string> {
+/** How far the last update got. It lives on the phone, so it outlasts a freeze or a restart. */
+export const STEP_KEY = "rpg-engine-update-step";
+export function stepLine(from: string, step: string, now: Date): string {
+  return `${step}. It was on ${from}. ${now.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" })}`;
+}
+
+/** Waits for a good moment. The download can take a while, so a screen that was clear at the start may not be by the end. */
+export async function untilClear(clear: () => boolean, wait: () => Promise<void>): Promise<void> {
+  while (!clear()) await wait();
+}
+
+/** Gets the newest version of this plugin and restarts it, once `clear` says nothing would be lost. Returns what happened, in plain words. */
+export async function updateSelf(plugin: Plugin, clear: () => boolean = () => true): Promise<string> {
   const { app, manifest } = plugin;
   const { plugins } = app as App & { plugins?: Plugins };
   if (running) return "Already looking for an update.";
   running = true;
+  const step = (words: string) => { app.saveLocalStorage(STEP_KEY, stepLine(manifest.version, words, new Date())); };
   try {
+    step("Downloading");
     const { version, files } = await download(async url => (await requestUrl({ url })).text, manifest.id, manifest.version, Date.now());
-    if (!files) return `You have the newest version, ${version}.`;
+    if (!files) { app.saveLocalStorage(STEP_KEY, null); return `You have the newest version, ${version}.`; }
+    step(`Got ${version}, waiting for a clear screen`);
+    await untilClear(clear, () => new Promise(resolve => { window.setTimeout(resolve, 1000); }));
+    step(`Putting ${version} in place`);
     const folder = manifest.dir ?? `${app.vault.configDir}/plugins/${manifest.id}`;
     // The manifest goes last: until it's there, Obsidian still sees the old version and the update runs again.
     for (const name of ["main.js", "styles.css", "manifest.json"] as const) await app.vault.adapter.write(`${folder}/${name}`, files[name]);
     if (!plugins?.disablePlugin || !plugins.enablePlugin) return `Version ${version} is ready. Close Obsidian and open it again.`;
     await plugins.loadManifests?.();
+    step(`Restarting into ${version}`);
     await plugins.disablePlugin(manifest.id);
     await plugins.enablePlugin(manifest.id);
     return `Updated to ${version}.`;

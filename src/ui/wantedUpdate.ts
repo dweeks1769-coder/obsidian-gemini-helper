@@ -1,5 +1,6 @@
-import { Notice, type Plugin } from "obsidian";
-import { isNewer, updateSelf } from "./selfUpdate";
+import { normalizePath, Notice, type Plugin } from "obsidian";
+import { claudeFolder } from "./phoneMap";
+import { isNewer, STEP_KEY, updateSelf } from "./selfUpdate";
 
 /** Between tries, so a phone with no signal doesn't keep asking. */
 export const RETRY_MS = 3 * 60_000;
@@ -17,23 +18,42 @@ export function dueForWanted({ wanted, current, now, lastTry, lastTouch, visible
   return isNewer(wanted, current) && visible && !busy && now - lastTouch >= QUIET_MS && now - lastTry >= RETRY_MS;
 }
 
+/** Tells Claude how far the last update got, once this version is up and running. */
+function reportStep({ app, manifest }: Plugin): void {
+  const step: unknown = app.loadLocalStorage(STEP_KEY);
+  if (typeof step !== "string") return;
+  app.saveLocalStorage(STEP_KEY, null);
+  const path = normalizePath(`${claudeFolder(app)}/Workspace/Last Update.md`);
+  app.vault.adapter.write(path, `# LAST UPDATE\n\n- The last thing it did: ${step}\n- Now running: ${manifest.version}\n`)
+    .catch((error: unknown) => { console.error("Couldn't write how the update went", error); });
+}
+
 /** Gets a new version as soon as Claude's note says one is ready, so nobody has to tap for it. */
 export function registerWantedUpdate(plugin: Plugin, documents: () => Set<Document>): (version: string) => void {
   const { app, manifest } = plugin;
   const doc = app.workspace.containerEl.ownerDocument;
   let wanted = "";
+  app.workspace.onLayoutReady(() => { reportStep(plugin); });
   let lastTry = 0;
   let lastTouch = Date.now();
   for (const type of ["pointerdown", "touchmove", "input"] as const) plugin.registerDomEvent(doc, type, () => { lastTouch = Date.now(); }, true);
-  plugin.registerInterval(window.setInterval(() => {
+  let stopped = false;
+  plugin.register(() => { stopped = true; });
+  const isBusy = () =>
     // A voice call or anything open on top would be lost in the restart.
-    const busy = Array.from(documents()).some(page => page.querySelector(".gemini-helper-live-controls, .gemini-helper-live-dialog, .gemini-helper-live-actions, .modal-container"))
+    Array.from(documents()).some(page => page.querySelector(".gemini-helper-live-controls, .gemini-helper-live-dialog, .gemini-helper-live-actions, .modal-container"))
       // Settings is a page of its own on his phone, and a restart shuts it in the middle of what he's doing.
       || Array.from(documents()).some(page => Array.from(page.querySelectorAll<HTMLElement>(".vertical-tab-content .setting-item")).some(row => row.clientHeight > 0));
+  /** Asked again right before the restart, because he may have opened something while it was downloading. */
+  const clear = () => {
+    if (stopped) throw new Error("The engine was turned off before the update went in.");
+    return doc.visibilityState === "visible" && Date.now() - lastTouch >= QUIET_MS && !isBusy();
+  };
+  plugin.registerInterval(window.setInterval(() => {
     const now = Date.now();
-    if (!dueForWanted({ wanted, current: manifest.version, now, lastTry, lastTouch, visible: doc.visibilityState === "visible", busy })) return;
+    if (!dueForWanted({ wanted, current: manifest.version, now, lastTry, lastTouch, visible: doc.visibilityState === "visible", busy: isBusy() })) return;
     lastTry = now;
-    updateSelf(plugin).then(message => { new Notice(message, 10_000); }, (error: unknown) => { console.error("Couldn't get the new version", error); });
+    updateSelf(plugin, clear).then(message => { new Notice(message, 10_000); }, (error: unknown) => { console.error("Couldn't get the new version", error); });
   }, 2000));
   return version => { wanted = version; };
 }

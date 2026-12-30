@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flicked, freeTile, parseCards, readSpots, spotFor, TILE, toPixels, writeSpots } from "../tableCore";
+import { flicked, freeTile, listed, parseCards, readSpots, spotFor, TILE, toPixels, writeSpots } from "../tableCore";
 
 const note = `# TABLE
 
@@ -82,5 +82,15 @@ describe("the table", () => {
     const spot = { x: 0.1, y: 0.2, width: 0.9, height: 0.8, tileX: 0.5, tileY: 0.9, small: false };
     expect(readSpots(writeSpots(new Map([["a", spot]]))).get("a")).toEqual(spot);
     expect(toPixels(spot, { width: 400, height: 700 }).tallest).toBe(560);
+  });
+
+  it("keeps grouped cards in their drawer until he takes one out", () => {
+    const [loose, tucked] = parseCards("````card\nid: a\ntitle: A\n````\n````card\nid: b\ntitle: B\ngroup: 3JS\n````\n");
+    expect(spotFor(loose, new Map()).away).toBeUndefined();
+    expect(spotFor(tucked, new Map()).away).toBe(true);
+    expect(spotFor(tucked, new Map([["b", { x: 0, y: 0, width: 0.5, small: false }]])).away).toBeUndefined();
+    const list = listed([{ card: tucked }, { card: loose }]);
+    expect(list.loose.map(({ card }) => card.id)).toEqual(["a"]);
+    expect(list.drawers.map(([name, inside]) => [name, inside.map(({ card }) => card.id)])).toEqual([["3JS", ["b"]]]);
   });
 });

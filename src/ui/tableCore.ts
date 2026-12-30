@@ -1,6 +1,6 @@
 /** The table: what Claude has put up, and where Darren moved it. No Obsidian here, so every rule can be tested. */
 export type Kind = "words" | "note" | "person";
-export interface Card { id: string; title: string; kind: Kind; /** The note, for a note card. */ file: string; who: string; move: string; at: { x: number; y: number }; width: number; small: boolean; body: string; source: string }
+export interface Card { id: string; title: string; kind: Kind; /** The note, for a note card. */ file: string; who: string; move: string; at: { x: number; y: number }; width: number; small: boolean; /** The drawer it waits in on the list of cards, such as 3JS. */ group: string; body: string; source: string }
 /**
  * Where one card sits. Everything is a share of the table, so turning the phone keeps things in place.
  * x and y are for the open card. The little square has a place of its own in tileX and tileY, so opening and shrinking go back and forth between the two.
@@ -34,7 +34,7 @@ export function parseCards(note: string): Card[] {
     const [x, y] = (fields.get("at") ?? "").split(",");
     cards.push({
       id, kind, source, title: fields.get("title") || id,
-      file: fields.get("file") ?? "", who: fields.get("who") ?? "", move: fields.get("move") ?? "",
+      file: fields.get("file") ?? "", who: fields.get("who") ?? "", move: fields.get("move") ?? "", group: fields.get("group") ?? "",
       at: { x: share(x, 0.03), y: share(y, 0.03 + (cards.length % 6) * 0.07) },
       width: limit(share(fields.get("width"), 0.9), 0.3, 1), small: /^yes$/i.test(fields.get("small") ?? ""),
       body: gap < 0 ? "" : source.slice(gap).trim(),
@@ -67,7 +67,8 @@ export function writeSpots(spots: Map<string, Spot>): string {
 /** His spot wins over Claude's. A square saved before squares had a place of their own keeps that place, and opens where Claude dealt it. */
 export function spotFor(card: Card, spots: Map<string, Spot>): Spot {
   const kept = spots.get(card.id);
-  if (!kept) return { ...card.at, width: card.width, small: card.small };
+  // A card with a drawer of its own waits in it, so tests and extras don't crowd the table.
+  if (!kept) return { ...card.at, width: card.width, small: card.small, ...(card.group && { away: true }) };
   return kept.small && kept.tileX === undefined ? { ...kept, ...card.at, tileX: kept.x, tileY: kept.y } : kept;
 }
 
@@ -83,6 +84,13 @@ export function toPixels(spot: Spot, table: Table): { left: number; top: number;
     width,
     tallest: Math.round(limit(spot.height ?? TALLEST, 0.15, 1) * table.height),
   };
+}
+
+/** The list of cards: the loose ones first, then each drawer with what's in it. */
+export function listed<T extends { card: Card }>(cards: T[]): { loose: T[]; drawers: [string, T[]][] } {
+  const drawers = new Map<string, T[]>();
+  for (const one of cards) if (one.card.group) drawers.set(one.card.group, [...drawers.get(one.card.group) ?? [], one]);
+  return { loose: cards.filter(({ card }) => !card.group), drawers: Array.from(drawers) };
 }
 
 /** The first free place for a square: along the bottom from the left, then the row above. */

@@ -312,6 +312,8 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
 
   app.workspace.onLayoutReady(() => {
     const mainDoc = app.workspace.containerEl.ownerDocument;
+    // A house left behind by an older version would sit on top of this one and answer to nobody.
+    for (const page of openDocuments(app)) for (const old of Array.from(page.querySelectorAll(".gemini-helper-home-stack"))) old.remove();
     let spot = readSpot(app.loadLocalStorage(SPOT_KEY));
     const houses = new Map<Document, { place: () => void; keepOnTop: () => void; show: () => void; remove: () => void }>();
     showNumber = () => { for (const { show } of houses.values()) show(); };
