@@ -295,8 +295,6 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
         const line = card ? others.createEl("button", { cls: "gemini-helper-front-tap", attr: { type: "button" } }) : others.createDiv();
         if (card) line.addEventListener("click", () => { openChoices(app, card); });
         line.style.setProperty("color", color, "important");
-        // Bold already, so an edge in the same color makes the letters thicker, as bright as the bars (Darren, Dec 30, 2026).
-        if (color === YELLOW) line.addClass("gemini-helper-front-thick");
         return line;
       };
       // Only the mark has a color of its own. "The coloring shouldn't, the wording shouldn't have changed." Red asks whether he's on the wrong path, two exclamation points push back, and purple waits for his yes (Darren, Dec 30, 2026).

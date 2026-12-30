@@ -6,6 +6,13 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.138
+0.1.137 with the thicker yellow words taken back out. 0.1.137 was never sent to his phone.
+
+Asked: "It's way too busy. Yeah, yes, clean it up." (from Darren, Wednesday, Dec 30, 2026, 9:42 AM, on a call, to cutting the yellow down to what needs his yes and dropping the thicker yellow words)
+- file src/ui/applyList.ts
+- file styles.source.css
+
 ## 0.1.137
 His yes to building both and sending them: "should I build the 'look' picture and the thicker yellow words and send both to your phone, yes or no?" "Yes." (from Darren, Wednesday, Dec 30, 2026, 9:39 AM, on a call)
 
