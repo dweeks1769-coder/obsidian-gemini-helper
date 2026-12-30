@@ -4,7 +4,7 @@ import { filled, going, summary, type Job } from "./metersCore";
 export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
   let parts: { words: HTMLElement; left: HTMLElement; right: HTMLElement; bar: HTMLElement; list: HTMLElement } | undefined;
   let open = false;
-  const pieces = new Map<string, { piece: HTMLElement; fill: HTMLElement; number: HTMLElement }>();
+  const pieces = new Map<string, { piece: HTMLElement; fill: HTMLElement; number: HTMLElement; percent: HTMLElement }>();
 
   const build = () => {
     const words = box.createDiv({ cls: "gemini-helper-meter-words" });
@@ -44,12 +44,14 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
       let shown = pieces.get(job.name);
       if (!shown) {
         const piece = createDiv({ cls: "gemini-helper-meter-piece" });
-        shown = { piece, fill: piece.createDiv(), number: piece.createSpan() };
+        shown = { piece, fill: piece.createDiv(), percent: piece.createSpan(), number: piece.createSpan({ cls: "gemini-helper-meter-number" }) };
         pieces.set(job.name, shown);
       }
       if (bar.children[index] !== shown.piece) bar.insertBefore(shown.piece, bar.children[index] ?? null);
       // The same number is on its line in the list. One bar by itself doesn't need one.
       shown.number.setText(now.length > 1 ? String(index + 1) : "");
+      // Every section says how far along it is (Darren, Dec 30, 2026).
+      shown.percent.setText(`${filled(job)}%`);
       shown.piece.toggleClass("is-done", job.step === job.steps);
       shown.fill.setCssStyles({ width: `${filled(job)}%` });
     });
