@@ -13,6 +13,35 @@ Asked: "Okay, so let's make the tweaker vault." (from Darren, Wednesday, Dec 30,
 - file src/ui/vaultCopy.ts
 - file src/ui/vaultCopyCore.ts
 
+His yes to the exact line, "Tapping Tweaker in the Vault button's list opens a screen that makes the copy, then hands it to you to save in Files." He'd also heard its buttons, Make the copy and Save it, that it says it only reads the real vault, that Air Sync and Easy Git get left out, and that it tells him if something goes wrong. Some of the lines below never show: they're names the code uses.
+
+Asked: "Yes, but I thought we'd do that more automated." (from Darren, Wednesday, Dec 30, 2026, 12:00 PM, on a call)
+- file src/ui/vaultBoxes.ts
+- new AbortError
+- new Make the ${name} copy
+- new This only reads your real vault. Nothing in it changes. Air Sync and Easy Git get left out.
+- new Make the copy
+- new Save it
+- new Try again
+- new It was closed.
+- new Copying... ${done} files so far
+- new ✅ Air Sync and Easy Git are NOT in the copy. It has ${count} files. Tap Save it, then Save to Files, On My iPhone, Obsidian.
+- new ❌ No copy was made, and your real vault didn't change. ${error instanceof Error ? error.message : String(error)}
+- new Obsidian can't hand a file to the iPhone from here.
+- new ✅ ${file.name} was handed over. Tell Claude before you open it.
+- new ❌ It didn't save. ${error instanceof Error ? error.message : String(error)}
+- new settings backups
+- new sa files
+- new Couldn't read ${what}.
+- new Couldn't read the list of plugins that are on.
+- new the look
+- new Some files are missing from the copy.
+- new The settings folder is missing from the copy.
+- new Something landed outside the copy's own folder.
+- new A syncing plugin got into the copy.
+- new A syncing plugin is still turned on in the copy.
+- new BRAT could still bring the syncing back.
+
 ## 0.1.154
 Asked: "Push the updates. Push the fucking updates. Make a program to push the fucking updates. I'm tired of waiting for updates." "Right now." (from Darren, Wednesday, Dec 30, 2026, about 11:32 AM, on a call)
 - file src/ui/autoSync.ts
