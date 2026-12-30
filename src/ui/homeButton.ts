@@ -20,6 +20,7 @@ import { registerThumbDot } from "./thumbDot";
 import { sendPicture, sendSnapshot } from "./sendPicture";
 import { registerRooms, type Door } from "../rooms/roomScreen";
 import { testOnce } from "./settings/companionSettings";
+import { addChoices, type Choice } from "./cameraChoice";
 
 export { findHomePath };
 
@@ -250,7 +251,6 @@ function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, parts: Menu
     }));
   }
   menu.addItem(entry => entry.setTitle("Sync and update").setIcon("refresh-cw").onClick(() => { syncAndUpdate(plugin); }));
-  menu.addItem(entry => entry.setTitle("Send Claude a photo").setIcon("image").onClick(() => { sendPicture(app, activeDocument, () => startSync(app)); }));
   // A test can stand out on its own. The rooms wait one tap further in.
   const tests = parts.rooms(), inside = tests.filter(({ under }) => under);
   const add = (to: Menu, { name, title, open }: Door, icon: string) => { to.addItem(entry => entry.setTitle(name || title).setIcon(icon).onClick(open)); };
@@ -344,19 +344,21 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   plugin.addCommand({ id: "send-snapshot", name: "Send Claude a snapshot of this screen", icon: "camera", callback: () => { sendSnapshot(app, activeDocument, () => startSync(app)); } });
   plugin.addCommand({ id: "sync-and-update", name: "Sync and update", icon: "refresh-cw", callback: () => { syncAndUpdate(plugin); } });
   plugin.addRibbonIcon("house", "Go home", goHome);
-  const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void, doc: Document) => void; twice?: (doc: Document) => void; stay?: boolean; /** What holding it down does. */ hold?: (doc: Document) => void; /** Stands beside the house instead of in the column under it. */ beside?: boolean }[] = [
+  const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void, doc: Document) => void; twice?: (doc: Document) => void; stay?: boolean; /** Taps open these beside the button, and each one does its own job. */ asks?: Choice[]; /** What holding it down does. */ hold?: (doc: Document) => void; /** Stands beside the house instead of in the column under it. */ beside?: boolean }[] = [
     // Darren's order, from the house down (Dec 29, 2026). The wave may move to the front page one day.
     { icon: "menu", label: "Open menu", act: at => { openLinesMenu(plugin, at, menuParts); }, beside: true },
     { icon: "layout-dashboard", label: "Open the Workbench", act: table.open },
     { icon: vaultDoor(), label: "Go to another vault", act: at => { openVaultMenu(app, ready.vaults(), at); } },
     // Leaves settings and pop-ups open, since those are what Claude needs to see.
     {
-      icon: "eye",
-      label: "Send Claude a snapshot of this screen",
-      act: (_at, _home, doc) => { sendSnapshot(app, doc, () => startSync(app)); },
-      // The same thing, so a second tap out of habit can't land on whatever is behind the eye.
-      twice: doc => { sendSnapshot(app, doc, () => startSync(app)); },
-      // Held down, it opens his photos and the camera instead.
+      icon: "camera",
+      label: "Send Claude a screenshot or a photo",
+      act: () => { /* it asks which one */ },
+      asks: [
+        { icon: "camera", words: "Screenshot", label: "Send Claude a screenshot of this screen", act: doc => { sendSnapshot(app, doc, () => startSync(app)); } },
+        { icon: "image", words: "Photo", label: "Send Claude a photo", act: doc => { sendPicture(app, doc, () => startSync(app)); } },
+      ],
+      // Held down, it goes straight to his photos.
       hold: doc => { sendPicture(app, doc, () => startSync(app)); },
       stay: true,
     },
@@ -412,8 +414,10 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         // To the left of the house, unless the house is too close to the left edge.
         stack.classList.toggle("sides-right", left < BUTTON + GAP);
       };
+      let hideChoices = () => { /* nothing to pick yet */ };
       const show = () => {
         stack.classList.toggle("is-open", open);
+        if (!open) hideChoices();
         // The number on the house: how many things Claude has ready.
         if (ready.count()) stack.dataset.ready = String(ready.count());
         else delete stack.dataset.ready;
@@ -460,7 +464,14 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       side.className = "gemini-helper-home-side";
       stack.appendChild(side);
       const holds = new Map<Element, () => void>();
-      for (const { icon, label, act, twice, stay, hold, beside } of shortcuts) {
+      for (const { icon, label, act, twice, stay, asks, hold, beside } of shortcuts) {
+        if (asks) {
+          const made = addButton(extras, icon, label, () => { choices.toggle(made); });
+          const choices = addChoices(extras, asks, addButton, foldAll);
+          hideChoices = choices.hide;
+          if (hold) holds.set(made, () => { foldAll(); hold(doc); });
+          continue;
+        }
         // Picking a shortcut closes whatever is in the way, does its job and folds the rest away again.
         const pick = (action: () => void) => () => { clearThen(doc, action); };
         const once = () => {
