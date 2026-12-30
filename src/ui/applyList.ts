@@ -10,8 +10,9 @@ import { registerSafeJobs } from "./safeJobs";
 import { tapTwice } from "./tapTwice";
 import { filesFor, MOVES_KEY, tidy } from "./tidyFiles";
 import { blocked, readMoves } from "./tidyFilesCore";
-import { drawVaults, parseVaults, type Vault } from "./vaultBoxes";
+import { parseVaults, type Vault } from "./vaultBoxes";
 import { parseEngine } from "./wantedUpdate";
+import type { Door } from "../rooms/roomScreen";
 
 const NOTE = "Apply List.md";
 const LOG = "Workspace/Apply Log.md";
@@ -19,7 +20,7 @@ const DONE_KEY = "rpg-engine-apply-list-done";
 const pause = (ms: number) => new Promise<void>(resolve => { window.setTimeout(resolve, ms); });
 const why = (error: unknown) => error instanceof Error ? error.message : String(error);
 
-interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void; wants: (version: string) => void; rooms: () => { name: string; open: () => void; tucked?: boolean }[] }
+interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void; wants: (version: string) => void; rooms: () => Door[] }
 
 /** The Roadmap the front page links to, on the page itself or in a note shown inside it. */
 function findRoadmap(app: App, page: string): TFile | null {
@@ -228,28 +229,31 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     el.prepend(head);
     const line = createDiv({ cls: "gemini-helper-front-version" });
     spot.after(line);
-    // The vaults and the 3D rooms stand in one column down the right side, beside the links, so the page gets no longer.
+    // The 3D rooms stand in one column down the right side, beside the links, so the page gets no longer.
     const side = createDiv({ cls: "gemini-helper-front-side" });
     spot.after(side);
     const column = side.createDiv({ cls: "gemini-helper-side-boxes" });
-    const row = column.createDiv();
     const doors = column.createDiv();
-    const addDoor = (to: HTMLElement, { name, open: enter }: { name: string; open: () => void }) => { to.createEl("button", { text: name }).addEventListener("click", enter); };
-    for (const room of rooms()) if (!room.tucked) addDoor(doors, room);
+    const addDoor = (to: HTMLElement, { name, open: enter }: Door) => { to.createEl("button", { text: name }).addEventListener("click", enter); };
     // Things he isn't using now stay behind an arrow, one tap away.
-    const spare = rooms().filter(({ tucked }) => tucked);
-    if (spare.length) {
-      const arrow = doors.createEl("button", { text: "MORE ▾", attr: { "aria-expanded": "false" } });
+    const addDrawer = (name: string, inside: Door[]) => {
+      if (!inside.length) return;
+      const arrow = doors.createEl("button", { text: `${name} ▾`, attr: { "aria-expanded": "false" } });
       const drawer = doors.createDiv({ cls: "gemini-helper-side-drawer" });
-      for (const room of spare) addDoor(drawer, room);
+      for (const room of inside) addDoor(drawer, room);
       drawer.hide();
       arrow.addEventListener("click", () => {
         const open = !drawer.isShown();
         drawer.toggle(open);
-        arrow.setText(open ? "LESS ▴" : "MORE ▾");
+        arrow.setText(`${name} ${open ? "▴" : "▾"}`);
         arrow.setAttribute("aria-expanded", String(open));
       });
-    }
+    };
+    const all = rooms();
+    const under = (name: string) => all.filter(room => room.under === name);
+    addDrawer("3JS", under("3JS"));
+    for (const room of all) if (!room.under) addDoor(doors, room);
+    addDrawer("MORE", under("MORE"));
     const showVersion = () => {
       const roadmap = findRoadmap(app, ctx.sourcePath);
       if (!roadmap) return;
@@ -263,11 +267,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     top.registerEvent(app.vault.on("modify", file => { if (file.path === findRoadmap(app, ctx.sourcePath)?.path) showVersion(); }));
     // Links are only known once Obsidian has read the notes, which can be after the page is drawn.
     top.registerEvent(app.metadataCache.on("resolved", showVersion));
-    const showVaults = () => { drawVaults(app, row, vaults); };
-    top.onunload = () => { cards.delete(showVaults); };
     ctx.addChild(top);
-    cards.add(showVaults);
-    showVaults();
     const draw = () => { drawInto(spot, ""); };
     const child = new MarkdownRenderChild(spot);
     child.onunload = () => { cards.delete(draw); };

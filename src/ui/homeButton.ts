@@ -16,7 +16,7 @@ import { openVaultMenu, vaultDoor } from "./vaultBoxes";
 import { registerWorkbench } from "./workbench";
 import { registerTable } from "./tableScreen";
 import { sendPicture } from "./sendPicture";
-import { registerRooms } from "../rooms/roomScreen";
+import { registerRooms, type Door } from "../rooms/roomScreen";
 import { testOnce } from "./settings/companionSettings";
 
 export { findHomePath };
@@ -190,14 +190,14 @@ function syncAndUpdate(plugin: Plugin): void {
 }
 
 /** The same list as Obsidian's three lines button. That list isn't in the public plugin API, so read it with care. */
-function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, goHome: () => void, version: string, lock: HomeLock, switches: { title: string; toggle: Toggle }[], showScreen: () => void, ready: { open: () => void; count: () => number }, rooms: { title: string; open: () => void; tucked?: boolean }[]): Menu {
+function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, goHome: () => void, version: string, lock: HomeLock, switches: { title: string; toggle: Toggle }[], showScreen: () => void, ready: { open: () => void; count: () => number }, rooms: Door[]): Menu {
   const { app } = plugin;
   const { leftRibbon } = app.workspace as unknown as { leftRibbon?: { items?: RibbonItem[] } };
   const { commands } = app as App & { commands?: { executeCommandById?: (id: string) => boolean } };
   const menu = new Menu();
   menu.addItem(entry => entry.setTitle("Go home").setIcon("house").onClick(goHome));
   if (ready.count()) menu.addItem(entry => entry.setTitle(`Claude has ${ready.count()} ready`).setIcon("list-checks").onClick(ready.open));
-  for (const { title, open, tucked } of rooms) if (!tucked) menu.addItem(entry => entry.setTitle(title).setIcon("box").onClick(open));
+  for (const { title, open, under } of rooms) if (!under) menu.addItem(entry => entry.setTitle(title).setIcon("box").onClick(open));
   menu.addItem(entry => entry.setTitle("Sync and update").setIcon("refresh-cw").onClick(() => { syncAndUpdate(plugin); }));
   menu.addItem(entry => entry.setTitle("Show Claude this screen").setIcon("eye").onClick(showScreen));
   menu.addItem(entry => entry.setTitle(lock.isUnlocked() ? "Lock home page" : "Unlock home page to edit")
@@ -252,7 +252,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   registerSyncMemory(plugin);
   // Filled in once the house is built.
   let showNumber = () => { /* no house yet */ };
-  const rooms = [registerTable(plugin), ...registerRooms(plugin)];
+  const table = registerTable(plugin), tests = registerRooms(plugin), rooms = [table, ...tests];
   registerWorkbench(plugin);
   // A room test is worth nothing until Claude can read it, so it goes out right away instead of waiting its turn.
   let sending: number | undefined;
@@ -275,7 +275,8 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     sync: () => startSync(app),
     changed: () => { showNumber(); },
     wants: registerWantedUpdate(plugin, () => openDocuments(app)),
-    rooms: () => rooms,
+    // The table has its own button on the house, so it goes along to every screen.
+    rooms: () => tests,
   });
   switches.push({ title: "Run safe jobs by itself", toggle: ready.safeJobs });
   const phoneMap = registerPhoneMap(plugin, {
@@ -306,6 +307,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       twice: () => { sendPicture(app, activeDocument, () => startSync(app)); },
       stay: true,
     },
+    { icon: "layout-dashboard", label: "Open the table", act: table.open },
   ];
 
   app.workspace.onLayoutReady(() => {

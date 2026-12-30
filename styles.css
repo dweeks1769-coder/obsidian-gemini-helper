@@ -9491,15 +9491,14 @@ button.gemini-helper-fork-btn {
 .gemini-helper-home-locked .inline-title::before { content: none !important; display: none !important; }
 /* Which version is on the phone, small, right under the title */
 .gemini-helper-front-version { color: var(--text-muted); font-size: var(--font-ui-small); }
-/* Vaults and 3D rooms: small boxes in one column down the right side, beside the links, so the page gets no longer */
+/* 3D rooms: small boxes in one column down the right side, beside the links, so the page gets no longer */
 .gemini-helper-front-side { position: relative; z-index: 2; height: 0; }
 .gemini-helper-front-side + .gemini-helper-front-version { margin: 14px 0 -8px; }
 .gemini-helper-side-boxes { position: absolute; top: 0; right: 0; width: 86px; display: flex; flex-direction: column; gap: 12px; }
 .gemini-helper-side-boxes > div { display: flex; flex-direction: column; gap: 4px; }
 .gemini-helper-side-boxes button { width: 100%; height: 40px; min-height: 40px; margin: 0; padding: 0 2px; border: 1px solid var(--interactive-accent); border-radius: 6px; background: var(--background-primary); box-shadow: none; color: var(--text-normal); font-size: 11px; font-weight: 700; line-height: 1.1; white-space: normal; }
 .gemini-helper-side-drawer { display: flex; flex-direction: column; gap: 4px; }
-.gemini-helper-side-boxes button.is-here { background: var(--interactive-accent); color: var(--text-on-accent); }
-.gemini-helper-side-boxes button.is-missing { border-style: dashed; color: var(--text-muted); }
+.gemini-helper-side-drawer button { border-color: var(--background-modifier-border); }
 div:has(> .gemini-helper-front-side) { min-height: 424px; }
 div:has(> .gemini-helper-front-side) .internal-embed[src*="Dashboard Links"] { margin-right: 94px; }
 

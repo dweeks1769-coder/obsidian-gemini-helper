@@ -247,16 +247,19 @@ class RoomScreen extends Modal {
   }
 }
 
-interface Room { id: string; title: string; name: string; open3D: (canvas: HTMLCanvasElement) => Engine; compares?: boolean; /** Put behind the arrow on the Dashboard. */ tucked?: boolean }
+/** A box on the Dashboard. One with an `under` waits in that drawer instead of standing out in the open. */
+export interface Door { title: string; name: string; open: () => void; under?: string }
+
+interface Room { id: string; title: string; name: string; open3D: (canvas: HTMLCanvasElement) => Engine; compares?: boolean; /** What its box on the Dashboard says, if not its name. */ label?: string; /** The Dashboard drawer it waits in. */ under?: string }
 
 /** One command for each engine's room. They open the same way, so the test is fair. */
-export function registerRooms(plugin: Plugin): { title: string; name: string; open: () => void; tucked?: boolean }[] {
+export function registerRooms(plugin: Plugin): Door[] {
   const rooms: Room[] = [
-    { id: "test-room-three", title: "Test room: three.js", name: "three.js", open3D: openThreeRoom },
-    { id: "test-room-little", title: "Test room: LittleJS", name: "LittleJS", open3D: openLittleRoom, tucked: true },
-    { id: "test-room-babylon", title: "Test room: Babylon Lite", name: "Babylon Lite", open3D: openBabylonRoom, tucked: true },
+    { id: "test-room-three", title: "Test room: 3JS", name: "three.js", label: "Test room", under: "3JS", open3D: openThreeRoom },
+    { id: "test-room-little", title: "Test room: LittleJS", name: "LittleJS", open3D: openLittleRoom, under: "MORE" },
+    { id: "test-room-babylon", title: "Test room: Babylon Lite", name: "Babylon Lite", open3D: openBabylonRoom, under: "MORE" },
     // Kept apart from the speed tests, so all three engines are compared with the same stand-in.
-    { id: "test-room-dutch", title: "Test room: the real Dutch", name: "Real Dutch", compares: false, open3D: (canvas: HTMLCanvasElement) => {
+    { id: "test-room-dutch", title: "Test room: the real Dutch", name: "Real Dutch", under: "3JS", compares: false, open3D: (canvas: HTMLCanvasElement) => {
       const file = dutchFile(plugin);
       file.catch((error: unknown) => { new Notice(`Dutch couldn't come, so the stand-in is walking: ${error instanceof Error ? error.message : String(error)}`, 10_000); });
       return openThreeRoom(canvas, file);
@@ -284,10 +287,10 @@ export function registerRooms(plugin: Plugin): { title: string; name: string; op
   const allTitle = "Test room: crowd test for every engine";
   plugin.addCommand({ id: "test-room-all", name: allTitle, icon: "users", callback: openAll });
 
-  const doors = rooms.map(({ id, title, name, open3D, compares, tucked }: Room) => {
+  const doors = rooms.map(({ id, title, name, open3D, compares, label, under }: Room) => {
     const open = () => { new RoomScreen(plugin.app, name, open3D, compares).open(); };
     plugin.addCommand({ id, name: title, icon: "box", callback: open });
-    return { title, name, open, tucked };
+    return { title, name: label ?? name, open, under };
   });
-  return [registerPeople(plugin), ...doors, { title: allTitle, name: "Test all", open: openAll }];
+  return [...doors, { ...registerPeople(plugin), under: "3JS" }, { title: allTitle, name: "Test all", open: openAll }];
 }

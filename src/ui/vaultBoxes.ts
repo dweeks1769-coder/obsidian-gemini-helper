@@ -11,7 +11,9 @@ export function parseVaults(note: string): Vault[] {
 /** Obsidian's own link for opening another vault. */
 export const vaultLink = (name: string) => `obsidian://open?vault=${encodeURIComponent(name)}`;
 
-const ASK_MS = 6000;
+/** Long enough to open the menu again. */
+const ASK_MS = 15_000;
+const asked = new Map<string, number>();
 
 /** Obsidian's list of vaults, where a new one gets made. False when the command isn't there. */
 function openVaultList(app: App): boolean {
@@ -31,7 +33,7 @@ export function vaultDoor(): string {
   return DOOR;
 }
 
-/** The same vaults as the front page, from any screen. */
+/** Every vault, from any screen. One that isn't made yet opens Obsidian's list of vaults, where it gets made. */
 export function openVaultMenu(app: App, vaults: Vault[], at: { x: number; y: number }): void {
   const here = app.vault.getName().toLowerCase();
   const menu = new Menu();
@@ -41,28 +43,12 @@ export function openVaultMenu(app: App, vaults: Vault[], at: { x: number; y: num
       .setIcon(current ? "check" : null).onClick(() => {
         if (current) new Notice(`You're in ${name} now.`);
         else if (made) window.open(vaultLink(name));
-        else new Notice(`${name} isn't made yet. To make it, tap its box on the front page twice.`, ASK_MS);
+        else if (Date.now() - (asked.get(name) ?? -Infinity) > ASK_MS) {
+          asked.set(name, Date.now());
+          new Notice(`${name} isn't made yet. To make it, open this menu and tap ${name} again. This vault closes, and your list of vaults opens.`, ASK_MS);
+        } else if (!openVaultList(app)) new Notice("Couldn't find Obsidian's list of vaults.");
       }));
   }
   if (!vaults.length) menu.addItem(entry => entry.setTitle("Claude hasn't listed any vaults yet").setDisabled(true));
   menu.showAtPosition(at);
-}
-
-/** One box for each vault, in a row. The one he's in is filled in, and one that isn't made yet is dashed. */
-export function drawVaults(app: App, row: HTMLElement, vaults: Vault[]): void {
-  row.empty();
-  const here = app.vault.getName().toLowerCase();
-  for (const { name, made } of vaults) {
-    const current = name.toLowerCase() === here;
-    const box = row.createEl("button", { text: name.toUpperCase(), cls: current ? "is-here" : made ? "" : "is-missing" });
-    let asked = 0;
-    box.addEventListener("click", () => {
-      if (current) new Notice(`You're in ${name} now.`);
-      else if (made) window.open(vaultLink(name));
-      else if (Date.now() - asked > ASK_MS) {
-        asked = Date.now();
-        new Notice(`${name} isn't made yet. To make it, tap ${name} again, and your list of vaults opens.`, ASK_MS);
-      } else if (!openVaultList(app)) new Notice("Couldn't find Obsidian's list of vaults.");
-    });
-  }
 }
