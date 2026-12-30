@@ -1,5 +1,7 @@
 import { normalizePath, Notice, type Plugin } from "obsidian";
 import { claudeFolder } from "./phoneMap";
+import { putInUpdates } from "./putIn";
+import type { PutIn } from "./putInCore";
 import { isNewer, STEP_KEY, updateSelf } from "./selfUpdate";
 
 /** Between tries, so a phone with no signal doesn't keep asking. */
@@ -29,10 +31,12 @@ function reportStep({ app, manifest }: Plugin): void {
 }
 
 /** Gets a new version as soon as Claude's note says one is ready, so nobody has to tap for it. */
-export function registerWantedUpdate(plugin: Plugin, documents: () => Set<Document>): (version: string) => void {
+export function registerWantedUpdate(plugin: Plugin, documents: () => Set<Document>): (version: string, putIn: PutIn[]) => void {
   const { app, manifest } = plugin;
   const doc = app.workspace.containerEl.ownerDocument;
   let wanted = "";
+  /** Outside updates Claude has checked. */
+  let others: PutIn[] = [];
   app.workspace.onLayoutReady(() => { reportStep(plugin); });
   let lastTry = 0;
   let lastTouch = Date.now();
@@ -51,9 +55,13 @@ export function registerWantedUpdate(plugin: Plugin, documents: () => Set<Docume
   };
   plugin.registerInterval(window.setInterval(() => {
     const now = Date.now();
-    if (!dueForWanted({ wanted, current: manifest.version, now, lastTry, lastTouch, visible: doc.visibilityState === "visible", busy: isBusy() })) return;
+    if (!dueForWanted({ wanted, current: manifest.version, now, lastTry, lastTouch, visible: doc.visibilityState === "visible", busy: isBusy() })) {
+      // One restart at a time, and the engine goes first.
+      if (others.length && !isNewer(wanted, manifest.version) && clear()) void putInUpdates(app, others, clear, words => { new Notice(words, 10_000); }).catch((error: unknown) => { console.error("Couldn't put an update in", error); });
+      return;
+    }
     lastTry = now;
     updateSelf(plugin, clear).then(message => { new Notice(message, 10_000); }, (error: unknown) => { console.error("Couldn't get the new version", error); });
   }, 2000));
-  return version => { wanted = version; };
+  return (version, putIn) => { wanted = version; others = putIn; };
 }

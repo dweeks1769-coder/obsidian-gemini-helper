@@ -16,8 +16,8 @@ describe("the progress bar", () => {
     expect(summary(jobs.slice(1, 2))).toEqual({ left: "B", right: "25%" });
   });
   it("says what's moving and what's waiting", () => {
-    const jobs = readJobs("Now: 1 of 4, A\nNow: 3 of 4 needs you, B\nNow: 2 of 4 hold, C\nNow: 4 of 4 needs you, D");
-    expect(jobs.map(status)).toEqual(["🔨 In progress", "❓ Needs you", "⏸️ On hold", "✅ Completed"]);
+    const jobs = readJobs("Now: 1 of 4, A\nNow: 3 of 4 needs attention, B\nNow: 2 of 4 hold, C\nNow: 4 of 4 needs attention, D");
+    expect(jobs.map(status)).toEqual(["🔨 In progress", "Needs attention ❓", "⏸️ On hold", "✅ Completed"]);
     expect(jobs.map(({ name }) => name)).toEqual(["A", "B", "C", "D"]);
     expect(summary(going(jobs)).left).toBe("1 going, 2 waiting");
   });

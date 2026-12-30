@@ -8,6 +8,7 @@ import { projectPercent, readJobs, type Job as LiveJob } from "./metersCore";
 import { behind, lookAtOthers } from "./others";
 import { parseWatch, type Watched } from "./othersCore";
 import { claudeFolder } from "./phoneMap";
+import { parsePutIn, type PutIn } from "./putInCore";
 import type { Toggle } from "./noteStamp";
 import { linkTarget, roadmapVersion } from "./roadmapVersion";
 import { registerSafeJobs } from "./safeJobs";
@@ -32,7 +33,7 @@ const TOMORROW_KEY = "rpg-engine-tomorrow-open";
 const pause = (ms: number) => new Promise<void>(resolve => { window.setTimeout(resolve, ms); });
 const why = (error: unknown) => error instanceof Error ? error.message : String(error);
 
-interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void; wants: (version: string) => void }
+interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void; wants: (version: string, putIn: PutIn[]) => void }
 
 /** The Roadmap the front page links to, on the page itself or in a note shown inside it. */
 function findRoadmap(app: App, page: string): TFile | null {
@@ -86,12 +87,12 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       const text = file instanceof TFile ? await app.vault.read(file) : "";
       buffer = parseBuffer(text);
       wanted = parseEngine(text);
-      wants(wanted);
       vaults = parseVaults(text);
       live = readJobs(text);
       today = readToday(text);
       tomorrow = readToday(text, "Tomorrow");
       watch = parseWatch(text);
+      wants(wanted, parsePutIn(text, watch));
       red = parseFlags(text, "Red");
       ending = endingKeys(text);
       yellow = parseFlags(text, "Yellow");

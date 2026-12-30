@@ -53,13 +53,16 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
       // Every section says how far along it is (Darren, Dec 30, 2026).
       shown.percent.setText(`${filled(job)}%`);
       shown.state.setText(status(job));
-      shown.state.toggleClass("is-asking", job.wait === "needs you" && job.step < job.steps);
+      // Green moves, yellow is on hold, red is stopped (Darren, Dec 30, 2026).
+      const waits = job.step < job.steps ? job.wait : undefined;
+      shown.column.toggleClass("is-hold", waits === "hold");
+      shown.column.toggleClass("is-stopped", waits === "needs attention");
       shown.piece.toggleClass("is-done", job.step === job.steps);
       shown.fill.setCssStyles({ width: `${filled(job)}%` });
     });
     jobs.forEach((job, index) => {
       const done = job.step === job.steps;
-      list.createDiv({ text: `${status(job).split(" ")[0]} ${index + 1}. ${job.name}: ${done ? "done" : `${filled(job)}%`}` });
+      list.createDiv({ text: `${index + 1}. ${job.name}: ${filled(job)}%, ${status(job)}` });
     });
   };
 }
