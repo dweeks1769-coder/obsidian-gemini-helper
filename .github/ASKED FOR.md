@@ -6,6 +6,24 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.162
+The Steward's first piece: she reads Claude's job slips from a note and writes her answers in a note. Nothing new shows on his screen. All the words below are what she's sent, or what lands in her note.
+
+Asked: "Yes." then "Implement it." then "Get going." (from Darren, Wednesday, Dec 30, 2026, 1:55 to 2:01 PM, on a call), to the line "The Steward and Claude check each other's work, back and forth."
+- file src/core/steward.ts
+- file src/ui/homeButton.ts
+- file src/ui/settings/companionSettings.ts
+- file src/ui/stewardDesk.ts
+- new Qwen
+- new ON THE PHONE RIGHT NOW: ${phone}\n\nTHE JOB SLIP\n${slip.body}
+- new \n\nTHE NOTE "${path}", AS IT IS ON THE PHONE${text.length > each ? " (cut short, so don't guess at the rest)" : ""}\n${text.slice(0, each)}
+- new # STEWARD ANSWERS\n\nThe Steward's answers, written down by the engine. Claude reads this and never edits it.
+- new Workspace/Steward Slips.md
+- new Workspace/Steward Answers.md
+- new This note isn't on the phone.
+- new Nobody answered
+- new The Steward couldn't work
+
 ## 0.1.161
 Asked: "And see that check mark at the engine type? That should be a blank box. And when a new one comes on, it checks green for a moment." "And then goes away." (from Darren, Wednesday, Dec 30, 2026, about 1:56 PM, on a call)
 - file src/ui/applyList.ts

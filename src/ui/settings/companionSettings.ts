@@ -8,7 +8,7 @@ import { addKeyLine, eyeOnTheRight, refreshKeyLines, saveHealth, xInTheBox } fro
 import { readPhone } from "./readCopied";
 import { addVersionLine } from "../versionLine";
 
-const post: Post = async (url, headers, body) => {
+export const post: Post = async (url, headers, body) => {
   const { status, text } = await requestUrl({ url, method: "POST", headers, body, throw: false });
   return { status, text };
 };

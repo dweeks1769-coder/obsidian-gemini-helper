@@ -23,6 +23,7 @@ import { registerTable } from "./tableScreen";
 import { registerThumbDot } from "./thumbDot";
 import { registerTouchPad } from "./touchPad";
 import { registerScreenWatch } from "./screenWatch";
+import { registerSteward } from "./stewardDesk";
 import { sendLook, sendPicture, sendSnapshot } from "./sendPicture";
 import { registerRooms, type Door } from "../rooms/roomScreen";
 import { testOnce } from "./settings/companionSettings";
@@ -340,6 +341,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     testOnce(app).catch((error: unknown) => { console.error("Couldn't test the AIs", error); });
   }, 20_000);
   plugin.register(() => { window.clearTimeout(sending); window.clearTimeout(check); });
+  registerSteward(plugin, () => startSync(app));
   const screens = registerScreenWatch(plugin, () => startSync(app));
   const ready = registerApplyList(plugin, {
     homePath: () => findHomePath(app.vault.getMarkdownFiles().map(file => file.path)),
