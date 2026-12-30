@@ -9503,6 +9503,8 @@ button.gemini-helper-fork-btn {
 .gemini-helper-home-locked .inline-title::before { content: none !important; display: none !important; }
 /* Which version is on the phone, small, right under the title */
 .gemini-helper-front-version { color: var(--text-muted); font-size: var(--font-ui-small); }
+/* The yellow words. Thin letters look dull under a theme's dark lines, so they get an edge in their own color */
+.gemini-helper-front-version .gemini-helper-front-thick { -webkit-text-stroke: 0.7px currentColor; }
 /* A waiting line on the front page that opens its choices. The whole box is the button */
 .gemini-helper-front-version .gemini-helper-front-tap { display: block; width: 100%; height: auto; min-height: 48px; margin: 8px 0; padding: 10px 14px; border: 2px solid currentColor; border-radius: 12px; background: transparent; box-shadow: none; font: inherit; font-weight: 700; line-height: 1.4; text-align: left; white-space: normal; }
 .gemini-helper-choice-sheet img { width: 100%; border-radius: 10px; }

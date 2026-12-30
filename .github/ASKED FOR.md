@@ -6,6 +6,17 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.137
+His yes to building both and sending them: "should I build the 'look' picture and the thicker yellow words and send both to your phone, yes or no?" "Yes." (from Darren, Wednesday, Dec 30, 2026, 9:39 AM, on a call)
+
+Asked: "The, the continuous, like I just say look, and it takes a photograph." (from Darren, Wednesday, Dec 30, 2026, 9:38 AM, on a call)
+- file src/ui/lookNow.ts
+- file src/ui/applyList.ts
+- file src/ui/homeButton.ts
+
+Asked: "The yellow is the yellow changed." "The yellow that was in the loading bars." Then "Yes." to making the yellow words at the top of the Dashboard thicker, so they look as bright as the loading bars. (from Darren, Wednesday, Dec 30, 2026, 9:37 to 9:39 AM, on a call)
+- file styles.source.css
+
 ## 0.1.136
 His yes to sending it: "It keeps the icons at the bottom of Obsidian from popping back up when you scroll. Yes or no?" "Yes. Yes, yes, yes." (from Darren, Wednesday, Dec 30, 2026, 8:58 AM, on a call)
 

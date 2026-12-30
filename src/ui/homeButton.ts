@@ -343,6 +343,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     homePath: () => findHomePath(app.vault.getMarkdownFiles().map(file => file.path)),
     sync: () => startSync(app),
     changed: () => { showNumber(); },
+    look: () => { sendSnapshot(app, activeDocument, () => startSync(app)); },
     wants: registerWantedUpdate(plugin, () => openDocuments(app)),
     // The table has its own button on the house, so it goes along to every screen.
   });

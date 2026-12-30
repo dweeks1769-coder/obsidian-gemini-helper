@@ -7,6 +7,7 @@ import { freshLine } from "./freshChat";
 import { nameFrontPage } from "./frontPageName";
 import { drawMeter } from "./meters";
 import { projectPercent, readJobs, type Job as LiveJob } from "./metersCore";
+import { dueForLook, parseLook } from "./lookNow";
 import { behind, lookAtOthers } from "./others";
 import { parseWatch, type Watched } from "./othersCore";
 import { claudeFolder } from "./phoneMap";
@@ -32,10 +33,14 @@ const DONE_KEY = "rpg-engine-apply-list-done";
 const FOLD_KEY = "rpg-engine-work-plan-folded";
 /** Tomorrow starts folded, so today stays the main thing on the page. */
 const TOMORROW_KEY = "rpg-engine-tomorrow-open";
+/** The last time he said "look" that already got its picture. */
+const LOOK_KEY = "rpg-engine-look-done";
+/** The note comes in during a sync, and the picture can only go out once that sync is over. */
+const LOOK_WAIT_MS = 4000;
 const pause = (ms: number) => new Promise<void>(resolve => { window.setTimeout(resolve, ms); });
 const why = (error: unknown) => error instanceof Error ? error.message : String(error);
 
-interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void; wants: (version: string, putIn: PutIn[]) => void }
+interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void; /** Takes a picture of the screen and sends it. */ look: () => void; wants: (version: string, putIn: PutIn[]) => void }
 
 /** The Roadmap the front page links to, on the page itself or in a note shown inside it. */
 function findRoadmap(app: App, page: string): TFile | null {
@@ -50,7 +55,7 @@ function findRoadmap(app: App, page: string): TFile | null {
 }
 
 /** Everything Claude has ready, on the front page, with one button for all of it. */
-export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wants }: Tools): { open: () => void; count: () => number; fresh: () => string; safeJobs: Toggle; vaults: () => Vault[] } {
+export function registerApplyList(plugin: Plugin, { homePath, sync, changed, look: takePicture, wants }: Tools): { open: () => void; count: () => number; fresh: () => string; safeJobs: Toggle; vaults: () => Vault[] } {
   const { app } = plugin;
   const cards = new Set<() => void>();
   let jobs: Job[] = [];
@@ -98,6 +103,12 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       cheats = readCheats(text);
       watch = parseWatch(text);
       wants(wanted, parsePutIn(text, watch));
+      const asked = parseLook(text);
+      if (dueForLook({ asked, done: app.loadLocalStorage(LOOK_KEY), now: Date.now(), visible: app.workspace.containerEl.ownerDocument.visibilityState === "visible" })) {
+        app.saveLocalStorage(LOOK_KEY, asked);
+        const soon = window.setTimeout(takePicture, LOOK_WAIT_MS);
+        plugin.register(() => { window.clearTimeout(soon); });
+      }
       red = parseFlags(text, "Red");
       ending = endingKeys(text);
       pushback = parseFlags(text, "Pushback");
@@ -284,6 +295,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
         const line = card ? others.createEl("button", { cls: "gemini-helper-front-tap", attr: { type: "button" } }) : others.createDiv();
         if (card) line.addEventListener("click", () => { openChoices(app, card); });
         line.style.setProperty("color", color, "important");
+        // Bold already, so an edge in the same color makes the letters thicker, as bright as the bars (Darren, Dec 30, 2026).
+        if (color === YELLOW) line.addClass("gemini-helper-front-thick");
         return line;
       };
       // Only the mark has a color of its own. "The coloring shouldn't, the wording shouldn't have changed." Red asks whether he's on the wrong path, two exclamation points push back, and purple waits for his yes (Darren, Dec 30, 2026).
