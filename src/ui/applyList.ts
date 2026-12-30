@@ -61,8 +61,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
   let today: Today = { day: "", items: [] };
   let tomorrow: Today = { day: "", items: [] };
   let watch: Watched[] = [];
-  /** On the front page: trouble in red, what needs Darren in yellow, and news in blue. */
-  let red: string[] = [], yellow: string[] = [], blue: string[] = [], ending: string[] = [];
+  /** On the front page: trouble in red, a heads up in yellow, and what's done in green (Darren, Dec 30, 2026). */
+  let red: string[] = [], yellow: string[] = [], green: string[] = [], ending: string[] = [];
   /** The engine version Claude has ready. */
   let wanted = "";
   let busy = false;
@@ -96,7 +96,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       red = parseFlags(text, "Red");
       ending = endingKeys(text);
       yellow = parseFlags(text, "Yellow");
-      blue = parseFlags(text, "Blue");
+      green = parseFlags(text, "Green");
       jobs = parseJobs(text);
     } catch (error) {
       jobs = [];
@@ -266,14 +266,16 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     const showState = () => {
       const late = behind(app);
       const broken = brokenKeys(app, { "gemini-helper-google-api-key": "Google", ...Object.fromEntries(DOORS.map(({ secretId, name }) => [secretId, name])) });
-      const needs = [...red, ...broken.length ? [`KEY NEEDS REPLACING: ${broken.join(", ")}`] : [], ...ending, ...late?.length ? [`NEEDS UPDATE: ${late.join(", ")}`] : []];
+      const needs = [...red, ...broken.length ? [`KEY NEEDS REPLACING: ${broken.join(", ")}`] : [], ...ending];
+      // An outside plugin's update is a heads up. It isn't trouble.
+      const notes = [...yellow, ...late?.length ? [`NEEDS UPDATE: ${late.join(", ")}`] : []];
       others.empty();
       for (const text of needs) others.createDiv({ text });
       // Real colors, because his theme turns every named one green.
-      for (const [lines, color] of [[yellow, "#ffd84d"], [blue, "#4da3ff"]] as const) {
+      for (const [lines, color] of [[notes, "#ffd84d"], [green, "#2ee66b"]] as const) {
         for (const text of lines) others.createDiv({ text }).style.setProperty("color", color, "important");
       }
-      others.toggle(needs.length + yellow.length + blue.length > 0);
+      others.toggle(needs.length + notes.length + green.length > 0);
       paint(others, false);
       const { good, words } = versionState(plugin.manifest.version, wanted);
       state.setText(words);

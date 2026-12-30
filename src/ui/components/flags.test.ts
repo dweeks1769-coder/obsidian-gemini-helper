@@ -19,6 +19,6 @@ describe("colored lines on the front page", () => {
     ]);
     expect(parseFlags("Yellow: needs your yes, the Rule Book\nRed: a, b", "Yellow")).toEqual(["NEEDS YOUR YES: the Rule Book"]);
     expect(parseFlags("", "Red")).toEqual([]);
-    expect(parseFlags("Red: a, b\nBlue: New, the touch pad is in\n", "Blue")).toEqual(["NEW: the touch pad is in"]);
+    expect(parseFlags("Red: a, b\nGreen: Applied, the touch pad\n", "Green")).toEqual(["APPLIED: the touch pad"]);
   });
 });

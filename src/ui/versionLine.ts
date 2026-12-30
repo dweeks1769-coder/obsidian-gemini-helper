@@ -9,8 +9,8 @@ export function versionState(current: string, wanted: string): { good: boolean; 
   return isNewer(wanted, current) ? { good: false, words: `NEEDS UPDATE to ${wanted}` } : { good: true, words: "✅ Up to date" };
 }
 
-/** Lines for the front page from Claude's note, such as "Yellow: NEEDS YOUR YES, the Rule Book" for what needs Darren, "Blue: APPLIED, the table icon" for news, or "Red: BROKEN, syncing" for trouble. */
-export function parseFlags(note: string, color: "Red" | "Yellow" | "Blue"): string[] {
+/** Lines for the front page from Claude's note, such as "Yellow: NEEDS YOUR YES, the Rule Book" for what needs Darren, "Green: APPLIED, the table icon" for what's done, or "Red: BROKEN, syncing" for trouble. */
+export function parseFlags(note: string, color: "Red" | "Yellow" | "Green"): string[] {
   return Array.from(note.matchAll(new RegExp(`^${color}:[ \\t]*([^,\\r\\n]+),[ \\t]*(\\S.*?)[ \\t]*\\r?$`, "gm")), ([, needs, what]) => `${needs.trim().toUpperCase()}: ${what}`);
 }
 
@@ -48,6 +48,7 @@ export function addVersionLine({ app, manifest }: Plugin, parent: HTMLElement): 
     wait.toggle(!!late?.length);
     theirs.setText(late?.length ? `NEEDS UPDATE: ${late.join(", ")}` : "✅ Up to date");
     paint(theirs, !late?.length);
+    if (late?.length) theirs.style.setProperty("color", "#ffd84d", "important");
     const file = app.vault.getAbstractFileByPath(normalizePath(`${claudeFolder(app)}/Apply List.md`));
     const { good, words } = versionState(manifest.version, file instanceof TFile ? parseEngine(await app.vault.cachedRead(file)) : "");
     state.setText(words);

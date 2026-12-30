@@ -61,8 +61,7 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
       shown.fill.setCssStyles({ width: `${filled(job)}%` });
     });
     jobs.forEach((job, index) => {
-      const done = job.step === job.steps;
-      list.createDiv({ text: `${index + 1}. ${job.name}: ${filled(job)}%, ${status(job)}` });
+      list.createDiv({ text: `${status(job).split(" ")[0]} ${index + 1}. ${job.name}: ${filled(job)}%` });
     });
   };
 }

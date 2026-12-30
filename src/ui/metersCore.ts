@@ -5,8 +5,7 @@ export interface Job { name: string; step: number; steps: number; wait?: Wait }
 /** The words over each section (Darren, Dec 30, 2026), so a look tells what's moving and what's waiting. */
 export function status({ step, steps, wait }: Job): string {
   if (step === steps) return "✅ Completed";
-  // The question mark goes on the right, where he wants it.
-  return wait === "needs attention" ? "Needs attention ❓" : wait === "hold" ? "⏸️ On hold" : "🔨 In progress";
+  return wait === "needs attention" ? "🛑 Needs attention" : wait === "hold" ? "⏸️ On hold" : "🔨 In progress";
 }
 
 /** Every job going on, from lines such as "Now: 2 of 4, The progress bar" or "Now: 3 of 4 hold, The table" in Claude's note. The first three are on the bar, and the rest wait in the queue. */
