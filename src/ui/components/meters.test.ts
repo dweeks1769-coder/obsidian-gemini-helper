@@ -23,9 +23,14 @@ describe("the progress bar", () => {
   });
   it("says what's moving and what's waiting", () => {
     const jobs = readJobs("Now: 1 of 4, A\nNow: 3 of 4 needs attention, B\nNow: 2 of 4 hold, C\nNow: 4 of 4 needs attention, D");
-    expect(jobs.map(status)).toEqual(["🛠️ In progress", "🛑 Needs attention", "⏸️ On hold", "✅ Completed"]);
+    expect(jobs.map(status)).toEqual(["🛠️ In progress", "🛑 Needs attention", "🛠️ On hold", "✅ Completed"]);
     expect(jobs.map(({ name }) => name)).toEqual(["A", "B", "C", "D"]);
     expect(summary(jobs).left).toBe("2 going, 2 waiting");
+  });
+  it("shows a wrench on what's built and needs him, and a hammer and wrench on Claude's own", () => {
+    const jobs = readJobs("Now: 3 of 4 hold, A\nNow: 0 of 4 hold, B\nNow: 1 of 4, C\nNow: 3 of 4 yes, D\nNow: 3 of 4 needs attention, E");
+    expect(jobs.map(job => status(job).split(" ")[0])).toEqual(["🔧", "🛠️", "🛠️", "?", "🛑"]);
+    expect(jobs.map(moving)).toEqual([false, false, true, false, false]);
   });
   it("picks out the one being worked on right now", () => {
     expect(working(readJobs("Now: 4 of 4, A\nNow: 1 of 4 hold, B\nNow: 2 of 4, C\nNow: 1 of 4, D"))?.name).toBe("C");

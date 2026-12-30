@@ -6,7 +6,10 @@ export interface Job { name: string; step: number; steps: number; wait?: Wait }
 export function status({ step, steps, wait }: Job): string {
   if (step === steps) return "✅ Completed";
   if (wait === "yes") return "? Needs your yes";
-  return wait === "needs attention" ? "🛑 Needs attention" : wait === "hold" ? "⏸️ On hold" : "🛠️ In progress";
+  if (wait === "needs attention") return "🛑 Needs attention";
+  // Built, and Darren still has to try it: the wrench. Claude's own to build, no Darren needed: the hammer and wrench (Darren, Dec 30, 2026).
+  if (wait === "hold") return `${step === steps - 1 ? "🔧" : "🛠️"} On hold`;
+  return "🛠️ In progress";
 }
 
 /** The one being worked on right now is the first that isn't waiting or done. It gets the screwdriver, and the others going keep the hammer and wrench (Darren, Dec 30, 2026). */
