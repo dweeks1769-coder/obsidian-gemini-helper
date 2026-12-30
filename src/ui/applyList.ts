@@ -20,7 +20,7 @@ import { readToday, type Today } from "./todayCore";
 import { parseVaults, type Vault } from "./vaultBoxes";
 import { brokenKeys } from "./settings/keyStatus";
 import { DOORS } from "src/core/companions";
-import { endingKeys, paint, parseFlags, versionState } from "./versionLine";
+import { endingKeys, paint, parseFlags, SOFT_YELLOW, versionState } from "./versionLine";
 import { parseEngine } from "./wantedUpdate";
 
 const NOTE = "Apply List.md";
@@ -272,8 +272,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       others.empty();
       for (const text of needs) others.createDiv({ text });
       // Real colors, because his theme turns every named one green.
-      for (const [lines, color] of [[notes, "#ffd84d"], [green, "#2ee66b"]] as const) {
-        for (const text of lines) others.createDiv({ text }).style.setProperty("color", color, "important");
+      for (const [lines, color] of [[notes, SOFT_YELLOW], [green, "#2ee66b"]] as const) {
+        for (const text of lines) others.createDiv({ text: lines === notes ? `❗ ${text}` : text }).style.setProperty("color", color, "important");
       }
       others.toggle(needs.length + notes.length + green.length > 0);
       paint(others, false);

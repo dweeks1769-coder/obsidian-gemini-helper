@@ -4,6 +4,9 @@ import { claudeFolder } from "./phoneMap";
 import { isNewer } from "./selfUpdate";
 import { parseEngine } from "./wantedUpdate";
 
+/** Easier on the eyes than a bright yellow, and not orange (Darren, Dec 30, 2026). */
+export const SOFT_YELLOW = "#e3cf72";
+
 /** What goes to the right of the version number. */
 export function versionState(current: string, wanted: string): { good: boolean; words: string } {
   return isNewer(wanted, current) ? { good: false, words: `NEEDS UPDATE to ${wanted}` } : { good: true, words: "✅ Up to date" };
@@ -48,7 +51,7 @@ export function addVersionLine({ app, manifest }: Plugin, parent: HTMLElement): 
     wait.toggle(!!late?.length);
     theirs.setText(late?.length ? `NEEDS UPDATE: ${late.join(", ")}` : "✅ Up to date");
     paint(theirs, !late?.length);
-    if (late?.length) theirs.style.setProperty("color", "#ffd84d", "important");
+    if (late?.length) theirs.style.setProperty("color", SOFT_YELLOW, "important");
     const file = app.vault.getAbstractFileByPath(normalizePath(`${claudeFolder(app)}/Apply List.md`));
     const { good, words } = versionState(manifest.version, file instanceof TFile ? parseEngine(await app.vault.cachedRead(file)) : "");
     state.setText(words);

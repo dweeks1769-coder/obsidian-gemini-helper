@@ -9510,7 +9510,7 @@ button.gemini-helper-fork-btn {
 .gemini-helper-meter-state { margin-bottom: 3px; color: var(--text-normal); font-family: -apple-system, system-ui, sans-serif !important; font-size: 11px; font-weight: 600; letter-spacing: 0; line-height: 1.3; white-space: nowrap; overflow: hidden; }
 /* Green is moving, yellow is on hold, red is stopped. Real colors, because his theme turns every named one green. */
 .gemini-helper-meter-column { --meter: #2ee66b; }
-.gemini-helper-meter-column.is-hold { --meter: #ffd84d; }
+.gemini-helper-meter-column.is-hold { --meter: #e3cf72; }
 .gemini-helper-meter-column.is-stopped { --meter: #ff3b3b; }
 .gemini-helper-meter-column > .gemini-helper-meter-state { color: var(--meter) !important; }
 .gemini-helper-meter-column > .gemini-helper-meter-piece { border-color: var(--meter) !important; }
@@ -9521,6 +9521,11 @@ button.gemini-helper-fork-btn {
 /* White with a dark edge, so it reads on an empty piece and a full one */
 .gemini-helper-meter-piece > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 6px; color: #fff; font-size: 13px; font-weight: 700; line-height: 1; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
 .gemini-helper-meter-piece > span.gemini-helper-meter-number { justify-content: flex-start; font-size: 11px; }
+.gemini-helper-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; }
+.gemini-helper-mark > svg { width: 1.45em; height: 1.45em; color: #2ee66b !important; }
+.gemini-helper-meter-state { display: flex; align-items: center; gap: 4px; height: 18px; }
+.gemini-helper-meter-line { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; }
+.gemini-helper-meter-line > .gemini-helper-mark { width: 22px; height: 1.5em; }
 .gemini-helper-meter-arrow { height: 32px; color: var(--interactive-accent); font-size: 22px; line-height: 32px; text-align: center; cursor: pointer; }
 .gemini-helper-meter > .gemini-helper-meter-arrow { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .gemini-helper-meter > .gemini-helper-meter-arrow > span:first-child { font-size: 14px; font-weight: 700; }

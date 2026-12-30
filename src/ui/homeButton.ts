@@ -356,25 +356,25 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   plugin.addRibbonIcon("house", "Go home", goHome);
   const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void, doc: Document) => void; twice?: (doc: Document) => void; stay?: boolean; /** Taps open these beside the button, and each one does its own job. */ asks?: Choice[]; /** What holding it down does. */ hold?: (doc: Document) => void; /** Stands beside the house instead of in the column under it. */ beside?: boolean }[] = [
     // Darren's order, from the house down (Dec 29, 2026). The wave may move to the front page one day.
-    // Menu, Table and Chat are his names for them (Dec 30, 2026). One word each, so the iPhone's Voice Control hears "Tap Menu".
+    // These are his names for them (Dec 30, 2026). One word each, so the iPhone's Voice Control hears "Tap Menu". The gear goes by Gear and by Settings.
     { icon: "menu", label: "Menu", act: at => { openLinesMenu(plugin, at, menuParts); }, beside: true },
     { icon: tableIcon(), label: "Table", act: table.open },
-    { icon: vaultDoor(), label: "Go to another vault", act: at => { openVaultMenu(app, ready.vaults(), at); } },
+    { icon: vaultDoor(), label: "Vault", act: at => { openVaultMenu(app, ready.vaults(), at); } },
     // Leaves settings and pop-ups open, since those are what Claude needs to see.
     {
       icon: "camera",
-      label: "Send Claude a screenshot or a photo",
+      label: "Camera",
       act: () => { /* it asks which one */ },
       asks: [
-        { icon: "camera", words: "Screenshot", label: "Send Claude a screenshot of this screen", act: doc => { sendSnapshot(app, doc, () => startSync(app)); } },
-        { icon: "image", words: "Photo", label: "Send Claude a photo", act: doc => { sendPicture(app, doc, () => startSync(app)); } },
+        { icon: "camera", words: "Screenshot", label: "Screenshot", act: doc => { sendSnapshot(app, doc, () => startSync(app)); } },
+        { icon: "image", words: "Photo", label: "Photo", act: doc => { sendPicture(app, doc, () => startSync(app)); } },
       ],
       // Held down, it goes straight to his photos.
       hold: doc => { sendPicture(app, doc, () => startSync(app)); },
       stay: true,
     },
-    { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
-    { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
+    { icon: "settings", label: "Gear, Settings", act: run("Settings button", () => openSettings(app)) },
+    { icon: "folder", label: "Folder", act: run("Files button", () => toggleFiles(app)) },
     {
       icon: "audio-lines",
       label: "Chat",
@@ -458,7 +458,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         return button;
       };
       // No timing here: the first tap opens the shortcuts, and the next one goes home, fast or slow.
-      const house = addButton(stack, "house", "Show shortcuts. Tap again to go home", () => {
+      const house = addButton(stack, "house", "House", () => {
         if (!open) {
           showAll(true);
           return;
