@@ -4,6 +4,12 @@ import { filled, going, projectPercent, readJobs, status, summary, working } fro
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `Now: ${i % 3} of 2, Job ${i}`).join("\n");
 
 describe("the progress bar", () => {
+  it("says when a job waits for his yes, not just on hold", () => {
+    const [job] = readJobs("Now: 2 of 4 yes, Update 0.1.134");
+    expect(job.wait).toBe("yes");
+    expect(status(job)).toBe("? Needs your yes");
+    expect(working([job])).toBeUndefined();
+  });
   it("reads every job, however many there are", () => {
     for (const count of [0, 1, 6, 12]) expect(readJobs(`Engine: 0.1.89\n${lines(count)}\nVaults: Fallout`)).toHaveLength(count);
     expect(readJobs("Now: 9 of 5, Too far")[0]).toEqual({ name: "Too far", step: 5, steps: 5 });

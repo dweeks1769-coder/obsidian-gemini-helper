@@ -4,16 +4,19 @@ import { claudeFolder } from "./phoneMap";
 import { isNewer } from "./selfUpdate";
 import { parseEngine } from "./wantedUpdate";
 
-/** Easier on the eyes than a bright yellow, and not orange (Darren, Dec 30, 2026). */
-export const SOFT_YELLOW = "#e3cf72";
+/** Bright and clean, "like maybe the yellow in a street light". The softer one before it looked like mustard (Darren, Dec 30, 2026). */
+export const YELLOW = "#ffcc00";
+
+/** Only for what waits for his yes, with a question mark that flashes (Darren, Dec 30, 2026). */
+export const PURPLE = "#b266ff";
 
 /** What goes to the right of the version number. */
 export function versionState(current: string, wanted: string): { good: boolean; words: string } {
   return isNewer(wanted, current) ? { good: false, words: `NEEDS UPDATE to ${wanted}` } : { good: true, words: "✅ Up to date" };
 }
 
-/** Lines for the front page from Claude's note, such as "Yellow: NEEDS YOUR YES, the Rule Book" for what needs Darren, "Green: APPLIED, the table icon" for what's done, or "Red: BROKEN, syncing" for trouble. */
-export function parseFlags(note: string, color: "Red" | "Yellow" | "Green"): string[] {
+/** Lines for the front page from Claude's note, such as "Yellow: NEEDS YOUR YES, the Rule Book" for what needs Darren, "Purple: NEEDS YOUR YES, the update" for what waits for his yes, "Green: APPLIED, the table icon" for what's done, or "Red: BROKEN, syncing" for trouble. */
+export function parseFlags(note: string, color: "Red" | "Yellow" | "Green" | "Purple"): string[] {
   return Array.from(note.matchAll(new RegExp(`^${color}:[ \\t]*([^,\\r\\n]+),[ \\t]*(\\S.*?)[ \\t]*\\r?$`, "gm")), ([, needs, what]) => `${needs.trim().toUpperCase()}: ${what}`);
 }
 
@@ -51,7 +54,7 @@ export function addVersionLine({ app, manifest }: Plugin, parent: HTMLElement): 
     wait.toggle(!!late?.length);
     theirs.setText(late?.length ? `NEEDS UPDATE: ${late.join(", ")}` : "✅ Up to date");
     paint(theirs, !late?.length);
-    if (late?.length) theirs.style.setProperty("color", SOFT_YELLOW, "important");
+    if (late?.length) theirs.style.setProperty("color", YELLOW, "important");
     const file = app.vault.getAbstractFileByPath(normalizePath(`${claudeFolder(app)}/Apply List.md`));
     const { good, words } = versionState(manifest.version, file instanceof TFile ? parseEngine(await app.vault.cachedRead(file)) : "");
     state.setText(words);

@@ -13,6 +13,9 @@ describe("keys that run out", () => {
 });
 
 describe("colored lines on the front page", () => {
+  it("has a line of its own for his yes", () => {
+    expect(parseFlags("Purple: needs your yes, update 0.1.134\nYellow: a, b", "Purple")).toEqual(["NEEDS YOUR YES: update 0.1.134"]);
+  });
   it("reads what it needs and what for", () => {
     expect(parseFlags("Engine: 0.1.124\r\nRed: Needs your yes, the Rule Book\r\nRed: NEEDS TESTING, 7 things, one at a time\nRed: nothing here\n", "Red")).toEqual([
       "NEEDS YOUR YES: the Rule Book", "NEEDS TESTING: 7 things, one at a time",

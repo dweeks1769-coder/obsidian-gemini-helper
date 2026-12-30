@@ -52,12 +52,13 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
       shown.number.setText(now.length > 1 ? String(index + 1) : "");
       // Every section says how far along it is (Darren, Dec 30, 2026).
       shown.percent.setText(`${filled(job)}%`);
+      const waits = job.step < job.steps ? job.wait : undefined;
       const [mark, ...words] = status(job).split(" ");
       shown.state.empty();
-      shown.state.createSpan({ cls: "gemini-helper-mark", text: job === active ? WORKING : mark });
+      shown.state.createSpan({ cls: waits === "yes" ? "gemini-helper-mark gemini-helper-ask" : "gemini-helper-mark", text: job === active ? WORKING : mark });
       shown.state.createSpan({ text: words.join(" ") });
-      // Green moves, yellow is on hold, red is stopped (Darren, Dec 30, 2026).
-      const waits = job.step < job.steps ? job.wait : undefined;
+      // Green moves, purple waits for his yes, yellow is on hold, red is stopped (Darren, Dec 30, 2026).
+      shown.column.toggleClass("is-yes", waits === "yes");
       shown.column.toggleClass("is-hold", waits === "hold");
       shown.column.toggleClass("is-stopped", waits === "needs attention");
       shown.piece.toggleClass("is-done", job.step === job.steps);
@@ -66,7 +67,8 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
     jobs.forEach((job, index) => {
       // The symbol has a place of its own on the left, so no words ever run under it.
       const line = list.createDiv({ cls: "gemini-helper-meter-line" });
-      line.createSpan({ cls: "gemini-helper-mark", text: job === active ? WORKING : status(job).split(" ")[0] });
+      const mark = job === active ? WORKING : status(job).split(" ")[0];
+      line.createSpan({ cls: mark === "?" ? "gemini-helper-mark gemini-helper-ask" : "gemini-helper-mark", text: mark });
       line.createSpan({ text: `${index + 1}. ${job.name}: ${filled(job)}%` });
     });
   };

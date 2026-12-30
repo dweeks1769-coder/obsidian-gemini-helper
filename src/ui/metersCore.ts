@@ -1,10 +1,11 @@
-/** Why a job isn't moving: "hold" waits its turn or for a test, and "needs attention" is stopped, because something broke, got missed, has to be talked over or has to go first. */
-export type Wait = "hold" | "needs attention";
+/** Why a job isn't moving: "yes" waits for Darren's yes, "hold" waits its turn or for a test, and "needs attention" is stopped, because something broke, got missed, has to be talked over or has to go first. */
+export type Wait = "yes" | "hold" | "needs attention";
 export interface Job { name: string; step: number; steps: number; wait?: Wait }
 
 /** The words over each section (Darren, Dec 30, 2026), so a look tells what's moving and what's waiting. */
 export function status({ step, steps, wait }: Job): string {
   if (step === steps) return "✅ Completed";
+  if (wait === "yes") return "? Needs your yes";
   return wait === "needs attention" ? "🛑 Needs attention" : wait === "hold" ? "⏸️ On hold" : "🛠️ In progress";
 }
 
@@ -14,7 +15,7 @@ export const WORKING = "🪛";
 
 /** Every job going on, from lines such as "Now: 2 of 4, The progress bar" or "Now: 3 of 4 hold, The table" in Claude's note. The first three are on the bar, and the rest wait in the queue. */
 export function readJobs(note: string): Job[] {
-  return Array.from(note.matchAll(/^Now:[ \t]*(\d+) of (\d+)(?:[ \t]+(hold|needs attention))?,[ \t]*(\S.*)$/gm), ([, step, steps, wait, name]) => ({ name: name.trim(), step: Math.min(Number(step), Number(steps)), steps: Number(steps), wait: wait as Wait | undefined }))
+  return Array.from(note.matchAll(/^Now:[ \t]*(\d+) of (\d+)(?:[ \t]+(yes|hold|needs attention))?,[ \t]*(\S.*)$/gm), ([, step, steps, wait, name]) => ({ name: name.trim(), step: Math.min(Number(step), Number(steps)), steps: Number(steps), wait: wait as Wait | undefined }))
     .filter(({ steps }) => steps > 0);
 }
 

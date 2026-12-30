@@ -16,7 +16,7 @@ import { registerWantedUpdate } from "./wantedUpdate";
 import { openVaultMenu } from "./vaultBoxes";
 import { symbolSet, watchSymbolSet } from "./symbolStyle";
 import { addFreshChat } from "./freshChat";
-import { SOFT_YELLOW } from "./versionLine";
+import { YELLOW } from "./versionLine";
 import { buttonName, isPicture } from "./buttonSymbols";
 import { registerWorkbench } from "./workbench";
 import { registerTable } from "./tableScreen";
@@ -434,7 +434,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         stack.classList.toggle("sides-right", left < BUTTON + GAP);
       };
       let hideChoices = () => { /* nothing to pick yet */ };
-      const fresh = addFreshChat(doc, SOFT_YELLOW);
+      const fresh = addFreshChat(doc, YELLOW);
       const show = () => {
         fresh.show(ready.fresh());
         stack.classList.toggle("is-open", open);

@@ -21,7 +21,7 @@ import { readCheats, readToday, type Today } from "./todayCore";
 import { parseVaults, type Vault } from "./vaultBoxes";
 import { brokenKeys } from "./settings/keyStatus";
 import { DOORS } from "src/core/companions";
-import { endingKeys, paint, parseFlags, SOFT_YELLOW, versionState } from "./versionLine";
+import { endingKeys, paint, parseFlags, PURPLE, versionState, YELLOW } from "./versionLine";
 import { parseEngine } from "./wantedUpdate";
 
 const NOTE = "Apply List.md";
@@ -65,7 +65,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
   let cheats: string[] = [];
   let watch: Watched[] = [];
   /** On the front page: trouble in red, a heads up in yellow, and what's done in green (Darren, Dec 30, 2026). */
-  let red: string[] = [], yellow: string[] = [], green: string[] = [], ending: string[] = [];
+  let red: string[] = [], purple: string[] = [], yellow: string[] = [], green: string[] = [], ending: string[] = [];
   /** The engine version Claude has ready. */
   let wanted = "";
   let busy = false;
@@ -99,6 +99,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       wants(wanted, parsePutIn(text, watch));
       red = parseFlags(text, "Red");
       ending = endingKeys(text);
+      purple = parseFlags(text, "Purple");
       yellow = parseFlags(text, "Yellow");
       green = parseFlags(text, "Green");
       jobs = parseJobs(text);
@@ -275,11 +276,18 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       const notes = [...yellow, ...late?.length ? [`NEEDS UPDATE: ${late.join(", ")}`] : []];
       others.empty();
       for (const text of needs) others.createDiv({ text });
+      // His yes comes first, so he can stop and give it.
+      for (const text of purple) {
+        const line = others.createDiv();
+        line.style.setProperty("color", PURPLE, "important");
+        line.createSpan({ cls: "gemini-helper-ask", text: "?" });
+        line.createSpan({ text: ` ${text}` });
+      }
       // Real colors, because his theme turns every named one green.
-      for (const [lines, color] of [[notes, SOFT_YELLOW], [green, "#2ee66b"]] as const) {
+      for (const [lines, color] of [[notes, YELLOW], [green, "#2ee66b"]] as const) {
         for (const text of lines) others.createDiv({ text: lines === notes ? `❗ ${text}` : text }).style.setProperty("color", color, "important");
       }
-      others.toggle(needs.length + notes.length + green.length > 0);
+      others.toggle(needs.length + purple.length + notes.length + green.length > 0);
       paint(others, false);
       const { good, words } = versionState(plugin.manifest.version, wanted);
       state.setText(words);
