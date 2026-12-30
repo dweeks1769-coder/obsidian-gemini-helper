@@ -17,6 +17,7 @@ import { openVaultMenu, vaultDoor } from "./vaultBoxes";
 import { registerWorkbench } from "./workbench";
 import { registerTable } from "./tableScreen";
 import { registerThumbDot } from "./thumbDot";
+import { registerTouchPad } from "./touchPad";
 import { sendPicture, sendSnapshot } from "./sendPicture";
 import { registerRooms, type Door } from "../rooms/roomScreen";
 import { testOnce } from "./settings/companionSettings";
@@ -310,6 +311,8 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   ];
   const thumb = registerThumbDot(plugin);
   switches.push({ title: "Show my thumb, for the TV", toggle: thumb });
+  const pad = registerTouchPad(plugin);
+  switches.push({ title: "Touch pad with a cursor, for the TV", toggle: pad });
   registerSyncMemory(plugin);
   registerBars(plugin);
   // Filled in once the house is built.
@@ -404,6 +407,8 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       const win = doc.defaultView ?? window;
       const timers = { set: (fn: () => void, ms: number) => win.setTimeout(fn, ms), clear: (id: number) => { win.clearTimeout(id); } };
       // Plain browser calls only: a page of its own may lack Obsidian's helpers.
+      // First in line, so it hears a touch before the house does.
+      const unpad = pad.watch(doc);
       const stack = doc.createElement("div");
       stack.className = "gemini-helper-home-stack";
       stack.setAttribute("popover", "manual");
@@ -560,7 +565,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         if (button) taps.get(button)?.();
       });
       const unwatch = thumb.watch(doc);
-      return { place, keepOnTop, show, remove: () => { unwatch(); stack.remove(); } };
+      return { place, keepOnTop, show, remove: () => { unpad(); unwatch(); stack.remove(); } };
     };
 
     const refresh = () => {
