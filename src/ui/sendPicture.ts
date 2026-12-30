@@ -38,14 +38,16 @@ async function shrink(doc: Document, file: File): Promise<ArrayBuffer> {
   } finally { URL.revokeObjectURL(url); }
 }
 
-/** Puts finished pictures in the folder Claude looks in, and sends them. */
-async function deliver(app: App, pictures: (() => Promise<ArrayBuffer>)[], sync: () => boolean, one: string): Promise<void> {
+/** Puts finished pictures in the folder Claude looks in, and sends them. Quiet: says nothing when they went, only when they still need a tap. */
+async function deliver(app: App, pictures: (() => Promise<ArrayBuffer>)[], sync: () => boolean, one: string, quiet = false): Promise<void> {
   const folder = normalizePath(`${claudeFolder(app)}/${FOLDER}`);
   if (!await app.vault.adapter.exists(folder)) await app.vault.createFolder(folder);
   const when = new Date();
   for (const [index, picture] of pictures.entries()) await app.vault.createBinary(`${folder}/${pictureName(when, index)}`, await picture());
   const what = pictures.length === 1 ? `Your ${one} is` : `${pictures.length} pictures are`;
-  new Notice(sync() ? `✅ ${what} on the way to Claude. Tell Claude: I sent a ${one}.` : `✅ ${what} saved. Tap Sync and update to send.`, 10_000);
+  const sent = sync();
+  if (sent && quiet) return;
+  new Notice(sent ? `✅ ${what} on the way to Claude. Tell Claude: I sent a ${one}.` : `✅ ${what} saved. Tap Sync and update to send.`, 10_000);
 }
 
 let snapping = false;
@@ -63,7 +65,7 @@ export function sendSnapshot(app: App, doc: Document, sync: () => boolean): void
   }, 200);
 }
 
-/** He said "look": a picture of the screen, and another for each screenful while he scrolls, at each pause, and at the bottom. They go out together once the page is still (Darren, Dec 30, 2026). */
+/** He said "look": a picture of the screen, and another for each screenful while he scrolls, at each pause, and at the bottom. They go out together once the page is still. One banner at the start, and no more after it unless something went wrong (Darren, Dec 30, 2026). */
 export function sendLook(app: App, doc: Document, sync: () => boolean): void {
   if (snapping) return;
   snapping = true;
@@ -81,7 +83,7 @@ export function sendLook(app: App, doc: Document, sync: () => boolean): void {
   const finish = () => {
     doc.removeEventListener("scroll", scrolled, true);
     win.clearTimeout(pause);
-    deliver(app, taken.map(picture => () => picture), sync, "snapshot")
+    deliver(app, taken.map(picture => () => picture), sync, "snapshot", true)
       .catch((error: unknown) => { new Notice(`❌ That snapshot didn't work: ${error instanceof Error ? error.message : String(error)}`, 15_000); })
       .finally(() => { snapping = false; });
   };
@@ -117,7 +119,7 @@ export function sendLook(app: App, doc: Document, sync: () => boolean): void {
   };
   take(null, 0);
   const words = doc.createDocumentFragment();
-  words.append(Object.assign(doc.createElement("span"), { className: "gemini-helper-look-words", textContent: "📸 Snapshot taken. Scroll slowly for more, or hold still and it sends." }));
+  words.append(Object.assign(doc.createElement("span"), { className: "gemini-helper-look-words", textContent: "📸 Snapshot is being taken. Scroll slowly for more, or hold still and it sends." }));
   new Notice(words, STILL_MS);
   doc.addEventListener("scroll", scrolled, true);
   wait();

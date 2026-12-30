@@ -6,6 +6,14 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.150
+His yes to the exact line, "When you say look, one quick banner shows that it's working, and no other banners after that.": "Yep. Yeah." (from Darren, Wednesday, Dec 30, 2026, about 11:09 AM, on a call). "Yes." to start building it (from Darren, Wednesday, Dec 30, 2026, 11:11 AM, on a call)
+
+Asked: "I should have one banner that pops up that's saying snapshot is being taken. That I know that's working." (from Darren, Wednesday, Dec 30, 2026, 11:10 AM, on a call)
+- file src/ui/sendPicture.ts
+- gone 📸 Snapshot taken. Scroll slowly for more, or hold still and it sends.
+- new 📸 Snapshot is being taken. Scroll slowly for more, or hold still and it sends.
+
 ## 0.1.149
 His yes to the exact line, "When you pause or reach the bottom, the phone takes one more picture, so the end of the page never gets missed.": "Do it." (from Darren, Wednesday, Dec 30, 2026, 11:00 AM, on a call)
 
