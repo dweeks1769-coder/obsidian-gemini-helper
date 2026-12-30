@@ -6,6 +6,13 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.141
+His yes to the exact line, "Once you say yes to a job, Claude writes your yes on it, and it applies by itself with no tap. Anything you haven't said yes to still waits for you.": "Yes." (from Darren, Wednesday, Dec 30, 2026, 9:59 AM, on a call)
+
+Asked: "Why am I applying this?" "You're supposed to all apply this." (from Darren, Wednesday, Dec 30, 2026, about 8:55 AM, on a call)
+- file src/ui/applyListCore.ts
+- file src/ui/safeJobs.ts
+
 ## 0.1.140
 His yes to building it, right after he was told it had been parked and never built: "Build it." (from Darren, Wednesday, Dec 30, 2026, 9:46 AM, on a call)
 
