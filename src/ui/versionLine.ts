@@ -8,9 +8,11 @@ export function versionState(current: string, wanted: string): { good: boolean; 
   return isNewer(wanted, current) ? { good: false, words: `NEEDS UPDATE to ${wanted}` } : { good: true, words: "✅ Up to date" };
 }
 
-/** Green when it's up to date and red when it isn't, whatever the theme. */
+/** Green when it's up to date and red when it isn't. Real colors, because his theme turns every named color green, red included. */
 export function paint(el: HTMLElement, good: boolean | undefined): void {
-  el.setCssStyles({ color: good === undefined ? "" : good ? "var(--color-green, #44cf6e)" : "var(--color-red, #fb464c)", fontWeight: good === false ? "700" : "" });
+  if (good === undefined) el.style.removeProperty("color");
+  else el.style.setProperty("color", good ? "#2ee66b" : "#ff3b3b", "important");
+  el.setCssStyles({ fontWeight: good === false ? "700" : "", textShadow: good === false ? "none" : "" });
 }
 
 /** "RPG Engine 0.1.90 ✅ Up to date", under the keys. It looks again every few seconds while it's showing. */

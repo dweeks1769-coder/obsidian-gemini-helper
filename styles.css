@@ -9497,7 +9497,7 @@ button.gemini-helper-fork-btn {
 .gemini-helper-meter { margin: 8px 0 12px; }
 .gemini-helper-meter:empty { display: none; }
 .gemini-helper-meter-words { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; color: var(--text-normal); font-size: 13px; font-weight: 600; line-height: 1.2; }
-.gemini-helper-meter-words span:last-child { flex: none; }
+.gemini-helper-meter-words span:last-child { flex: none; white-space: nowrap; }
 .gemini-helper-meter-bar { display: flex; gap: 3px; height: 24px; cursor: pointer; }
 .gemini-helper-meter-piece { position: relative; flex: 1 1 0; min-width: 0; border: 1px solid var(--interactive-accent); border-radius: 3px; background: var(--background-secondary); overflow: hidden; }
 .gemini-helper-meter-piece > div { height: 100%; background: var(--interactive-accent); opacity: 0.6; transition: width 0.9s ease-out, opacity 0.9s; }
