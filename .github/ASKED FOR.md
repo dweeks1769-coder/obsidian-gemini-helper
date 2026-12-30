@@ -6,6 +6,11 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.144
+Asked: "Yeah, it's the progress bar. So is what project is that's there should be something in that bar of letters saying what's being worked on." and "Do what project you're working on in the load bar." (from Darren, Wednesday, Dec 30, 2026, 10:27 and 10:28 AM, on a call)
+- file src/ui/meters.ts
+- file styles.source.css
+
 ## 0.1.143
 His go-ahead to the line, "Hammer and wrench means Claude builds it, no Darren needed. Wrench alone means it's built and needs Darren to try it.": "Do the emoji one, the bigger wrench one. I saw it in the emojis, the bigger wrench one." (from Darren, Wednesday, Dec 30, 2026, 10:21 AM, on a call)
 
