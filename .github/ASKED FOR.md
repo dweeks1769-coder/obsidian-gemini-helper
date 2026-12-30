@@ -6,6 +6,55 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.135
+His yes to sending it: "Should it go to your phone, yes or no?" "Yes, I like the yellow that you. Well, I kind of like the. Yeah. Yeah. Let's try it." (from Darren, Wednesday, Dec 30, 2026, about 8:47 AM, on a call). On the call it was described to him as the tap boxes and the J yellow. Everything else below is something he asked for himself, in his own words.
+
+Asked: "I just tap on and then it shows a tap box over all the words." "That would be a tap box I would tap on it and then it would go into like all the bunch of choices." (from Darren, Wednesday, Dec 30, 2026, 8:37 AM, on a call, to the waiting lines on the Dashboard)
+- file src/ui/choiceSheet.ts
+- new Workspace/Table.md
+- new This one isn't here yet. It may still be syncing, so try again in a minute.
+- new This couldn't be opened: ${error instanceof Error ? error.message : String(error)}
+
+Asked: "J." "I like that. Yeah, I like that." (from Darren, Wednesday, Dec 30, 2026, 8:39 AM, on a call, to which yellow). Yellow bars go on at full strength, because see-through yellow was the mustard he didn't want.
+- file src/ui/versionLine.ts
+- file styles.source.css
+
+Asked: "No, I like the flashing purple thing, but it said Claude guesses went to purple. The coloring shouldn't, the wording shouldn't have changed." "Why is the load bar at the bottom in purple?" (from Darren, Wednesday, Dec 30, 2026, 8:41 AM and later, on a call)
+- file src/ui/meters.ts
+
+Asked: "I want a red question mark, flashing." "If you really want to push back, do a double flashing exclamation point." (from Darren, Wednesday, Dec 30, 2026, 8:41 and 8:42 AM, on a call)
+- file src/ui/applyList.ts
+- new Pushback
+- new Doubt
+- new ‼️
+- new gemini-helper-ask is-doubt
+
+Asked: "Oh, I like N. I like N. That's good." (from Darren, Wednesday, Dec 30, 2026, on a call, to the styles). Steel with an amber light.
+- file assets/symbols/sets/amber-camera.png
+- file assets/symbols/sets/amber-folder.png
+- file assets/symbols/sets/amber-gear.png
+- file assets/symbols/sets/amber-house.png
+- file assets/symbols/sets/amber-lock.png
+- file assets/symbols/sets/amber-map.png
+- file assets/symbols/sets/amber-wave.png
+- file scripts/bundle-symbols.mjs
+- file src/ui/symbolPictures.ts
+- new Steel, amber light
+
+Asked: "How do I get rid of everything off my workbench?" (from Darren, Wednesday, Dec 30, 2026, 8:40 AM, on a call). Cards, then Put all away. Nothing is deleted.
+- file src/ui/tableScreen.ts
+- new gemini-helper-table-row is-drawer
+- new Put all ${out.length} away
+
+Asked: Want it renamed to Workshop? "Yes, workshop. Yeah." "Game workshop." (from Darren, Wednesday, Dec 30, 2026, on a call). The house has to be able to find a front page with that name first. Nothing is renamed by this update.
+- file src/ui/homePath.ts
+- file src/ui/homeButton.ts
+- gone No home note found. Name one Home, or end its name with Dashboard, outside any folder.
+- new No home note found. Name one Home, or end its name with Dashboard or Workshop, outside any folder.
+
+Asked: "See that plus sign at the bottom? Can that fade out too?" (from Darren, Wednesday, Dec 30, 2026, on a call)
+- file src/ui/bars.ts
+
 ## 0.1.134
 The whole update was read to him: press and hold the house, four more styles, the flashing purple question mark, "Needs your yes" on the bar, the new yellow (number 2), and the pictures that stay on GitHub.
 Asked: "Yes. Yes to all." (from Darren, Wednesday, Dec 30, 2026, on a call, about 8:37 AM, to the list with this update on it)
