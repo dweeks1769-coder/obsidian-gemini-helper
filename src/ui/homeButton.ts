@@ -194,10 +194,10 @@ function syncAndUpdate(plugin: Plugin): void {
   });
 }
 
-interface MenuParts { version: string; lock: HomeLock; switches: Switch[]; ready: { open: () => void; count: () => number } }
+interface MenuParts { showWords: () => void; version: string; lock: HomeLock; switches: Switch[]; ready: { open: () => void; count: () => number } }
 
 /** What he needs now and then: the switches, the command palette, and everything on Obsidian's own three lines button. That list isn't in the public plugin API, so read it with care. */
-function addTheRest(menu: Menu, app: App, { lock, switches, version }: MenuParts): void {
+function addTheRest(menu: Menu, app: App, { lock, switches, version, showWords }: MenuParts): void {
   const { leftRibbon } = app.workspace as unknown as { leftRibbon?: { items?: RibbonItem[] } };
   const { commands } = app as App & { commands?: { executeCommandById?: (id: string) => boolean } };
   menu.addItem(entry => entry.setTitle(lock.isUnlocked() ? "Lock home page" : "Unlock home page to edit")
@@ -223,6 +223,8 @@ function addTheRest(menu: Menu, app: App, { lock, switches, version }: MenuParts
     }));
   }
   menu.addSeparator();
+  // Lighter than a snapshot, and good for reading a settings page exactly.
+  menu.addItem(entry => entry.setTitle("Send Claude the words on this screen").setIcon("text").onClick(showWords));
   menu.addItem(entry => entry.setTitle("Open command palette").setIcon("terminal").onClick(() => {
     commands?.executeCommandById?.("command-palette:open");
   }));
@@ -311,7 +313,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     rooms: () => tests,
   });
   switches.push({ title: "Run safe jobs by itself", toggle: ready.safeJobs });
-  const menuParts: MenuParts = { version: plugin.manifest.version, lock, switches, ready };
+  const menuParts: MenuParts = { showWords: () => { phoneMap.showScreen(); }, version: plugin.manifest.version, lock, switches, ready };
   const phoneMap = registerPhoneMap(plugin, {
     documents: () => openDocuments(app),
     openMenu: () => openLinesMenu(plugin, { x: 40, y: 200 }, menuParts, true),
@@ -322,7 +324,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   plugin.addCommand({ id: "send-snapshot", name: "Send Claude a snapshot of this screen", icon: "camera", callback: () => { sendSnapshot(app, activeDocument, () => startSync(app)); } });
   plugin.addCommand({ id: "sync-and-update", name: "Sync and update", icon: "refresh-cw", callback: () => { syncAndUpdate(plugin); } });
   plugin.addRibbonIcon("house", "Go home", goHome);
-  const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void) => void; twice?: (doc: Document) => void; stay?: boolean }[] = [
+  const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void, doc: Document) => void; twice?: (doc: Document) => void; stay?: boolean }[] = [
     { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
     { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
     { icon: "menu", label: "Open menu", act: at => { openLinesMenu(plugin, at, menuParts); } },
@@ -336,8 +338,9 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     // Leaves settings and pop-ups open, since those are what Claude needs to see.
     {
       icon: "eye",
-      label: "Show Claude this screen. Tap twice to send a snapshot of it",
-      act: () => { phoneMap.showScreen(); },
+      label: "Send Claude a snapshot of this screen",
+      act: (_at, _home, doc) => { sendSnapshot(app, doc, () => startSync(app)); },
+      // The same thing, so a second tap out of habit can't land on whatever is behind the eye.
       twice: doc => { sendSnapshot(app, doc, () => startSync(app)); },
       stay: true,
     },
@@ -435,10 +438,10 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
           const { left, top } = stack.getBoundingClientRect();
           if (stay) {
             foldAll();
-            act({ x: left, y: top }, goHome);
+            act({ x: left, y: top }, goHome, doc);
             return;
           }
-          clearThen(doc, () => { act({ x: left, y: top }, () => { clearThen(doc, goHome); }); });
+          clearThen(doc, () => { act({ x: left, y: top }, () => { clearThen(doc, goHome); }, doc); });
         };
         addButton(extras, icon, label, twice ? tapCounter(once, stay ? () => { foldAll(); twice(doc); } : pick(() => { twice(doc); }), timers) : once);
       }
