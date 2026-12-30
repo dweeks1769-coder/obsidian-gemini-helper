@@ -4,7 +4,7 @@ export const freshLine = (lines: string[]): string => lines.find(line => line.st
 /** One for each page. Plain browser calls only: a page of its own may lack Obsidian's helpers. */
 export function addFreshChat(doc: Document, color: string): { show: (line: string) => void; remove: () => void } {
   const box = doc.createElement("div");
-  box.className = "gemini-helper-fresh";
+  box.className = "gemini-helper-home-fresh";
   box.setAttribute("popover", "manual");
   box.setAttribute("role", "status");
   box.style.setProperty("--flash", color);
