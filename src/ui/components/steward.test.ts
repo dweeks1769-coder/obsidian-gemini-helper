@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { costsNothing, DOORS } from "src/core/companions";
-import { answeredIds, dueForSteward, GAP_MS, hideKeys, linesFor, LONGEST, mayRead, MOST_A_DAY, readRules, readSlips, stewardDoors, writeAnswer } from "src/core/steward";
+import { answered, costsNothing, DOORS } from "src/core/companions";
+import { answeredIds, askDecision, askFor, dueForSteward, GAP_MS, gapAfter, hideKeys, linesFor, LONGEST, mayRead, MOST_A_DAY, readDecision, readRules, readSlips, stewardDoors, writeAnswer } from "src/core/steward";
 
 const note = "# SLIPS\n\n````rules\nCheck Claude.\n````\n\n````slip\nid: one\nreads: Apply List.md, ../secret.md, .obsidian/x.md\nASKED: \"Fix it.\"\n````\n\n````slip\nid: two\nwho: backup\nSame job.\n````\n\n````slip\nid: one\nA copy.\n````\n";
 
@@ -33,6 +33,26 @@ describe("the Steward", () => {
     expect(doors[0].secretId).toBe(openRouter.secretId);
     expect(doors[0].models.every(model => costsNothing(doors[0], model))).toBe(true);
     expect(readSlips("````slip\nid: n1\nwho: nemotron\nA job.\n````\n")[0].who).toBe("nemotron");
+  });
+
+  it("sends each tester to its own company, and only that one", async () => {
+    const [groq, openRouter] = DOORS;
+    const seen: string[] = [];
+    const post = (url: string, _: Record<string, string>, body: string) => {
+      seen.push(`${new URL(url).hostname} ${String((JSON.parse(body) as { model: string }).model)}`);
+      return Promise.resolve({ status: 200, text: JSON.stringify({ choices: [{ message: { content: "VERDICT: GOOD" } }] }) });
+    };
+    for (const who of ["glm", "helium"] as const) expect((await askFor(who, groq, openRouter, () => "key", [], post)).answer?.text).toBe("VERDICT: GOOD");
+    expect(seen).toEqual(["openrouter.ai z-ai/glm-5.3:free", "generativelanguage.googleapis.com gemini-helium"]);
+    expect(gapAfter("helium")).toBeLessThan(gapAfter("backup"));
+  });
+
+  it("reads the judging model's picks, and never makes one up", async () => {
+    const picks = JSON.stringify({ answers: { verdict: { type: "choice", choice: "UNPROVEN", confidence: 0.81 }, rule: { type: "choice", choice: "other", confidence: 0.6 } } });
+    expect(readDecision(picks)).toContain("VERDICT: NOT PROVEN (81% sure)\nRULE: none (60% sure)");
+    for (const bad of ["", "{}", JSON.stringify({ answers: { verdict: { choice: "GOOD", confidence: 1 } } })]) expect(readDecision(bad)).toBe("");
+    expect(answered(await askDecision("key", [], () => Promise.resolve({ status: 429, text: "" })))).toBe(false);
+    expect(answered(await askDecision("", [], () => Promise.resolve({ status: 200, text: picks })))).toBe(false);
   });
 
   it("goes slow enough for the free plan", () => {

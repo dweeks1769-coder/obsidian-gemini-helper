@@ -6,6 +6,13 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.164
+Three more testers for the Steward's test, all on keys that are already saved, and every AI works at the same time. Nothing new shows on his screen. The words below are what the judging model is asked, or what lands in the answers note.
+
+Asked: "Okay. Yeah." (from Darren, Wednesday, Dec 30, 2026, 2:20 PM, on a call), to the line "Gemini Helium, Gemini Decision 2 and GLM 5.3 take the same 8-slip test before we pick the Steward." Then: "Wait a minute, can't they be done side by side?" "Do it. Yeah, all of them. How many ever we have are looking at, do all of them side by side." (2:21 PM, same call)
+- file src/core/steward.ts
+- file src/ui/stewardDesk.ts
+
 ## 0.1.163
 A third model for the Steward's test: Nemotron, free, on OpenRouter, with the key that's already saved. It only answers slips marked for it. Nothing new shows on his screen.
 
