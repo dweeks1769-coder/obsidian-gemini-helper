@@ -6,6 +6,12 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.136
+His yes to sending it: "It keeps the icons at the bottom of Obsidian from popping back up when you scroll. Yes or no?" "Yes. Yes, yes, yes." (from Darren, Wednesday, Dec 30, 2026, 8:58 AM, on a call)
+
+Asked: "And the icon at the icons at the very bottom, every time I scroll down, those icons come back up." (from Darren, Wednesday, Dec 30, 2026, about 8:54 AM, on a call)
+- file src/ui/bars.ts
+
 ## 0.1.135
 His yes to sending it: "Should it go to your phone, yes or no?" "Yes, I like the yellow that you. Well, I kind of like the. Yeah. Yeah. Let's try it." (from Darren, Wednesday, Dec 30, 2026, about 8:47 AM, on a call). On the call it was described to him as the tap boxes and the J yellow. Everything else below is something he asked for himself, in his own words.
 
