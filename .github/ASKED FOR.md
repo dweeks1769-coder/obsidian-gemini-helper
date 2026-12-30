@@ -6,6 +6,12 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.148
+His yes to the exact line, "The number on the load bar uses the same green as the QE numbers.": "Yep. Yep." (from Darren, Wednesday, Dec 30, 2026, about 10:47 AM, on a call)
+
+Asked: "Why don't you just make a like a number two in it, just like a green, same color green color." "As the same as in the QE and all the other numbers." (from Darren, Wednesday, Dec 30, 2026, about 10:47 AM, on a call)
+- file styles.source.css
+
 ## 0.1.147
 His go-ahead to Claude's suggestion, "I'd put the number in a small dark rectangle, with a plain white number inside.": "Okay, try it." (from Darren, Wednesday, Dec 30, 2026, 10:44 AM, on a call)
 
