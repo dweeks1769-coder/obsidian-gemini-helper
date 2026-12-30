@@ -11,6 +11,12 @@ Asked: "Push the updates. Push the fucking updates. Make a program to push the f
 - file src/ui/autoSync.ts
 - file src/ui/bell.ts
 
+His yes to the exact line, "Two bits of code in the push program aren't words on your screen, and they can go through the safety net." They're the question the phone asks GitHub, and they never show.
+
+Asked: "Yes." "Okay, so yes. Okay, since they're not, yes." (from Darren, Wednesday, Dec 30, 2026, about 11:45 AM, on a call)
+- new ${line("command=ls-refs\n")}0001${line("ref-prefix refs/heads/bell\n")}0000
+- new Git-Protocol
+
 ## 0.1.153
 His "Yes." (from Darren, Wednesday, Dec 30, 2026, 11:26 AM, on a call) to the exact line, "When Obsidian's top buttons are hidden, the house can go all the way up to just under the clock." Then he changed where it stops, in the words below.
 
