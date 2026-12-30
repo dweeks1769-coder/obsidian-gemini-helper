@@ -21,6 +21,12 @@ Asked: "Change it, yes. So yes, do that." (from Darren, Wednesday, Dec 30, 2026,
 - file src/ui/screenWatch.ts
 - file src/ui/screenWatchCore.ts
 
+He was asked: "Two bits of hidden code need your okay: one tells which pop-up's open, one's an error note in the hidden log. Neither shows on screen. Add those two as they are, send the update to your phone, and turn on the auto pictures?"
+
+Asked: "Yes." (from Darren, Wednesday, Dec 30, 2026, 1:05 PM, on a call)
+- new .modal button
+- new Couldn't send the new screen
+
 ## 0.1.155
 His yes to the exact line, "Our plugin makes a copy of the Fallout vault named Tweaker, with Air Sync and Easy Git left out, and it never changes the real one.": "Okay, yes. Yes." (from Darren, Wednesday, Dec 30, 2026, 11:51 AM, on a call). "Yes." to start building it (from Darren, Wednesday, Dec 30, 2026, 11:54 AM, on a call)
 
