@@ -7,9 +7,13 @@ import { parseEngine } from "./wantedUpdate";
 /** His pick: J, deep daffodil, off the card More yellows (Darren, Dec 30, 2026). */
 export const YELLOW = "#f2dc00";
 
-/** What goes to the right of the version number. */
-export function versionState(current: string, wanted: string): { good: boolean; words: string } {
-  return isNewer(wanted, current) ? { good: false, words: `NEEDS UPDATE to ${wanted}` } : { good: true, words: "✅ Up to date" };
+/** How long the green check shows after a new version comes on. */
+export const CHECK_MS = 10_000;
+
+/** What goes to the right of the version number. A blank box, with a green check only for a moment after a new version comes on (Darren, Dec 30, 2026). */
+export function versionState(current: string, wanted: string, justIn = false): { good: boolean; words: string } {
+  if (isNewer(wanted, current)) return { good: false, words: `NEEDS UPDATE to ${wanted}` };
+  return { good: true, words: justIn ? "✅ Up to date" : "☐ Up to date" };
 }
 
 /** Lines for the front page from Claude's note, such as "Yellow: NEEDS YOUR YES, the Rule Book" for what needs Darren, "Purple: NEEDS YOUR YES, the update" for what waits for his yes, "Green: APPLIED, the table icon" for what's done, "Red: BROKEN, syncing" for trouble, "Doubt: WRONG PATH, two plugins at once" for when Claude has a question about where he's heading, or "Pushback: DON'T, and why" for when Claude really means it. */

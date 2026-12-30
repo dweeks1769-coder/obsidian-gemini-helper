@@ -24,7 +24,7 @@ import { readCheats, readToday, type Today } from "./todayCore";
 import { parseVaults, type Vault } from "./vaultBoxes";
 import { brokenKeys } from "./settings/keyStatus";
 import { DOORS } from "src/core/companions";
-import { endingKeys, paint, parseFlags, versionState, YELLOW } from "./versionLine";
+import { CHECK_MS, endingKeys, paint, parseFlags, versionState, YELLOW } from "./versionLine";
 import { parseEngine } from "./wantedUpdate";
 
 const NOTE = "Apply List.md";
@@ -36,6 +36,8 @@ const FOLD_KEY = "rpg-engine-work-plan-folded";
 const TOMORROW_KEY = "rpg-engine-tomorrow-open";
 /** The last time he said "look" that already got its picture. */
 const LOOK_KEY = "rpg-engine-look-done";
+/** The last version that got its green check. */
+const CHECKED_KEY = "rpg-engine-version-checked";
 /** A moment for the page to settle. The banner comes as soon as it can, because he's already waiting (Darren, Dec 30, 2026). */
 const LOOK_WAIT_MS = 500;
 const pause = (ms: number) => new Promise<void>(resolve => { window.setTimeout(resolve, ms); });
@@ -75,6 +77,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
   let red: string[] = [], pushback: string[] = [], doubt: string[] = [], purple: string[] = [], yellow: string[] = [], green: string[] = [], ending: string[] = [];
   /** The engine version Claude has ready. */
   let wanted = "";
+  /** The green check for a new version shows until then. */
+  let checkUntil = 0;
   let busy = false;
   /** The rename a job just started, so the job can wait and see whether it worked. */
   let naming: Promise<void> | undefined;
@@ -314,7 +318,15 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
       }
       others.toggle(needs.length + pushback.length + doubt.length + purple.length + notes.length + green.length > 0);
       paint(others, false);
-      const { good, words } = versionState(plugin.manifest.version, wanted);
+      const { version } = plugin.manifest;
+      // Only counts once he can see it.
+      if (app.loadLocalStorage(CHECKED_KEY) !== version && head.isConnected && head.ownerDocument.visibilityState === "visible") {
+        app.saveLocalStorage(CHECKED_KEY, version);
+        checkUntil = Date.now() + CHECK_MS;
+        const over = window.setTimeout(redraw, CHECK_MS + 100);
+        plugin.register(() => { window.clearTimeout(over); });
+      }
+      const { good, words } = versionState(version, wanted, Date.now() < checkUntil);
       state.setText(words);
       paint(state, good);
     };
@@ -363,6 +375,9 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
     showMeter();
     cards.add(showState);
     showState();
+    // Once more when the page is really on the screen, so a new version gets its green check.
+    const shown = window.setTimeout(showState, 1000);
+    top.register(() => { window.clearTimeout(shown); });
     ctx.addChild(top);
     const draw = () => { drawInto(spot, ""); };
     const child = new MarkdownRenderChild(spot);

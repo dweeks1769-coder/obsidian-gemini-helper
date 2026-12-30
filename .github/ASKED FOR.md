@@ -6,6 +6,12 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.161
+Asked: "And see that check mark at the engine type? That should be a blank box. And when a new one comes on, it checks green for a moment." "And then goes away." (from Darren, Wednesday, Dec 30, 2026, about 1:56 PM, on a call)
+- file src/ui/applyList.ts
+- file src/ui/versionLine.ts
+- new ☐ Up to date
+
 ## 0.1.160
 The net held "Fallout" and "Workshop". They're the two words he named himself: the first is what the code looks for, and the second is what shows instead.
 
