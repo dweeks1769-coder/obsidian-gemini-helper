@@ -13,7 +13,8 @@ import { registerPhoneMap } from "./phoneMap";
 import { registerApplyList } from "./applyList";
 import { findHomePath } from "./homePath";
 import { registerWantedUpdate } from "./wantedUpdate";
-import { openVaultMenu, tableIcon } from "./vaultBoxes";
+import { openVaultMenu } from "./vaultBoxes";
+import { buttonSymbols, isPicture } from "./buttonSymbols";
 import { registerWorkbench } from "./workbench";
 import { registerTable } from "./tableScreen";
 import { registerThumbDot } from "./thumbDot";
@@ -354,12 +355,13 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   plugin.addCommand({ id: "send-snapshot", name: "Send Claude a snapshot of this screen", icon: "camera", callback: () => { sendSnapshot(app, activeDocument, () => startSync(app)); } });
   plugin.addCommand({ id: "sync-and-update", name: "Sync and update", icon: "refresh-cw", callback: () => { syncAndUpdate(plugin); } });
   plugin.addRibbonIcon("house", "Go home", goHome);
+  const symbols = buttonSymbols();
   const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void, doc: Document) => void; twice?: (doc: Document) => void; stay?: boolean; /** Taps open these beside the button, and each one does its own job. */ asks?: Choice[]; /** What holding it down does. */ hold?: (doc: Document) => void; /** Stands beside the house instead of in the column under it. */ beside?: boolean }[] = [
     // Darren's order, from the house down (Dec 29, 2026). The wave may move to the front page one day.
     // These are his names for them (Dec 30, 2026). One word each, so the iPhone's Voice Control hears "Tap Menu". The gear goes by Gear and by Settings.
     { icon: "menu", label: "Menu", act: at => { openLinesMenu(plugin, at, menuParts); }, beside: true },
-    { icon: tableIcon(), label: "Table", act: table.open },
-    { icon: "🔐", label: "Vault", act: at => { openVaultMenu(app, ready.vaults(), at); } },
+    { icon: symbols.Table, label: "Table", act: table.open },
+    { icon: symbols.Vault, label: "Vault", act: at => { openVaultMenu(app, ready.vaults(), at); } },
     // Leaves settings and pop-ups open, since those are what Claude needs to see.
     {
       icon: "📷",
@@ -377,7 +379,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     { icon: "📁", label: "Folder", act: run("Files button", () => toggleFiles(app)) },
     {
       // His waveform, back in place of the chat bubble (Darren, Dec 30, 2026).
-      icon: "audio-lines",
+      icon: symbols.Chat,
       label: "Chat",
       act: run("Voice button", actions.startVoiceCall),
       twice: run("Chat button", actions.openChat),
@@ -454,8 +456,15 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         button.type = "button";
         button.setAttribute("aria-label", label);
         parent.appendChild(button);
-        // An emoji goes in as it is, in its own colors (Darren, Dec 30, 2026). Anything else is the name of a drawn icon.
-        if ((icon.codePointAt(0) ?? 0) > 127) {
+        // A picture or an emoji goes in as it is, in its own colors (Darren, Dec 30, 2026). Anything else is the name of a drawn icon.
+        if (isPicture(icon)) {
+          const face = doc.createElement("img");
+          face.className = "gemini-helper-home-picture";
+          face.src = icon;
+          face.alt = "";
+          face.draggable = false;
+          button.appendChild(face);
+        } else if ((icon.codePointAt(0) ?? 0) > 127) {
           const face = doc.createElement("span");
           face.className = "gemini-helper-home-face";
           face.textContent = icon;
@@ -465,7 +474,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         return button;
       };
       // No timing here: the first tap opens the shortcuts, and the next one goes home, fast or slow.
-      const house = addButton(stack, "🏠", "House", () => {
+      const house = addButton(stack, symbols.House, "House", () => {
         if (!open) {
           showAll(true);
           return;
