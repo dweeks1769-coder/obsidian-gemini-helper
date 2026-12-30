@@ -25,7 +25,7 @@ describe("the progress bar", () => {
     const jobs = readJobs("Now: 1 of 4, A\nNow: 3 of 4 needs attention, B\nNow: 2 of 4 hold, C\nNow: 4 of 4 needs attention, D");
     expect(jobs.map(status)).toEqual(["🛠️ In progress", "🛑 Needs attention", "⏸️ On hold", "✅ Completed"]);
     expect(jobs.map(({ name }) => name)).toEqual(["A", "B", "C", "D"]);
-    expect(summary(going(jobs)).left).toBe("1 going, 2 waiting");
+    expect(summary(jobs).left).toBe("2 going, 2 waiting");
   });
   it("picks out the one being worked on right now", () => {
     expect(working(readJobs("Now: 4 of 4, A\nNow: 1 of 4 hold, B\nNow: 2 of 4, C\nNow: 1 of 4, D"))?.name).toBe("C");
@@ -34,8 +34,10 @@ describe("the progress bar", () => {
   it("flashes only what's moving", () => {
     expect(readJobs("Now: 1 of 4, A\nNow: 0 of 4, B\nNow: 1 of 4 hold, C\nNow: 2 of 4 yes, D\nNow: 2 of 4 needs attention, E\nNow: 4 of 4, F").map(moving)).toEqual([true, true, false, false, false, false]);
   });
-  it("has one section for each job going, and never more than three", () => {
-    for (const [count, sections] of [[0, 0], [1, 1], [2, 2], [3, 3], [7, 3]]) expect(going(readJobs(lines(count)))).toHaveLength(sections);
+  it("has one bar, for the job being worked on right now", () => {
+    for (const [count, bars] of [[0, 0], [1, 1], [2, 1], [3, 1], [31, 1]]) expect(going(readJobs(lines(count)))).toHaveLength(bars);
+    expect(going(readJobs("Now: 3 of 4 hold, A\nNow: 0 of 4 yes, B\nNow: 1 of 4, C\nNow: 2 of 4, D")).map(({ name }) => name)).toEqual(["C"]);
+    expect(going(readJobs("Now: 3 of 4 hold, A\nNow: 0 of 4 yes, B")).map(({ name }) => name)).toEqual(["A"]);
   });
   it("reads the whole project's number off the Roadmap", () => {
     expect(projectPercent("**BIG PICTURE: about 20%** (3 of the 13 main jobs)\n\n**SMALL AND MEDIUM JOBS: about 60%** (12 of 20)")).toBe("20%");

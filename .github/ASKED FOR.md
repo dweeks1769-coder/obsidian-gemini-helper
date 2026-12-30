@@ -6,6 +6,13 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.142
+His yes to the exact line, "The Dashboard shows one progress bar, for the one job Claude is working on right now.": "Can you do that right now? Just do that. Just one thing. Just do that right now." "And update it." (from Darren, Wednesday, Dec 30, 2026, 10:16 AM, on a call)
+
+Asked: "So then the load bar should just be one load bar, right?" "Do we even need the other two bars on the screen?" (from Darren, Wednesday, Dec 30, 2026, 10:16 AM, on a call)
+- file src/ui/metersCore.ts
+- file src/ui/meters.ts
+
 ## 0.1.141
 His yes to the exact line, "Once you say yes to a job, Claude writes your yes on it, and it applies by itself with no tap. Anything you haven't said yes to still waits for you.": "Yes." (from Darren, Wednesday, Dec 30, 2026, 9:59 AM, on a call)
 

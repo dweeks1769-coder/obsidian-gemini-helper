@@ -1,6 +1,6 @@
 import { filled, going, moving, status, summary, working, WORKING, type Job } from "./metersCore";
 
-/** One bar, cut into a section for each job going, three at most. One job is one plain bar. The rest wait under QUEUE. Pieces keep their place, so a change slides instead of blinking. */
+/** One plain bar, for the one job going. All of them are under QUEUE. Pieces keep their place, so a change slides instead of blinking. */
 export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
   let parts: { words: HTMLElement; left: HTMLElement; right: HTMLElement; bar: HTMLElement; list: HTMLElement } | undefined;
   let open = false;

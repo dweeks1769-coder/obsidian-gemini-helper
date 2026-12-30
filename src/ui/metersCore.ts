@@ -15,15 +15,14 @@ export const WORKING = "🪛";
 /** Moving right now, so its screwdriver or hammer and wrench flashes (Darren, Dec 30, 2026). Waiting, stopped and done ones hold still. */
 export const moving = ({ step, steps, wait }: Job): boolean => step < steps && !wait;
 
-/** Every job going on, from lines such as "Now: 2 of 4, The progress bar" or "Now: 3 of 4 hold, The table" in Claude's note. The first three are on the bar, and the rest wait in the queue. */
+/** Every job going on, from lines such as "Now: 2 of 4, The progress bar" or "Now: 3 of 4 hold, The table" in Claude's note. The one moving is on the bar, and all of them are in the queue. */
 export function readJobs(note: string): Job[] {
   return Array.from(note.matchAll(/^Now:[ \t]*(\d+) of (\d+)(?:[ \t]+(yes|hold|needs attention))?,[ \t]*(\S.*)$/gm), ([, step, steps, wait, name]) => ({ name: name.trim(), step: Math.min(Number(step), Number(steps)), steps: Number(steps), wait: wait as Wait | undefined }))
     .filter(({ steps }) => steps > 0);
 }
 
-/** Three things at once is the limit he set, so the bar never has more sections than that (Darren, Dec 29, 2026). */
-export const GOING = 3;
-export const going = (jobs: Job[]): Job[] => jobs.slice(0, GOING);
+/** One job at a time, so there's one bar, for the job being worked on right now (Darren, Dec 30, 2026). With nothing moving, it's the first in the queue, so the queue stays in reach. */
+export const going = (jobs: Job[]): Job[] => [working(jobs) ?? jobs[0]].filter(Boolean);
 
 export const filled = ({ step, steps }: Job): number => Math.round(step / steps * 100);
 
