@@ -2934,8 +2934,6 @@
 /* One bar on the front page for everything going on, with a piece for each job */
 .gemini-helper-meter { margin: 8px 0 12px; }
 .gemini-helper-meter:empty { display: none; }
-.gemini-helper-meter-words { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; color: var(--text-normal); font-size: 13px; font-weight: 600; line-height: 1.2; }
-.gemini-helper-meter-words span:last-child { flex: none; white-space: nowrap; }
 .gemini-helper-meter-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .gemini-helper-meter-bar { flex: 1 1 0; display: flex; gap: 5px; min-width: 0; cursor: pointer; }
 .gemini-helper-meter-column { flex: 1 1 0; min-width: 0; }
@@ -2953,14 +2951,15 @@
 .gemini-helper-meter-column > .gemini-helper-meter-state { color: var(--meter) !important; }
 .gemini-helper-meter-column > .gemini-helper-meter-piece { border-color: var(--meter) !important; }
 .gemini-helper-meter-column > .gemini-helper-meter-piece > div { background: var(--meter) !important; }
-.gemini-helper-meter-piece { position: relative; height: 24px; border: 1px solid var(--interactive-accent); border-radius: 3px; background: var(--background-secondary); overflow: hidden; }
+.gemini-helper-meter-piece { position: relative; height: 36px; border: 1px solid var(--interactive-accent); border-radius: 3px; background: var(--background-secondary); overflow: hidden; }
 .gemini-helper-meter-piece > div { height: 100%; background: var(--interactive-accent); opacity: 0.6; transition: width 0.9s ease-out, opacity 0.9s; }
 .gemini-helper-meter-piece.is-done > div { opacity: 1; }
 /* See-through yellow over black is mustard, so yellow goes on at full strength */
 :is(.is-hold, .is-yes) > .gemini-helper-meter-piece > div { opacity: 1; }
 /* White with a dark edge, so it reads on an empty piece and a full one */
 .gemini-helper-meter-piece > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 6px; color: #fff; font-size: 13px; font-weight: 700; line-height: 1; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
-.gemini-helper-meter-piece > span.gemini-helper-meter-number { justify-content: flex-start; font-size: 11px; }
+/* The job's number in the queue. Black with a white edge, so it reads on the green, the yellow and the empty black */
+.gemini-helper-meter-piece > span.gemini-helper-meter-number { justify-content: center; color: #000 !important; font-size: 28px; font-weight: 900; text-shadow: -1.5px 0 #fff, 1.5px 0 #fff, 0 -1.5px #fff, 0 1.5px #fff, -1px -1px #fff, 1px -1px #fff, -1px 1px #fff, 1px 1px #fff; }
 .gemini-helper-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; }
 .gemini-helper-meter-state { display: flex; align-items: center; gap: 4px; height: 18px; }
 .gemini-helper-meter-line { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; }

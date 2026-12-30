@@ -6,6 +6,13 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.146
+His yes to the line, "Drop the description, put a rectangle with a big number in the center of the bar, percent stays on the right. Build it, yes or no?": "Yes." (from Darren, Wednesday, Dec 30, 2026, 10:39 AM, on a call)
+
+Asked: "Get rid of the description and just put a big because it corresponds to the numbers on the QE." "No, a little bigger box." "Rectangle with a number. In the center of the load bar." (from Darren, Wednesday, Dec 30, 2026, 10:37 AM, on a call)
+- file src/ui/meters.ts
+- file styles.source.css
+
 ## 0.1.145
 His yes to the exact line, "The progress bar goes back to the thin one, with the job's name above it and only the percent inside.": "Yes, yes." (from Darren, Wednesday, Dec 30, 2026, 10:34 AM, on a call)
 
