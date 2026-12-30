@@ -9423,7 +9423,9 @@ button.gemini-helper-fork-btn {
   flex-direction: column;
   gap: 8px;
 }
-.gemini-helper-home-stack.is-open .gemini-helper-home-extras { display: flex; }
+.gemini-helper-home-side { position: absolute; top: 5px; right: calc(100% + 8px); display: none; }
+.gemini-helper-home-stack.sides-right .gemini-helper-home-side { right: auto; left: calc(100% + 8px); }
+.gemini-helper-home-stack.is-open :is(.gemini-helper-home-extras, .gemini-helper-home-side) { display: flex; }
 .gemini-helper-home-stack.opens-up .gemini-helper-home-extras { top: auto; bottom: calc(100% + 8px); }
 .gemini-helper-home-stack .gemini-helper-home-button {
   flex: 0 0 auto;

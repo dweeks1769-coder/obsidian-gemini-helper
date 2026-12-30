@@ -1,5 +1,5 @@
 import { Menu, Notice, Platform, setIcon, type App, type Plugin, type TFile, type WorkspaceLeaf } from "obsidian";
-import { HOUSE, isDrag, opensUp, pointToSpot, readSpot, spotToPixels } from "./homeButtonPosition";
+import { BUTTON, GAP, HOUSE, isDrag, opensUp, pointToSpot, readSpot, spotToPixels } from "./homeButtonPosition";
 import { keepTouches } from "./keepTouches";
 import { tapCounter } from "./tapCounter";
 import { registerHomeLock, type HomeLock } from "./homeLock";
@@ -324,8 +324,9 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   plugin.addCommand({ id: "send-snapshot", name: "Send Claude a snapshot of this screen", icon: "camera", callback: () => { sendSnapshot(app, activeDocument, () => startSync(app)); } });
   plugin.addCommand({ id: "sync-and-update", name: "Sync and update", icon: "refresh-cw", callback: () => { syncAndUpdate(plugin); } });
   plugin.addRibbonIcon("house", "Go home", goHome);
-  const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void, doc: Document) => void; twice?: (doc: Document) => void; stay?: boolean }[] = [
+  const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void, doc: Document) => void; twice?: (doc: Document) => void; stay?: boolean; /** Stands beside the house instead of in the column under it. */ beside?: boolean }[] = [
     // Darren's order, from the house down (Dec 29, 2026). The wave may move to the front page one day.
+    { icon: "menu", label: "Open menu", act: at => { openLinesMenu(plugin, at, menuParts); }, beside: true },
     { icon: "layout-dashboard", label: "Open the table", act: table.open },
     { icon: vaultDoor(), label: "Go to another vault", act: at => { openVaultMenu(app, ready.vaults(), at); } },
     // Leaves settings and pop-ups open, since those are what Claude needs to see.
@@ -339,7 +340,6 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     },
     { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
     { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
-    { icon: "menu", label: "Open menu", act: at => { openLinesMenu(plugin, at, menuParts); } },
     {
       icon: "audio-lines",
       label: "Start a conversation. Tap twice to open the chat instead",
@@ -386,7 +386,9 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         const { left, top } = spotToPixels(spot, width, height);
         stack.style.left = `${left}px`;
         stack.style.top = `${top}px`;
-        stack.classList.toggle("opens-up", opensUp(top, height, shortcuts.length));
+        stack.classList.toggle("opens-up", opensUp(top, height, shortcuts.filter(({ beside }) => !beside).length));
+        // To the left of the house, unless the house is too close to the left edge.
+        stack.classList.toggle("sides-right", left < BUTTON + GAP);
       };
       const show = () => {
         stack.classList.toggle("is-open", open);
@@ -432,7 +434,10 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       const extras = doc.createElement("div");
       extras.className = "gemini-helper-home-extras";
       stack.appendChild(extras);
-      for (const { icon, label, act, twice, stay } of shortcuts) {
+      const side = doc.createElement("div");
+      side.className = "gemini-helper-home-side";
+      stack.appendChild(side);
+      for (const { icon, label, act, twice, stay, beside } of shortcuts) {
         // Picking a shortcut closes whatever is in the way, does its job and folds the rest away again.
         const pick = (action: () => void) => () => { clearThen(doc, action); };
         const once = () => {
@@ -444,7 +449,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
           }
           clearThen(doc, () => { act({ x: left, y: top }, () => { clearThen(doc, goHome); }, doc); });
         };
-        addButton(extras, icon, label, twice ? tapCounter(once, stay ? () => { foldAll(); twice(doc); } : pick(() => { twice(doc); }), timers) : once);
+        addButton(beside ? side : extras, icon, label, twice ? tapCounter(once, stay ? () => { foldAll(); twice(doc); } : pick(() => { twice(doc); }), timers) : once);
       }
 
       // Fingers are followed by hand: iPhones drop the browser's own click when a tap wobbles.
