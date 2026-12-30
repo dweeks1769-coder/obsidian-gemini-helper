@@ -12,6 +12,8 @@ export function status({ step, steps, wait }: Job): string {
 /** The one being worked on right now is the first that isn't waiting or done. It gets the screwdriver, and the others going keep the hammer and wrench (Darren, Dec 30, 2026). */
 export const working = (jobs: Job[]): Job | undefined => jobs.find(({ step, steps, wait }) => step < steps && !wait);
 export const WORKING = "🪛";
+/** Moving right now, so its screwdriver or hammer and wrench flashes (Darren, Dec 30, 2026). Waiting, stopped and done ones hold still. */
+export const moving = ({ step, steps, wait }: Job): boolean => step < steps && !wait;
 
 /** Every job going on, from lines such as "Now: 2 of 4, The progress bar" or "Now: 3 of 4 hold, The table" in Claude's note. The first three are on the bar, and the rest wait in the queue. */
 export function readJobs(note: string): Job[] {

@@ -2930,7 +2930,7 @@
 .gemini-helper-home-fresh { position: fixed; z-index: calc(var(--layer-modal, 50) + 4); inset: auto 12px calc(max(var(--native-toolbar-clearance, 0px), 76px) + 52px) 12px; width: auto; margin: 0; padding: 12px; border: 2px solid var(--flash); border-radius: 10px; background: #0a0d0b; color: var(--flash) !important; font-size: 15px; font-weight: 700; line-height: 1.35; pointer-events: none; overflow: hidden; }
 .gemini-helper-home-fresh::after { content: attr(data-words); position: absolute; inset: 0; padding: 12px; background: var(--flash); color: #000 !important; animation: gemini-helper-home-flash 1s steps(1) infinite; }
 @keyframes gemini-helper-home-flash { 0% { opacity: 1; } 60% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .gemini-helper-home-fresh::after, .gemini-helper-ask { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .gemini-helper-home-fresh::after, .gemini-helper-ask, .gemini-helper-moving { animation: none; } }
 /* One bar on the front page for everything going on, with a piece for each job */
 .gemini-helper-meter { margin: 8px 0 12px; }
 .gemini-helper-meter:empty { display: none; }
@@ -2947,6 +2947,8 @@
 /* The purple question mark: something waits for his yes. Only the mark flashes. */
 .gemini-helper-ask { color: #b266ff !important; font-size: 1.25em; font-weight: 900; line-height: 1; animation: gemini-helper-home-flash 1s steps(1) infinite; }
 .gemini-helper-ask.is-doubt { color: #ff3b3b !important; }
+/* The screwdriver and the hammer and wrench flash on what's moving right now */
+.gemini-helper-moving { animation: gemini-helper-home-flash 1s steps(1) infinite; }
 .gemini-helper-meter-column.is-stopped { --meter: #ff3b3b; }
 .gemini-helper-meter-column > .gemini-helper-meter-state { color: var(--meter) !important; }
 .gemini-helper-meter-column > .gemini-helper-meter-piece { border-color: var(--meter) !important; }

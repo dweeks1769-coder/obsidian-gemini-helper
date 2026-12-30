@@ -6,6 +6,14 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.139
+His yes to building it with no mock-up first: "No, the mock up, just do it." (from Darren, Wednesday, Dec 30, 2026, 9:45 AM, on a call)
+
+Asked: "maybe the little icons need to be of what's being worked on in the progress bar. Yeah, it's in the QE. You see that? Maybe the wrench and the wrenches and the whatnot and the screwdriver need to be flashing or something." (from Darren, Wednesday, Dec 30, 2026, 9:45 AM, on a call)
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- file styles.source.css
+
 ## 0.1.138
 0.1.137 with the thicker yellow words taken back out. 0.1.137 was never sent to his phone.
 

@@ -1,4 +1,4 @@
-import { filled, going, status, summary, working, WORKING, type Job } from "./metersCore";
+import { filled, going, moving, status, summary, working, WORKING, type Job } from "./metersCore";
 
 /** One bar, cut into a section for each job going, three at most. One job is one plain bar. The rest wait under QUEUE. Pieces keep their place, so a change slides instead of blinking. */
 export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
@@ -53,9 +53,9 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
       // Every section says how far along it is (Darren, Dec 30, 2026).
       shown.percent.setText(`${filled(job)}%`);
       const waits = job.step < job.steps ? job.wait : undefined;
-      const [mark, ...words] = status(job).split(" ");
+      const [mark, ...words] = status(job).split(" "), flash = moving(job) ? " gemini-helper-moving" : "";
       shown.state.empty();
-      shown.state.createSpan({ cls: waits === "yes" ? "gemini-helper-mark gemini-helper-ask" : "gemini-helper-mark", text: job === active ? WORKING : mark });
+      shown.state.createSpan({ cls: waits === "yes" ? "gemini-helper-mark gemini-helper-ask" : `gemini-helper-mark${flash}`, text: job === active ? WORKING : mark });
       shown.state.createSpan({ text: words.join(" ") });
       // Green moves, yellow is on hold or waits for his yes, red is stopped. Only the question mark is purple (Darren, Dec 30, 2026).
       shown.column.toggleClass("is-yes", waits === "yes");
@@ -68,7 +68,7 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
       // The symbol has a place of its own on the left, so no words ever run under it.
       const line = list.createDiv({ cls: "gemini-helper-meter-line" });
       const mark = job === active ? WORKING : status(job).split(" ")[0];
-      line.createSpan({ cls: mark === "?" ? "gemini-helper-mark gemini-helper-ask" : "gemini-helper-mark", text: mark });
+      line.createSpan({ cls: mark === "?" ? "gemini-helper-mark gemini-helper-ask" : `gemini-helper-mark${moving(job) ? " gemini-helper-moving" : ""}`, text: mark });
       line.createSpan({ text: `${index + 1}. ${job.name}: ${filled(job)}%` });
     });
   };
