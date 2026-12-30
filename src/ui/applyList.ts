@@ -25,6 +25,8 @@ const LOG = "Workspace/Apply Log.md";
 const DONE_KEY = "rpg-engine-apply-list-done";
 /** Whether he folded the Work Plan. It stays that way until he opens it. */
 const FOLD_KEY = "rpg-engine-work-plan-folded";
+/** Tomorrow starts folded, so today stays the main thing on the page. */
+const TOMORROW_KEY = "rpg-engine-tomorrow-open";
 const pause = (ms: number) => new Promise<void>(resolve => { window.setTimeout(resolve, ms); });
 const why = (error: unknown) => error instanceof Error ? error.message : String(error);
 
@@ -54,6 +56,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
   let live: LiveJob[] = [];
   /** Today's to-do list, under the bar and over the Roadmap. */
   let today: Today = { day: "", items: [] };
+  let tomorrow: Today = { day: "", items: [] };
   let watch: Watched[] = [];
   /** The engine version Claude has ready. */
   let wanted = "";
@@ -83,6 +86,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       vaults = parseVaults(text);
       live = readJobs(text);
       today = readToday(text);
+      tomorrow = readToday(text, "Tomorrow");
       watch = parseWatch(text);
       jobs = parseJobs(text);
     } catch (error) {
@@ -266,8 +270,11 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     const fill = drawMeter(box);
     const list = createDiv({ cls: "gemini-helper-today" });
     box.after(list);
-    const fillToday = drawToday(list, { isFolded: () => app.loadLocalStorage(FOLD_KEY) === true, fold: value => { app.saveLocalStorage(FOLD_KEY, value || null); } });
-    const showMeter = () => { fill(live); fillToday(today); };
+    const fillToday = drawToday(list, { title: "WORK PLAN", isFolded: () => app.loadLocalStorage(FOLD_KEY) === true, fold: value => { app.saveLocalStorage(FOLD_KEY, value || null); } });
+    const after = createDiv({ cls: "gemini-helper-today" });
+    list.after(after);
+    const fillTomorrow = drawToday(after, { title: "TOMORROW", isFolded: () => app.loadLocalStorage(TOMORROW_KEY) !== "1", fold: value => { app.saveLocalStorage(TOMORROW_KEY, value ? null : "1"); } });
+    const showMeter = () => { fill(live); fillToday(today); fillTomorrow(tomorrow); };
     const line = createDiv({ cls: "gemini-helper-front-version" });
     spot.after(line);
     const showVersion = () => {

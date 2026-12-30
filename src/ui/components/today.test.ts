@@ -14,4 +14,10 @@ describe("today's list", () => {
     expect(readToday("Today: Tuesday, Dec 29\n\n- done: after a gap").items).toEqual([]);
     expect(readToday("Today: Tuesday, Dec 29\n- next: Last line").items).toHaveLength(1);
   });
+
+  it("keeps tomorrow's list apart from today's", () => {
+    const note = "Today: Tuesday, Dec 29\n- next: Tweaker vault\nTomorrow: Wednesday, Dec 30\n- next: Best Buy\n- next: 12 plugins down to 2\nVaults: Fallout";
+    expect(readToday(note).items).toEqual([{ name: "Tweaker vault", mark: "next" }]);
+    expect(readToday(note, "Tomorrow")).toEqual({ day: "Wednesday, Dec 30", items: [{ name: "Best Buy", mark: "next" }, { name: "12 plugins down to 2", mark: "next" }] });
+  });
 });

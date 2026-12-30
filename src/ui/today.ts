@@ -1,9 +1,9 @@
 import { MARKS, type Today } from "./todayCore";
 
-export interface Fold { isFolded: () => boolean; fold: (value: boolean) => void }
+export interface Fold { title: string; isFolded: () => boolean; fold: (value: boolean) => void }
 
-/** Today's to-do list on the front page. A tap on its top folds it down to one line. What's left stands out in the open, and what's done waits behind one tap. */
-export function drawToday(box: HTMLElement, { isFolded, fold }: Fold): (today: Today) => void {
+/** A day's to-do list on the front page. A tap on its top folds it down to one line. What's left stands out in the open, and what's done waits behind one tap. */
+export function drawToday(box: HTMLElement, { title, isFolded, fold }: Fold): (today: Today) => void {
   let open = false;
   const draw = ({ day, items }: Today) => {
     box.empty();
@@ -11,11 +11,14 @@ export function drawToday(box: HTMLElement, { isFolded, fold }: Fold): (today: T
     const done = items.filter(({ mark }) => mark === "done"), left = items.filter(({ mark }) => mark !== "done");
     const folded = isFolded();
     box.toggleClass("is-folded", folded);
-    const head = box.createEl("button", { cls: "gemini-helper-today-head", attr: { "aria-expanded": String(!folded), "aria-label": folded ? "Open the Work Plan" : "Fold the Work Plan" } });
-    head.createSpan({ text: "WORK PLAN" });
-    head.createSpan({ cls: "gemini-helper-today-day", text: folded ? `${done.length} of ${items.length} done` : day });
-    // The same minus as on the cards, and a plus to bring it back.
-    head.createSpan({ cls: "gemini-helper-today-fold", text: folded ? "+" : "–" });
+    const head = box.createEl("button", { cls: "gemini-helper-today-head", attr: { "aria-expanded": String(!folded), "aria-label": `${folded ? "Open" : "Fold"} ${title}, ${day}` } });
+    // The date on top, and the name under it in bigger letters, with the same arrow as the queue.
+    const above = head.createDiv({ cls: "gemini-helper-today-day" });
+    above.createSpan({ text: day });
+    if (folded) above.createSpan({ text: done.length ? `${done.length} of ${items.length} done` : `${items.length} to do` });
+    const name = head.createDiv({ cls: "gemini-helper-today-name" });
+    name.createSpan({ text: title });
+    name.createSpan({ cls: "gemini-helper-today-fold", text: folded ? "▼" : "▲" });
     head.addEventListener("click", () => { fold(!folded); draw({ day, items }); });
     if (folded) return;
     const add = (to: HTMLElement, { name, mark }: Today["items"][number]) => {
