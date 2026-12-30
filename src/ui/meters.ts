@@ -11,13 +11,15 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
     const left = words.createSpan(), right = words.createSpan();
     const bar = box.createDiv({ cls: "gemini-helper-meter-bar", attr: { role: "button", tabindex: "0", "aria-expanded": "false" } });
     // Sits right under the middle of the bar, so anyone can see there's more under it.
-    const arrow = box.createDiv({ cls: "gemini-helper-meter-arrow", text: "▼" });
+    const arrow = box.createDiv({ cls: "gemini-helper-meter-arrow" });
+    arrow.createSpan({ text: "QUEUE" });
+    const point = arrow.createSpan({ text: "▼" });
     const list = box.createDiv({ cls: "gemini-helper-meter-list" });
     // Names don't fit inside twelve little pieces, so a tap lists them.
     const flip = () => {
       open = !open;
       list.toggleClass("is-open", open);
-      arrow.setText(open ? "▲" : "▼");
+      point.setText(open ? "▲" : "▼");
       bar.setAttribute("aria-expanded", String(open));
     };
     for (const part of [words, bar, arrow]) part.addEventListener("click", flip);
