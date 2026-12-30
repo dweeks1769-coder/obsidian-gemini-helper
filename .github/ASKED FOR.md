@@ -6,6 +6,35 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.158
+His yes to the exact line, "The copy saves itself right into Obsidian's folder on the iPhone, as a new vault named Tweaker. No share screen, no zip. It never touches the Workshop vault, and stops if there's already a Tweaker." He was also told the update loses the copy he'd made.
+
+Asked: "Yes." (from Darren, Wednesday, Dec 30, 2026, 1:29 PM, on a call)
+- file src/ui/vaultCopy.ts
+- file src/ui/vaultSaveCore.ts
+- new There's already a ${name} on this iPhone.
+- new This iPhone won't let Obsidian save it that way.
+- new Couldn't tell where this vault is.
+- new That's the vault you're in.
+- new Some files didn't get saved.
+- new Something landed outside the copy's own folder.
+- new ${place} (not finished)
+- gone Save it
+- gone AbortError
+- gone Obsidian can't hand a file to the iPhone from here.
+- gone ✅ ${file.name} was handed over. Tell Claude before you open it.
+- gone ❌ No copy was made, and your real vault didn't change. ${error instanceof Error ? error.message : String(error)}
+
+Asked: "There should be a blank box there, and when I successfully save it and it goes through, that little check mark should be green like that." "Because generally when you tap save on different programs and other applications, there's something that flips and says it's saved." "And do it now. Do all of that now." (from Darren, Wednesday, Dec 30, 2026, 1:28 PM, on a call)
+- new ⬜ Copying... ${done} files so far
+- new ⬜ Saving... ${done} of ${count} files
+- new ✅ Saved
+- new ✅ Saved. ${name} is on your iPhone, with ${count} files. Air Sync and Easy Git are NOT in it. Tell Claude before you open it.
+- new ❌ It didn't save, and your real vault didn't change. ${error instanceof Error ? error.message : String(error)}
+- gone Copying... ${done} files so far
+- gone ✅ Air Sync and Easy Git are NOT in the copy. It has ${count} files. Tap Save it, then Save to Files, On My iPhone, Obsidian.
+- gone ❌ It didn't save. ${error instanceof Error ? error.message : String(error)}
+
 ## 0.1.157
 "You're not even taking a picture of where I'm at now." "Maybe every time I switch screens on my buttons and stuff like that, you need to take a picture of it." (1:19 PM, same call)
 

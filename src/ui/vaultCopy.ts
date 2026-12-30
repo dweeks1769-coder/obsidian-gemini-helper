@@ -1,7 +1,21 @@
+import { unzipSync } from "fflate";
 import { Modal, type App } from "obsidian";
 import { packCopy, proveCopy } from "./vaultCopyCore";
+import { besideThis, saveBeside, type PhoneFiles } from "./vaultSaveCore";
 
-/** Makes the copy, checks it, and hands it to the iPhone to save. It never lands in this vault, or it would get synced. */
+/** Any name works. The file doesn't have to be there. */
+const PROBE = "where.md";
+
+/** Obsidian's own files on the phone, and where this vault sits in them. */
+function phoneFiles(app: App): { phone: PhoneFiles; full: string } {
+  const adapter = app.vault.adapter as typeof app.vault.adapter & { fs?: Partial<PhoneFiles>; getFullPath?: (path: string) => string };
+  const { fs } = adapter;
+  const parts = ["exists", "mkdir", "writeBinary", "readBinary", "rename"] as const;
+  if (!fs || !adapter.getFullPath || parts.some(part => typeof fs[part] !== "function")) throw new Error("This iPhone won't let Obsidian save it that way.");
+  return { phone: fs as PhoneFiles, full: adapter.getFullPath(PROBE) };
+}
+
+/** Makes the copy, checks it, and saves it as a vault of its own, right beside this one. It never lands in this vault, or it would get synced. */
 class VaultCopy extends Modal {
   private showing = false;
 
@@ -13,13 +27,13 @@ class VaultCopy extends Modal {
     this.titleEl.setText(`Make the ${name} copy`);
     const words = contentEl.createEl("p", { text: "This only reads your real vault. Nothing in it changes. Air Sync and Easy Git get left out." });
     const button = contentEl.createEl("button", { cls: "mod-cta", text: "Make the copy" });
-    let file: File | undefined;
     button.addEventListener("click", () => {
       button.disabled = true;
-      void (file ? this.save(file, words) : this.make(words).then(made => {
-        file = made;
-        button.setText(made ? "Save it" : "Try again");
-      })).finally(() => { button.disabled = false; });
+      // The box stays blank until it's really saved. Then the box and the button both flip (Darren, Dec 30, 2026).
+      void this.make(words).then(saved => {
+        button.setText(saved ? "✅ Saved" : "Try again");
+        button.disabled = saved;
+      });
     });
   }
 
@@ -28,33 +42,29 @@ class VaultCopy extends Modal {
     this.contentEl.empty();
   }
 
-  private async make(words: HTMLElement): Promise<File | undefined> {
+  private async make(words: HTMLElement): Promise<boolean> {
     const { app, name } = this;
     const { adapter, configDir } = app.vault;
+    const still = () => { if (!this.showing) throw new Error("It was closed."); };
     try {
+      const { phone, full } = phoneFiles(app);
+      const place = besideThis(full, PROBE, name);
+      // Asked first, so he never waits for a copy that can't be saved.
+      if (await phone.exists(place)) throw new Error(`There's already a ${name} on this iPhone.`);
       const { zip, count } = await packCopy(adapter, configDir, name, done => {
-        if (!this.showing) throw new Error("It was closed.");
-        if (done % 10 === 0) words.setText(`Copying... ${done} files so far`);
+        still();
+        if (done % 10 === 0) words.setText(`⬜ Copying... ${done} files so far`);
       });
       proveCopy(zip, configDir, name, count);
-      words.setText(`✅ Air Sync and Easy Git are NOT in the copy. It has ${count} files. Tap Save it, then Save to Files, On My iPhone, Obsidian.`);
-      return new File([zip as BlobPart], `${name}.zip`, { type: "application/zip" });
+      await saveBeside(phone, place, name, unzipSync(zip), done => {
+        still();
+        if (done % 10 === 0) words.setText(`⬜ Saving... ${done} of ${count} files`);
+      });
+      words.setText(`✅ Saved. ${name} is on your iPhone, with ${count} files. Air Sync and Easy Git are NOT in it. Tell Claude before you open it.`);
+      return true;
     } catch (error) {
-      words.setText(`❌ No copy was made, and your real vault didn't change. ${error instanceof Error ? error.message : String(error)}`);
-      return undefined;
-    }
-  }
-
-  private async save(file: File, words: HTMLElement): Promise<void> {
-    const { navigator } = this.contentEl.win;
-    try {
-      if (!navigator.canShare?.({ files: [file] })) throw new Error("Obsidian can't hand a file to the iPhone from here.");
-      await navigator.share({ files: [file] });
-      words.setText(`✅ ${file.name} was handed over. Tell Claude before you open it.`);
-    } catch (error) {
-      // Closing the iPhone's own screen isn't trouble. The copy is still here to save.
-      if (error instanceof Error && error.name === "AbortError") return;
-      words.setText(`❌ It didn't save. ${error instanceof Error ? error.message : String(error)}`);
+      words.setText(`❌ It didn't save, and your real vault didn't change. ${error instanceof Error ? error.message : String(error)}`);
+      return false;
     }
   }
 }
