@@ -6,6 +6,13 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.157
+"You're not even taking a picture of where I'm at now." "Maybe every time I switch screens on my buttons and stuff like that, you need to take a picture of it." (1:19 PM, same call)
+
+Asked: "Do it. Just get that. I'm going to be quiet. Just get it done and push it. I want to see 1.1157 rather than 156." (from Darren, Wednesday, Dec 30, 2026, 1:19 PM, on a call)
+- file src/ui/screenWatch.ts
+- file src/ui/screenWatchCore.ts
+
 ## 0.1.156
 He was asked: "snapping from the very top would show the engine number, so I'd know which version landed. Do it now, or put it on Tweaker Monday?" His first idea: "Should it snap the screen up to the very top so you can see the engine number and all that?"
 

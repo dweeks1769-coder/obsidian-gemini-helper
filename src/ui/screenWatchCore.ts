@@ -1,5 +1,5 @@
 /** A new screen has to hold still this long, so one he only passes through never gets a picture. */
-export const REST_MS = 1000;
+export const REST_MS = 600;
 /** Room for the last picture to go out before the next one is taken. */
 export const GAP_MS = 5000;
 
