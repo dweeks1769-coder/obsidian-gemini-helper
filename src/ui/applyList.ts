@@ -2,6 +2,7 @@ import { getLinkpath, MarkdownRenderChild, MarkdownView, Modal, normalizePath, N
 import { belongsHere, markDone, parseBuffer, parseJobs, ROADMAP, waiting, type Job } from "./applyListCore";
 import { describe as describeRow, hostFor, UNDO_KEY } from "./engineSettings";
 import { apply, check, putBack, readChanges, type Change } from "./engineSettingsCore";
+import { openChoices, splitLine } from "./choiceSheet";
 import { freshLine } from "./freshChat";
 import { nameFrontPage } from "./frontPageName";
 import { drawMeter } from "./meters";
@@ -276,16 +277,22 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       const notes = [...yellow, ...late?.length ? [`NEEDS UPDATE: ${late.join(", ")}`] : []];
       others.empty();
       for (const text of needs) others.createDiv({ text });
+      // A line with a card behind it is a box he can tap anywhere, and its choices open.
+      const row = (card: string | undefined, color: string) => {
+        const line = card ? others.createEl("button", { cls: "gemini-helper-front-tap", attr: { type: "button" } }) : others.createDiv();
+        if (card) line.addEventListener("click", () => { openChoices(app, card); });
+        line.style.setProperty("color", color, "important");
+        return line;
+      };
       // His yes comes first, so he can stop and give it.
-      for (const text of purple) {
-        const line = others.createDiv();
-        line.style.setProperty("color", PURPLE, "important");
+      for (const { words: text, card } of purple.map(splitLine)) {
+        const line = row(card, PURPLE);
         line.createSpan({ cls: "gemini-helper-ask", text: "?" });
         line.createSpan({ text: ` ${text}` });
       }
       // Real colors, because his theme turns every named one green.
       for (const [lines, color] of [[notes, YELLOW], [green, "#2ee66b"]] as const) {
-        for (const text of lines) others.createDiv({ text: lines === notes ? `❗ ${text}` : text }).style.setProperty("color", color, "important");
+        for (const { words: text, card } of lines.map(splitLine)) row(card, color).setText(lines === notes ? `❗ ${text}` : text);
       }
       others.toggle(needs.length + purple.length + notes.length + green.length > 0);
       paint(others, false);

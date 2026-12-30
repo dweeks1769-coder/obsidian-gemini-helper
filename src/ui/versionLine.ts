@@ -4,8 +4,8 @@ import { claudeFolder } from "./phoneMap";
 import { isNewer } from "./selfUpdate";
 import { parseEngine } from "./wantedUpdate";
 
-/** Bright and clean, "like maybe the yellow in a street light". The softer one before it looked like mustard (Darren, Dec 30, 2026). */
-export const YELLOW = "#ffcc00";
+/** His pick: J, deep daffodil, off the card More yellows (Darren, Dec 30, 2026). */
+export const YELLOW = "#f2dc00";
 
 /** Only for what waits for his yes, with a question mark that flashes (Darren, Dec 30, 2026). */
 export const PURPLE = "#b266ff";

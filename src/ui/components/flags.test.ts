@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
+import { splitLine } from "../choiceSheet";
 import { endingKeys, parseFlags } from "../versionLine";
 
-vi.mock("obsidian", () => ({ requestUrl: vi.fn(), normalizePath: (path: string) => path, Notice: class { /* nothing to show in a test */ }, TFile: class { /* no files in a test */ }, Menu: class { /* nothing to show in a test */ }, Modal: class { /* nothing to show in a test */ } }));
+vi.mock("obsidian", () => ({ requestUrl: vi.fn(), normalizePath: (path: string) => path, Notice: class { /* nothing to show in a test */ }, TFile: class { /* no files in a test */ }, Component: class { /* nothing to show in a test */ }, MarkdownRenderer: {}, Menu: class { /* nothing to show in a test */ }, Modal: class { /* nothing to show in a test */ } }));
 
 describe("keys that run out", () => {
   it("speaks up two weeks ahead", () => {
@@ -9,6 +10,16 @@ describe("keys that run out", () => {
     expect(endingKeys(note, new Date(2027, 2, 1).getTime())).toEqual([]);
     expect(endingKeys(note, new Date(2027, 2, 10).getTime())).toEqual(["KEY RUNS OUT: the GitHub key, Mar 22"]);
     expect(endingKeys(note, new Date(2027, 3, 10).getTime())).toHaveLength(1);
+  });
+});
+
+describe("a line that opens its choices", () => {
+  it("knows its card, and leaves the name off the words", () => {
+    expect(parseFlags("Yellow: PICK, a yellow [street-yellows]", "Yellow").map(splitLine)).toEqual([{ words: "PICK: a yellow", card: "street-yellows" }]);
+  });
+  it("stays plain without one", () => {
+    expect(splitLine("PICK: a yellow")).toEqual({ words: "PICK: a yellow" });
+    expect(splitLine("PICK: a yellow [not a card]")).toEqual({ words: "PICK: a yellow [not a card]" });
   });
 });
 

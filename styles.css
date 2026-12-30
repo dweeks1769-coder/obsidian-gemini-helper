@@ -9503,6 +9503,9 @@ button.gemini-helper-fork-btn {
 .gemini-helper-home-locked .inline-title::before { content: none !important; display: none !important; }
 /* Which version is on the phone, small, right under the title */
 .gemini-helper-front-version { color: var(--text-muted); font-size: var(--font-ui-small); }
+/* A waiting line on the front page that opens its choices. The whole box is the button */
+.gemini-helper-front-version .gemini-helper-front-tap { display: block; width: 100%; height: auto; min-height: 48px; margin: 8px 0; padding: 10px 14px; border: 2px solid currentColor; border-radius: 12px; background: transparent; box-shadow: none; font: inherit; font-weight: 700; line-height: 1.4; text-align: left; white-space: normal; }
+.gemini-helper-choice-sheet img { width: 100%; border-radius: 10px; }
 /* FRESH CHAT, over every screen, down by the bottom row. About once a second, slow enough to be safe on the eyes. */
 .gemini-helper-home-fresh { position: fixed; z-index: calc(var(--layer-modal, 50) + 4); inset: auto 12px calc(max(var(--native-toolbar-clearance, 0px), 76px) + 52px) 12px; width: auto; margin: 0; padding: 12px; border: 2px solid var(--flash); border-radius: 10px; background: #0a0d0b; color: var(--flash) !important; font-size: 15px; font-weight: 700; line-height: 1.35; pointer-events: none; overflow: hidden; }
 .gemini-helper-home-fresh::after { content: attr(data-words); position: absolute; inset: 0; padding: 12px; background: var(--flash); color: #000 !important; animation: gemini-helper-home-flash 1s steps(1) infinite; }
@@ -9519,7 +9522,7 @@ button.gemini-helper-fork-btn {
 .gemini-helper-meter-state { margin-bottom: 3px; color: var(--text-normal); font-family: -apple-system, system-ui, sans-serif !important; font-size: 11px; font-weight: 600; letter-spacing: 0; line-height: 1.3; white-space: nowrap; overflow: hidden; }
 /* Green is moving, yellow is on hold, red is stopped. Real colors, because his theme turns every named one green. */
 .gemini-helper-meter-column { --meter: #2ee66b; }
-.gemini-helper-meter-column.is-hold { --meter: #ffcc00; }
+.gemini-helper-meter-column.is-hold { --meter: #f2dc00; }
 .gemini-helper-meter-column.is-yes { --meter: #b266ff; }
 /* The purple question mark: something waits for his yes. Only the mark flashes. */
 .gemini-helper-ask { color: #b266ff !important; font-size: 1.25em; font-weight: 900; line-height: 1; animation: gemini-helper-home-flash 1s steps(1) infinite; }
