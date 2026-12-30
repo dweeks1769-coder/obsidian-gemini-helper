@@ -325,6 +325,8 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   plugin.addCommand({ id: "sync-and-update", name: "Sync and update", icon: "refresh-cw", callback: () => { syncAndUpdate(plugin); } });
   plugin.addRibbonIcon("house", "Go home", goHome);
   const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void, doc: Document) => void; twice?: (doc: Document) => void; stay?: boolean }[] = [
+    // First, so it sits right under the house. That's where Darren wants it (Dec 29, 2026).
+    { icon: "layout-dashboard", label: "Open the table", act: table.open },
     { icon: "settings", label: "Open settings", act: run("Settings button", () => openSettings(app)) },
     { icon: "folder", label: "Show files", act: run("Files button", () => toggleFiles(app)) },
     { icon: "menu", label: "Open menu", act: at => { openLinesMenu(plugin, at, menuParts); } },
@@ -344,7 +346,6 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       twice: doc => { sendSnapshot(app, doc, () => startSync(app)); },
       stay: true,
     },
-    { icon: "layout-dashboard", label: "Open the table", act: table.open },
   ];
 
   app.workspace.onLayoutReady(() => {
