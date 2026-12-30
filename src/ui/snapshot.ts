@@ -50,6 +50,14 @@ function still(doc: Document, from: HTMLImageElement | HTMLCanvasElement): strin
   } catch { return ""; }
 }
 
+/** Words that fit on one line on his screen. A drawing measures letters a hair wider, and the last word would drop onto the line below. */
+function oneLine(doc: Document, from: Element): boolean {
+  if (from.childNodes.length !== 1 || from.firstChild?.nodeType !== 3 || !from.textContent?.trim()) return false;
+  const words = doc.createRange();
+  words.selectNodeContents(from);
+  return new Set(Array.from(words.getClientRects(), ({ top }) => Math.round(top))).size === 1;
+}
+
 /** The page as one piece of text that can be drawn on its own. */
 export function copyPage(doc: Document, width: number, height: number): string {
   const win = doc.defaultView ?? window;
@@ -82,6 +90,7 @@ export function copyPage(doc: Document, width: number, height: number): string {
       option.textContent = plain(list.selectedOptions[0]?.textContent ?? "");
       to.append(option);
     } else if (!away || style.display.startsWith("inline")) {
+      if (style.whiteSpace === "normal" && oneLine(doc, from)) css += ";white-space:nowrap";
       const { scrollLeft, scrollTop } = from;
       for (const child of Array.from(from.childNodes)) {
         if (child.nodeType === 3) {
