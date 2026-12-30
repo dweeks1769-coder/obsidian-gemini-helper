@@ -2,7 +2,7 @@ import { Component, MarkdownRenderer, Modal, normalizePath, Notice, setIcon, TFi
 import { PEOPLE, personFiles } from "../rooms/peopleFiles";
 import { MOVES, openPeopleStage, type MoveId } from "../rooms/peopleStage";
 import { claudeFolder } from "./phoneMap";
-import { flicked, freeTile, listed, parseCards, readSpots, SHOWS, spotFor, tidyPlaces, TILE, toPixels, writeSpots, type Card, type Spot, type Step } from "./tableCore";
+import { flicked, freeTile, listed, parseCards, readSpots, SHOWS, spotFor, tidyAround, TILE, toPixels, writeSpots, type Card, type Spot, type Step } from "./tableCore";
 
 const TABLE = "Workspace/Table.md";
 const SPOTS = "Workspace/Table Layout.json";
@@ -286,14 +286,13 @@ class TableScreen extends Modal {
     // They keep the order they're in now, top to bottom.
     const open = out.filter(({ spot }) => !spot.small).sort((a, b) => a.box.offsetTop - b.box.offsetTop || a.box.offsetLeft - b.box.offsetLeft);
     const squares = out.filter(({ spot }) => spot.small);
-    const { top } = this.table.getBoundingClientRect();
-    // The house floats over the table, and it would cover the first card's X.
-    const house = this.table.ownerDocument.querySelector(".gemini-helper-home-stack .is-house")?.getBoundingClientRect();
-    const from = house && house.height && house.top - top < height / 4 ? Math.max(6, house.bottom - top + 6) : 6;
+    const { left, top } = this.table.getBoundingClientRect();
+    const at = this.table.ownerDocument.querySelector(".gemini-helper-home-stack .is-house")?.getBoundingClientRect();
+    const house = at?.height ? { left: at.left - left, top: at.top - top, right: at.right - left, bottom: at.bottom - top } : undefined;
     const across = Math.max(1, Math.floor((width + 6) / (TILE + 6)));
     const floor = (count: number) => height - Math.ceil(count / across) * (TILE + 6);
-    let places = tidyPlaces(open.length, { width, height }, from, floor(squares.length));
-    if (places.length < open.length) places = tidyPlaces(open.length, { width, height }, from, floor(squares.length + open.length - places.length));
+    let places = tidyAround(open.length, { width, height }, floor(squares.length), house);
+    if (places.length < open.length) places = tidyAround(open.length, { width, height }, floor(squares.length + open.length - places.length), house);
     const extra = open.slice(places.length);
     // Off the table first, so nobody's old place gets in the way.
     for (const shown of [...squares, ...extra]) shown.spot = { ...shown.spot, small: false };

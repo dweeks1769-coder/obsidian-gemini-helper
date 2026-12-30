@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ABOVE, flicked, freeTile, listed, parseCards, readSpots, SHOWS, spotFor, tidyPlaces, TILE, toPixels, writeSpots } from "../tableCore";
+import { ABOVE, flicked, freeTile, listed, parseCards, readSpots, SHOWS, spotFor, tidyAround, tidyPlaces, TILE, toPixels, writeSpots } from "../tableCore";
 
 const note = `# TABLE
 
@@ -113,5 +113,17 @@ describe("the table", () => {
         for (const b of places.slice(i + 1)) expect(a.right <= b.left + 0.1 || b.right <= a.left + 0.1 || a.bottom <= b.top + 0.1 || b.bottom <= a.top + 0.1).toBe(true);
       });
     }
+  });
+
+  it("keeps the house off every minus and X, and only starts lower when it has to", () => {
+    const table = { width: 375, height: 746 };
+    for (const count of [1, 2, 3, 4, 6]) for (let top = 0; top < 690; top += 10) {
+      const house = { left: 315, right: 369, top, bottom: top + 54 };
+      for (const { x, y, width } of tidyAround(count, table, 746, house)) {
+        const right = (x + width) * 375, strip = y * 746;
+        expect(house.right > right - 112 && house.left < right && house.bottom > strip && house.top < strip + 58).toBe(false);
+      }
+    }
+    expect(tidyAround(3, table, 746, { left: 315, right: 369, top: 186, bottom: 240 })[0].y * 746).toBeCloseTo(6);
   });
 });

@@ -9646,6 +9646,7 @@ div:has(> .gemini-helper-front-side) .internal-embed[src*="Dashboard Links"] { m
 .gemini-helper-card-bar button { flex: none; align-self: stretch; width: 56px; height: auto; min-height: 56px; margin: 0; padding: 0; border: none !important; border-left: 1px solid var(--background-modifier-border) !important; border-radius: 0; background: transparent; box-shadow: none; color: var(--text-normal); font-size: 24px; }
 .gemini-helper-card-body { flex: 1 1 auto; min-height: 0; padding: 2px 14px 20px; overflow-y: auto; overscroll-behavior: contain; }
 /* A long press lifts the card, so it mustn't pick out words or pop up a menu */
+.gemini-helper-card-body :is(h1, h2, h3) { margin: 12px 0 6px; font-size: 18px; line-height: 1.25; }
 .gemini-helper-card-body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .gemini-helper-card-body :is(input, textarea) { user-select: text; -webkit-user-select: text; }
 /* Held down, an iPhone picks up the picture by itself instead of the card */

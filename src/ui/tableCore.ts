@@ -123,6 +123,25 @@ export function tidyPlaces(count: number, table: Table, from: number, to: number
   }));
 }
 
+/** The strip on top of a card, and the minus and X at its right end. */
+const STRIP = 58, BUTTONS = 112;
+export interface Box { left: number; top: number; right: number; bottom: number }
+
+/** Tidy places that use the whole table. The house may float over a card's words, but never over a minus or an X, so the cards shift a little when it would. */
+export function tidyAround(count: number, table: Table, to: number, house?: Box): ReturnType<typeof tidyPlaces> {
+  const covered = (places: ReturnType<typeof tidyPlaces>) => !!house && places.some(({ x, y, width }) => {
+    const right = (x + width) * table.width, top = y * table.height;
+    return house.right > right - BUTTONS && house.left < right && house.bottom > top && house.top < top + STRIP;
+  });
+  const most = tidyPlaces(count, table, GAP, to).length;
+  // Gives up as little room as it can, off the top or the bottom.
+  for (let less = 0; less < table.height / 3; less += GAP) for (let above = 0; above <= less; above += GAP) {
+    const places = tidyPlaces(count, table, GAP + above, to - (less - above));
+    if (places.length === most && !covered(places)) return places;
+  }
+  return tidyPlaces(count, table, GAP, to);
+}
+
 /** Where a finger was, and when, in milliseconds. */
 export interface Step { x: number; y: number; at: number }
 /** A quick sideways flick, judged on the last tenth of a second: -1 for left, 1 for right, 0 for anything slower or more up and down. */
