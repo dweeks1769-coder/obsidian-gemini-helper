@@ -2943,9 +2943,10 @@
 /* Green is moving, yellow is on hold, red is stopped. Real colors, because his theme turns every named one green. */
 .gemini-helper-meter-column { --meter: #2ee66b; }
 .gemini-helper-meter-column.is-hold { --meter: #f2dc00; }
-.gemini-helper-meter-column.is-yes { --meter: #b266ff; }
+.gemini-helper-meter-column.is-yes { --meter: #f2dc00; }
 /* The purple question mark: something waits for his yes. Only the mark flashes. */
 .gemini-helper-ask { color: #b266ff !important; font-size: 1.25em; font-weight: 900; line-height: 1; animation: gemini-helper-home-flash 1s steps(1) infinite; }
+.gemini-helper-ask.is-doubt { color: #ff3b3b !important; }
 .gemini-helper-meter-column.is-stopped { --meter: #ff3b3b; }
 .gemini-helper-meter-column > .gemini-helper-meter-state { color: var(--meter) !important; }
 .gemini-helper-meter-column > .gemini-helper-meter-piece { border-color: var(--meter) !important; }

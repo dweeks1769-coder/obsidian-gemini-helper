@@ -22,7 +22,7 @@ import { readCheats, readToday, type Today } from "./todayCore";
 import { parseVaults, type Vault } from "./vaultBoxes";
 import { brokenKeys } from "./settings/keyStatus";
 import { DOORS } from "src/core/companions";
-import { endingKeys, paint, parseFlags, PURPLE, versionState, YELLOW } from "./versionLine";
+import { endingKeys, paint, parseFlags, versionState, YELLOW } from "./versionLine";
 import { parseEngine } from "./wantedUpdate";
 
 const NOTE = "Apply List.md";
@@ -66,7 +66,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
   let cheats: string[] = [];
   let watch: Watched[] = [];
   /** On the front page: trouble in red, a heads up in yellow, and what's done in green (Darren, Dec 30, 2026). */
-  let red: string[] = [], purple: string[] = [], yellow: string[] = [], green: string[] = [], ending: string[] = [];
+  let red: string[] = [], pushback: string[] = [], doubt: string[] = [], purple: string[] = [], yellow: string[] = [], green: string[] = [], ending: string[] = [];
   /** The engine version Claude has ready. */
   let wanted = "";
   let busy = false;
@@ -100,6 +100,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       wants(wanted, parsePutIn(text, watch));
       red = parseFlags(text, "Red");
       ending = endingKeys(text);
+      pushback = parseFlags(text, "Pushback");
+      doubt = parseFlags(text, "Doubt");
       purple = parseFlags(text, "Purple");
       yellow = parseFlags(text, "Yellow");
       green = parseFlags(text, "Green");
@@ -284,17 +286,19 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
         line.style.setProperty("color", color, "important");
         return line;
       };
-      // His yes comes first, so he can stop and give it.
-      for (const { words: text, card } of purple.map(splitLine)) {
-        const line = row(card, PURPLE);
-        line.createSpan({ cls: "gemini-helper-ask", text: "?" });
-        line.createSpan({ text: ` ${text}` });
+      // Only the mark has a color of its own. "The coloring shouldn't, the wording shouldn't have changed." Red asks whether he's on the wrong path, two exclamation points push back, and purple waits for his yes (Darren, Dec 30, 2026).
+      for (const [lines, mark, cls] of [[pushback, "‼️", "gemini-helper-ask"], [doubt, "?", "gemini-helper-ask is-doubt"], [purple, "?", "gemini-helper-ask"]] as const) {
+        for (const { words: text, card } of lines.map(splitLine)) {
+          const line = row(card, YELLOW);
+          line.createSpan({ cls, text: mark });
+          line.createSpan({ text: ` ${text}` });
+        }
       }
       // Real colors, because his theme turns every named one green.
       for (const [lines, color] of [[notes, YELLOW], [green, "#2ee66b"]] as const) {
         for (const { words: text, card } of lines.map(splitLine)) row(card, color).setText(lines === notes ? `❗ ${text}` : text);
       }
-      others.toggle(needs.length + purple.length + notes.length + green.length > 0);
+      others.toggle(needs.length + pushback.length + doubt.length + purple.length + notes.length + green.length > 0);
       paint(others, false);
       const { good, words } = versionState(plugin.manifest.version, wanted);
       state.setText(words);

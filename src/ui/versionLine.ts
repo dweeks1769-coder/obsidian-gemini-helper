@@ -7,16 +7,13 @@ import { parseEngine } from "./wantedUpdate";
 /** His pick: J, deep daffodil, off the card More yellows (Darren, Dec 30, 2026). */
 export const YELLOW = "#f2dc00";
 
-/** Only for what waits for his yes, with a question mark that flashes (Darren, Dec 30, 2026). */
-export const PURPLE = "#b266ff";
-
 /** What goes to the right of the version number. */
 export function versionState(current: string, wanted: string): { good: boolean; words: string } {
   return isNewer(wanted, current) ? { good: false, words: `NEEDS UPDATE to ${wanted}` } : { good: true, words: "✅ Up to date" };
 }
 
-/** Lines for the front page from Claude's note, such as "Yellow: NEEDS YOUR YES, the Rule Book" for what needs Darren, "Purple: NEEDS YOUR YES, the update" for what waits for his yes, "Green: APPLIED, the table icon" for what's done, or "Red: BROKEN, syncing" for trouble. */
-export function parseFlags(note: string, color: "Red" | "Yellow" | "Green" | "Purple"): string[] {
+/** Lines for the front page from Claude's note, such as "Yellow: NEEDS YOUR YES, the Rule Book" for what needs Darren, "Purple: NEEDS YOUR YES, the update" for what waits for his yes, "Green: APPLIED, the table icon" for what's done, "Red: BROKEN, syncing" for trouble, "Doubt: WRONG PATH, two plugins at once" for when Claude has a question about where he's heading, or "Pushback: DON'T, and why" for when Claude really means it. */
+export function parseFlags(note: string, color: "Red" | "Yellow" | "Green" | "Purple" | "Doubt" | "Pushback"): string[] {
   return Array.from(note.matchAll(new RegExp(`^${color}:[ \\t]*([^,\\r\\n]+),[ \\t]*(\\S.*?)[ \\t]*\\r?$`, "gm")), ([, needs, what]) => `${needs.trim().toUpperCase()}: ${what}`);
 }
 

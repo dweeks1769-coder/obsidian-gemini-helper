@@ -228,6 +228,12 @@ class TableScreen extends Modal {
       line.createSpan({ cls: "gemini-helper-table-row-where", text: spot.away ? "put away" : "on the bench" });
       line.addEventListener("click", () => { this.showList(false); this.bringUp(shown); });
     };
+    // One tap clears the bench. Nothing is deleted, and a tap on a name brings it back (Darren, Dec 30, 2026: "How do I get rid of everything off my workbench?").
+    const out = Array.from(this.cards.values()).filter(({ spot }) => !spot.away);
+    if (out.length) list.createEl("button", { cls: "gemini-helper-table-row is-drawer", text: `Put all ${out.length} away` }).addEventListener("click", () => {
+      this.showList(false);
+      for (const shown of out) this.putAway(shown);
+    });
     const { loose, drawers } = listed(Array.from(this.cards.values()));
     for (const shown of loose) row(shown, list);
     for (const [name, inside] of drawers) {

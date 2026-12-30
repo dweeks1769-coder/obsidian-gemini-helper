@@ -57,7 +57,7 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
       shown.state.empty();
       shown.state.createSpan({ cls: waits === "yes" ? "gemini-helper-mark gemini-helper-ask" : "gemini-helper-mark", text: job === active ? WORKING : mark });
       shown.state.createSpan({ text: words.join(" ") });
-      // Green moves, purple waits for his yes, yellow is on hold, red is stopped (Darren, Dec 30, 2026).
+      // Green moves, yellow is on hold or waits for his yes, red is stopped. Only the question mark is purple (Darren, Dec 30, 2026).
       shown.column.toggleClass("is-yes", waits === "yes");
       shown.column.toggleClass("is-hold", waits === "hold");
       shown.column.toggleClass("is-stopped", waits === "needs attention");

@@ -29,6 +29,13 @@ describe("naming the front page", () => {
     expect(state.notes).toHaveLength(2);
   });
 
+  it("takes a Workshop too, and the house still finds it", async () => {
+    const { state, pages } = vault(["Game Engine Dashboard.md"], OLD);
+    await rename("Game Workshop", pages);
+    expect(state.notes).toEqual(["Game Workshop.md"]);
+    expect(JSON.parse(state.setting ?? "")).toEqual({ homepagePath: "Game Workshop.md", openOnStartup: true });
+  });
+
   it("works without the homepage plugin", async () => {
     const { state, pages } = vault(["Fallout Dashboard.md"], undefined);
     await rename("Game Engine Dashboard", pages);

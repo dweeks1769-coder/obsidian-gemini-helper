@@ -62,7 +62,7 @@ export async function openHome(app: App, unlocked = false): Promise<void> {
   const path = findHomePath(files.map(file => file.path));
   const home = files.find(file => file.path === path);
   if (!home) {
-    new Notice("No home note found. Name one Home, or end its name with Dashboard, outside any folder.");
+    new Notice("No home note found. Name one Home, or end its name with Dashboard or Workshop, outside any folder.");
     return;
   }
   // On a phone the side panels cover the note, so close them first.
