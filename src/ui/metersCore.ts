@@ -8,6 +8,10 @@ export function status({ step, steps, wait }: Job): string {
   return wait === "needs attention" ? "🛑 Needs attention" : wait === "hold" ? "⏸️ On hold" : "🛠️ In progress";
 }
 
+/** The one being worked on right now is the first that isn't waiting or done. It gets the screwdriver, and the others going keep the hammer and wrench (Darren, Dec 30, 2026). */
+export const working = (jobs: Job[]): Job | undefined => jobs.find(({ step, steps, wait }) => step < steps && !wait);
+export const WORKING = "🪛";
+
 /** Every job going on, from lines such as "Now: 2 of 4, The progress bar" or "Now: 3 of 4 hold, The table" in Claude's note. The first three are on the bar, and the rest wait in the queue. */
 export function readJobs(note: string): Job[] {
   return Array.from(note.matchAll(/^Now:[ \t]*(\d+) of (\d+)(?:[ \t]+(hold|needs attention))?,[ \t]*(\S.*)$/gm), ([, step, steps, wait, name]) => ({ name: name.trim(), step: Math.min(Number(step), Number(steps)), steps: Number(steps), wait: wait as Wait | undefined }))

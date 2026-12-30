@@ -1,4 +1,4 @@
-import { filled, going, status, summary, type Job } from "./metersCore";
+import { filled, going, status, summary, working, WORKING, type Job } from "./metersCore";
 
 /** One bar, cut into a section for each job going, three at most. One job is one plain bar. The rest wait under QUEUE. Pieces keep their place, so a change slides instead of blinking. */
 export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
@@ -33,7 +33,7 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
     if (!jobs.length) { box.empty(); parts = undefined; open = false; pieces.clear(); return; }
     parts ??= build();
     const { left, right, bar, list } = parts;
-    const now = going(jobs), said = summary(now);
+    const now = going(jobs), said = summary(now), active = working(jobs);
     left.setText(said.left);
     right.setText(said.right);
     bar.setAttribute("aria-label", `${said.left}, ${said.right}. Tap for the list`);
@@ -54,7 +54,7 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
       shown.percent.setText(`${filled(job)}%`);
       const [mark, ...words] = status(job).split(" ");
       shown.state.empty();
-      shown.state.createSpan({ cls: "gemini-helper-mark", text: mark });
+      shown.state.createSpan({ cls: "gemini-helper-mark", text: job === active ? WORKING : mark });
       shown.state.createSpan({ text: words.join(" ") });
       // Green moves, yellow is on hold, red is stopped (Darren, Dec 30, 2026).
       const waits = job.step < job.steps ? job.wait : undefined;
@@ -66,7 +66,7 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
     jobs.forEach((job, index) => {
       // The symbol has a place of its own on the left, so no words ever run under it.
       const line = list.createDiv({ cls: "gemini-helper-meter-line" });
-      line.createSpan({ cls: "gemini-helper-mark", text: status(job).split(" ")[0] });
+      line.createSpan({ cls: "gemini-helper-mark", text: job === active ? WORKING : status(job).split(" ")[0] });
       line.createSpan({ text: `${index + 1}. ${job.name}: ${filled(job)}%` });
     });
   };

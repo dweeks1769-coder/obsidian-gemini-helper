@@ -2867,6 +2867,8 @@
   -webkit-user-select: none;
 }
 .gemini-helper-home-button svg { width: 22px; height: 22px; }
+.gemini-helper-home-face { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif !important; font-size: 23px; line-height: 1; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.gemini-helper-home-button.is-house .gemini-helper-home-face { font-size: 30px; }
 .gemini-helper-home-stack .gemini-helper-home-button.is-held { border-color: #ffb000; color: #ffb000; transform: scale(1.15); }
 .gemini-helper-home-stack .gemini-helper-home-button.is-house { width: 54px; height: 54px; }
 .gemini-helper-home-button.is-house svg { width: 28px; height: 28px; }

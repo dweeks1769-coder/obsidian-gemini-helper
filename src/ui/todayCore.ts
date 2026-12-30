@@ -10,4 +10,4 @@ export function readToday(note: string, when: When = "Today"): Today {
   return { day: day.trim(), items };
 }
 
-export const MARKS: Record<Mark, string> = { done: "✅", now: "🛠️", next: "☐" };
+export const MARKS: Record<Mark, string> = { done: "✅", now: "🪛", next: "☐" };

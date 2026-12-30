@@ -13,7 +13,7 @@ import { registerPhoneMap } from "./phoneMap";
 import { registerApplyList } from "./applyList";
 import { findHomePath } from "./homePath";
 import { registerWantedUpdate } from "./wantedUpdate";
-import { openVaultMenu, tableIcon, vaultDoor } from "./vaultBoxes";
+import { openVaultMenu, tableIcon } from "./vaultBoxes";
 import { registerWorkbench } from "./workbench";
 import { registerTable } from "./tableScreen";
 import { registerThumbDot } from "./thumbDot";
@@ -359,10 +359,10 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     // These are his names for them (Dec 30, 2026). One word each, so the iPhone's Voice Control hears "Tap Menu". The gear goes by Gear and by Settings.
     { icon: "menu", label: "Menu", act: at => { openLinesMenu(plugin, at, menuParts); }, beside: true },
     { icon: tableIcon(), label: "Table", act: table.open },
-    { icon: vaultDoor(), label: "Vault", act: at => { openVaultMenu(app, ready.vaults(), at); } },
+    { icon: "🔐", label: "Vault", act: at => { openVaultMenu(app, ready.vaults(), at); } },
     // Leaves settings and pop-ups open, since those are what Claude needs to see.
     {
-      icon: "camera",
+      icon: "📷",
       label: "Camera",
       act: () => { /* it asks which one */ },
       asks: [
@@ -373,10 +373,10 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       hold: doc => { sendPicture(app, doc, () => startSync(app)); },
       stay: true,
     },
-    { icon: "settings", label: "Gear, Settings", act: run("Settings button", () => openSettings(app)) },
-    { icon: "folder", label: "Folder", act: run("Files button", () => toggleFiles(app)) },
+    { icon: "⚙️", label: "Gear, Settings", act: run("Settings button", () => openSettings(app)) },
+    { icon: "📁", label: "Folder", act: run("Files button", () => toggleFiles(app)) },
     {
-      icon: "audio-lines",
+      icon: "💬",
       label: "Chat",
       act: run("Voice button", actions.startVoiceCall),
       twice: run("Chat button", actions.openChat),
@@ -453,12 +453,18 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         button.type = "button";
         button.setAttribute("aria-label", label);
         parent.appendChild(button);
-        setIcon(button, icon);
+        // An emoji goes in as it is, in its own colors (Darren, Dec 30, 2026). Anything else is the name of a drawn icon.
+        if ((icon.codePointAt(0) ?? 0) > 127) {
+          const face = doc.createElement("span");
+          face.className = "gemini-helper-home-face";
+          face.textContent = icon;
+          button.appendChild(face);
+        } else setIcon(button, icon);
         taps.set(button, tap);
         return button;
       };
       // No timing here: the first tap opens the shortcuts, and the next one goes home, fast or slow.
-      const house = addButton(stack, "house", "House", () => {
+      const house = addButton(stack, "🏠", "House", () => {
         if (!open) {
           showAll(true);
           return;
