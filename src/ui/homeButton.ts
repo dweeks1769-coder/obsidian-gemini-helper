@@ -7,6 +7,7 @@ import { updateSelf } from "./selfUpdate";
 import { registerNoteStamp, type Toggle } from "./noteStamp";
 import { registerHomeReturn } from "./homeReturn";
 import { registerAutoSync } from "./autoSync";
+import { registerBars } from "./bars";
 import { registerSyncMemory } from "./syncMemory";
 import { registerPhoneMap } from "./phoneMap";
 import { registerApplyList } from "./applyList";
@@ -300,6 +301,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   const thumb = registerThumbDot(plugin);
   switches.push({ title: "Show my thumb, for the TV", toggle: thumb });
   registerSyncMemory(plugin);
+  registerBars(plugin);
   // Filled in once the house is built.
   let showNumber = () => { /* no house yet */ };
   const table = registerTable(plugin), tests = registerRooms(plugin);
@@ -307,7 +309,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   // A room test is worth nothing until Claude can read it, so it goes out right away instead of waiting its turn.
   let sending: number | undefined;
   const send = (file: { path: string }) => {
-    if (!/\/Workspace\/((Room|AI) Tests|Workbench Answers)\.md$/.test(file.path)) return;
+    if (!/\/Workspace\/((Room|AI) Tests|Workbench Answers|Bars)\.md$/.test(file.path)) return;
     window.clearTimeout(sending);
     sending = window.setTimeout(() => { startSync(app); }, 3000);
   };
