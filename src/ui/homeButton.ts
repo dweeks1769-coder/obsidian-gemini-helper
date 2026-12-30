@@ -376,7 +376,8 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     { icon: "⚙️", label: "Gear, Settings", act: run("Settings button", () => openSettings(app)) },
     { icon: "📁", label: "Folder", act: run("Files button", () => toggleFiles(app)) },
     {
-      icon: "💬",
+      // His waveform, back in place of the chat bubble (Darren, Dec 30, 2026).
+      icon: "audio-lines",
       label: "Chat",
       act: run("Voice button", actions.startVoiceCall),
       twice: run("Chat button", actions.openChat),
