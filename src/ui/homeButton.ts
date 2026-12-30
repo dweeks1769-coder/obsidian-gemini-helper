@@ -15,6 +15,7 @@ import { registerWantedUpdate } from "./wantedUpdate";
 import { openVaultMenu, vaultDoor } from "./vaultBoxes";
 import { registerWorkbench } from "./workbench";
 import { registerTable } from "./tableScreen";
+import { registerThumbDot } from "./thumbDot";
 import { sendPicture, sendSnapshot } from "./sendPicture";
 import { registerRooms, type Door } from "../rooms/roomScreen";
 import { testOnce } from "./settings/companionSettings";
@@ -296,6 +297,8 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     { title: "Sync by itself", toggle: registerAutoSync(plugin, () => startSync(app)), careful: "To turn it off, open this menu and tap it again. Then nothing from Claude comes in until it's back on." },
     { title: "Stamp new notes", toggle: registerNoteStamp(plugin) },
   ];
+  const thumb = registerThumbDot(plugin);
+  switches.push({ title: "Show my thumb, for the TV", toggle: thumb });
   registerSyncMemory(plugin);
   // Filled in once the house is built.
   let showNumber = () => { /* no house yet */ };
@@ -516,7 +519,8 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         const button = buttonAt(event.target);
         if (button) taps.get(button)?.();
       });
-      return { place, keepOnTop, show, remove: () => { stack.remove(); } };
+      const unwatch = thumb.watch(doc);
+      return { place, keepOnTop, show, remove: () => { unwatch(); stack.remove(); } };
     };
 
     const refresh = () => {

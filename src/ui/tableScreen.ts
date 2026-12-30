@@ -349,7 +349,7 @@ class TableScreen extends Modal {
       if (!grab.moved && Math.hypot(grab.dx, grab.dy) < WOBBLE) return;
       grab.moved = true;
       if (resize) {
-        shown.spot = { ...grab.from, width: Math.max(0.45, Math.min(1 - grab.from.x, grab.from.width + grab.dx / this.table.clientWidth)), height: Math.max(0.15, Math.min(1 - grab.from.y, grab.tall + grab.dy / this.table.clientHeight)) };
+        shown.spot = { ...grab.from, width: Math.max(0.45, Math.min(1 - grab.from.x, grab.from.width + grab.dx / this.table.clientWidth)), height: Math.max(0.15, 112 / this.table.clientHeight, Math.min(1 - grab.from.y, grab.tall + grab.dy / this.table.clientHeight)) };
         this.place(shown);
         return;
       }

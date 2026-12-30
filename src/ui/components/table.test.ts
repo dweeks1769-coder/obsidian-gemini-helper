@@ -126,4 +126,11 @@ describe("the table", () => {
     }
     expect(tidyAround(3, table, 746, { left: 315, right: 369, top: 186, bottom: 240 })[0].y * 746).toBeCloseTo(6);
   });
+
+  it("puts cards side by side when the phone is on its side", () => {
+    const places = tidyPlaces(3, { width: 780, height: 310 }, 6, 236);
+    expect(places).toHaveLength(3);
+    expect(new Set(places.map(({ y }) => y)).size).toBe(1);
+    expect(places[2].x + places[2].width).toBeLessThanOrEqual(1);
+  });
 });

@@ -112,9 +112,9 @@ export function freeTile(taken: { left: number; top: number }[], table: Table): 
 /** Shorter than this and a card has no room for its words. */
 const SHORTEST = 116;
 
-/** Places for open cards so none of them overlap, between two heights on the table: one under the other, or two across once there are more than three. Fewer places than cards means the rest don't fit. */
+/** Places for open cards so none of them overlap, between two heights on the table: one under the other, or two across once there are more than three. A phone on its side has room for three across. Fewer places than cards means the rest don't fit. */
 export function tidyPlaces(count: number, table: Table, from: number, to: number): { x: number; y: number; width: number; height: number }[] {
-  const across = count > 3 ? 2 : 1;
+  const across = table.width > table.height ? Math.max(1, Math.min(3, count)) : count > 3 ? 2 : 1;
   const rows = Math.max(1, Math.min(Math.ceil(count / across), Math.floor((to - from + GAP) / (SHORTEST + GAP))));
   const tall = (to - from - GAP * (rows - 1)) / rows, wide = (table.width - GAP * (across + 1)) / across;
   return Array.from({ length: Math.min(count, rows * across) }, (_, i) => ({
