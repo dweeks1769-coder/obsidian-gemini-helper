@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flicked, freeTile, listed, parseCards, readSpots, SHOWS, spotFor, TILE, toPixels, writeSpots } from "../tableCore";
+import { ABOVE, flicked, freeTile, listed, parseCards, readSpots, SHOWS, spotFor, TILE, toPixels, writeSpots } from "../tableCore";
 
 const note = `# TABLE
 
@@ -53,7 +53,7 @@ describe("the table", () => {
 
   it("never lets a card slide off the table", () => {
     const table = { width: 400, height: 700 };
-    expect(toPixels({ x: 9, y: 9, width: 0.5, small: false }, table)).toEqual({ left: 400 - SHOWS, top: 640, width: 200, tallest: 350 });
+    expect(toPixels({ x: 9, y: 9, width: 0.5, small: false }, table)).toEqual({ left: 200, top: 700 - ABOVE, width: 200, tallest: 350 });
     expect(toPixels({ x: -1, y: -1, width: 5, small: false }, table)).toEqual({ left: SHOWS - 400, top: 0, width: 400, tallest: 350 });
     expect(toPixels({ x: 1, y: 1, width: 0.5, small: true }, table)).toMatchObject({ left: 400 - TILE, top: 700 - TILE, width: TILE });
   });
@@ -94,12 +94,12 @@ describe("the table", () => {
     expect(list.drawers.map(([name, inside]) => [name, inside.map(({ card }) => card.id)])).toEqual([["3JS", ["b"]]]);
   });
 
-  it("lets a wide card hang off either side, but never out of reach", () => {
+  it("lets a wide card hang off the left, but its buttons on the right never leave the screen", () => {
     const table = { width: 400, height: 700 }, wide = { x: 0, y: 0, width: 0.94, small: false };
     expect(toPixels({ ...wide, x: -0.5 }, table).left).toBe(-200);
-    expect(toPixels({ ...wide, x: 0.6 }, table).left).toBe(240);
+    expect(toPixels({ ...wide, x: 0.6 }, table).left).toBe(24);
     expect(toPixels({ ...wide, x: -3 }, table).left).toBe(SHOWS - 376);
-    expect(toPixels({ ...wide, x: 3 }, table).left).toBe(400 - SHOWS);
+    expect(toPixels({ ...wide, x: 3 }, table).left).toBe(24);
     expect(toPixels({ ...wide, small: true, tileX: -3, tileY: 0 }, table).left).toBe(0);
   });
 });

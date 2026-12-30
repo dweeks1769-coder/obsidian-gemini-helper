@@ -164,9 +164,11 @@ class TableScreen extends Modal {
     const { clientWidth: width, clientHeight: height } = this.table;
     if (!width || !height) return;
     const at = toPixels(spot, { width, height });
+    // A card near the bottom gets shorter instead of running off, so its corner can always be reached. Its words scroll.
+    const tall = Math.min(at.tallest, height - at.top);
     box.toggleClass("is-small", spot.small);
     box.toggle(!spot.away);
-    box.setCssStyles({ left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: !spot.small && spot.height ? `${at.tallest}px` : "", maxHeight: spot.small ? "" : `${at.tallest}px` });
+    box.setCssStyles({ left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: !spot.small && spot.height ? `${tall}px` : "", maxHeight: spot.small ? "" : `${tall}px` });
   }
 
   private size(shown: Shown, small: boolean): void {
@@ -314,7 +316,7 @@ class TableScreen extends Modal {
       if (!grab.moved && Math.hypot(grab.dx, grab.dy) < WOBBLE) return;
       grab.moved = true;
       if (resize) {
-        shown.spot = { ...grab.from, width: Math.max(0.3, Math.min(1, grab.from.width + grab.dx / this.table.clientWidth)), height: Math.max(0.15, Math.min(1, grab.tall + grab.dy / this.table.clientHeight)) };
+        shown.spot = { ...grab.from, width: Math.max(0.45, Math.min(1 - grab.from.x, grab.from.width + grab.dx / this.table.clientWidth)), height: Math.max(0.15, Math.min(1 - grab.from.y, grab.tall + grab.dy / this.table.clientHeight)) };
         this.place(shown);
         return;
       }
@@ -334,7 +336,7 @@ class TableScreen extends Modal {
       if (moved && !resize) {
         const flick = event.type === "pointerup" ? flicked([...trail, { x: event.clientX, y: event.clientY, at: event.timeStamp }]) : 0;
         // Dragged almost all the way off counts as putting it away. Anything less stays where he left it.
-        const left = box.offsetLeft + dx, right = left + box.offsetWidth, edge = from.small ? box.offsetWidth / 2 : SHOWS / 2;
+        const left = box.offsetLeft + dx, right = left + box.offsetWidth, edge = from.small ? box.offsetWidth / 2 : SHOWS / 4;
         if (flick || right < edge || left > width - edge) { this.fly(shown, flick || (right < edge ? -1 : 1), dx, dy); return; }
         const land = (x: number, y: number): Spot => from.small ? { ...from, tileX: x, tileY: y } : { ...from, x, y };
         shown.spot = land((from.small ? from.tileX ?? 0 : from.x) + dx / width, (from.small ? from.tileY ?? 0 : from.y) + dy / height);
