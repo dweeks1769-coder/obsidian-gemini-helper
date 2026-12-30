@@ -6,6 +6,18 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.140
+His yes to building it, right after he was told it had been parked and never built: "Build it." (from Darren, Wednesday, Dec 30, 2026, 9:46 AM, on a call)
+
+Asked: "And wasn't there an able to do like multiple pictures if I'm scrolling?" (from Darren, Wednesday, Dec 30, 2026, 9:40 AM, on a call). First asked at 8:33 AM: "And is there a way to do like multiple snapshots, like if I pan the screen?"
+- file src/ui/lookNow.ts
+- file src/ui/sendPicture.ts
+- file src/ui/snapshot.ts
+- file src/ui/homeButton.ts
+- new 📸 Snapshot taken. Scroll slowly for more, or hold still and it sends.
+- new ❌ That snapshot didn't work: ${error instanceof Error ? error.message : String(error)}
+- new gemini-helper-look-words
+
 ## 0.1.139
 His yes to building it with no mock-up first: "No, the mock up, just do it." (from Darren, Wednesday, Dec 30, 2026, 9:45 AM, on a call)
 

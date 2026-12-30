@@ -22,7 +22,7 @@ import { registerWorkbench } from "./workbench";
 import { registerTable } from "./tableScreen";
 import { registerThumbDot } from "./thumbDot";
 import { registerTouchPad } from "./touchPad";
-import { sendPicture, sendSnapshot } from "./sendPicture";
+import { sendLook, sendPicture, sendSnapshot } from "./sendPicture";
 import { registerRooms, type Door } from "../rooms/roomScreen";
 import { testOnce } from "./settings/companionSettings";
 import { addChoices, type Choice } from "./cameraChoice";
@@ -343,7 +343,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     homePath: () => findHomePath(app.vault.getMarkdownFiles().map(file => file.path)),
     sync: () => startSync(app),
     changed: () => { showNumber(); },
-    look: () => { sendSnapshot(app, activeDocument, () => startSync(app)); },
+    look: () => { sendLook(app, activeDocument, () => startSync(app)); },
     wants: registerWantedUpdate(plugin, () => openDocuments(app)),
     // The table has its own button on the house, so it goes along to every screen.
   });

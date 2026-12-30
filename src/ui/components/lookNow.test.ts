@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueForLook, FRESH_MS, parseLook } from "../lookNow";
+import { dueForLook, FRESH_MS, movedOn, parseLook } from "../lookNow";
 
 describe("a picture when he says look", () => {
   const asked = "2026-12-30T17:41:05Z", then = Date.parse(asked);
@@ -16,6 +16,13 @@ describe("a picture when he says look", () => {
     expect(dueForLook(moment)).toBe(true);
     expect(dueForLook({ ...moment, done: asked })).toBe(false);
     expect(dueForLook({ ...moment, done: "2026-12-30T17:00:00Z" })).toBe(true);
+  });
+
+  it("takes another one each screenful, up or down", () => {
+    expect(movedOn(0, 300, 800)).toBe(false);
+    expect(movedOn(0, 640, 800)).toBe(true);
+    expect(movedOn(900, 200, 800)).toBe(true);
+    expect(movedOn(0, 10, 0)).toBe(false);
   });
 
   it("never takes one late, out of sight, or without an ask", () => {

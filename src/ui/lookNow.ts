@@ -15,3 +15,11 @@ export function dueForLook({ asked, done, now, visible }: LookMoment): boolean {
   const age = now - Date.parse(asked);
   return visible && asked !== done && age <= FRESH_MS && age >= -EARLY_MS;
 }
+
+/** Once the page has been still this long, the pictures go out together. */
+export const STILL_MS = 4000;
+/** Enough for a long page, and few enough to send on a weak signal. */
+export const MOST = 8;
+
+/** About a screenful since the last picture, with a little left over so nothing falls between two of them. */
+export const movedOn = (from: number, to: number, height: number): boolean => height > 0 && Math.abs(to - from) >= height * 0.8;

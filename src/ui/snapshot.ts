@@ -66,6 +66,8 @@ export function copyPage(doc: Document, width: number, height: number): string {
 
   const copy = (from: Element): Element | null => {
     if (SKIP.has(from.tagName.toUpperCase())) return null;
+    // The engine's own word about the pictures would cover the top of the next one.
+    if (from.classList.contains("notice") && from.querySelector(".gemini-helper-look-words")) return null;
     const style = win.getComputedStyle(from);
     if (style.display === "none") return null;
     const canvas = from.tagName === "CANVAS";

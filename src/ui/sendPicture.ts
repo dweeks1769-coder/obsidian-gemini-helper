@@ -1,4 +1,5 @@
 import { normalizePath, Notice, type App } from "obsidian";
+import { MOST, movedOn, STILL_MS } from "./lookNow";
 import { claudeFolder } from "./phoneMap";
 import { snapshot } from "./snapshot";
 
@@ -60,6 +61,48 @@ export function sendSnapshot(app: App, doc: Document, sync: () => boolean): void
       .catch((error: unknown) => { new Notice(`❌ That snapshot didn't work: ${error instanceof Error ? error.message : String(error)}`, 15_000); })
       .finally(() => { snapping = false; });
   }, 200);
+}
+
+/** He said "look": a picture of the screen, and another for each screenful while he scrolls. They go out together once the page is still (Darren, Dec 30, 2026). */
+export function sendLook(app: App, doc: Document, sync: () => boolean): void {
+  if (snapping) return;
+  snapping = true;
+  const win = doc.defaultView ?? window, taken: Promise<ArrayBuffer>[] = [], tops = new Map<Element, number>();
+  let still = 0;
+  const take = () => {
+    const picture = snapshot(doc);
+    // A picture that fails is told about once, when they go out.
+    picture.catch(() => { /* said below */ });
+    taken.push(picture);
+  };
+  const finish = () => {
+    doc.removeEventListener("scroll", scrolled, true);
+    deliver(app, taken.map(picture => () => picture), sync, "snapshot")
+      .catch((error: unknown) => { new Notice(`❌ That snapshot didn't work: ${error instanceof Error ? error.message : String(error)}`, 15_000); })
+      .finally(() => { snapping = false; });
+  };
+  const wait = () => {
+    win.clearTimeout(still);
+    still = win.setTimeout(finish, STILL_MS);
+  };
+  const scrolled = ({ target }: Event) => {
+    const page = target === doc ? doc.scrollingElement : target as Element | null;
+    // A small list moving inside the page isn't him scrolling the page.
+    if (!page || page.clientHeight < win.innerHeight * 0.4) return;
+    const last = tops.get(page);
+    if (last === undefined) tops.set(page, page.scrollTop);
+    else if (taken.length < MOST && movedOn(last, page.scrollTop, page.clientHeight)) {
+      tops.set(page, page.scrollTop);
+      take();
+    }
+    wait();
+  };
+  take();
+  const words = doc.createDocumentFragment();
+  words.append(Object.assign(doc.createElement("span"), { className: "gemini-helper-look-words", textContent: "📸 Snapshot taken. Scroll slowly for more, or hold still and it sends." }));
+  new Notice(words, STILL_MS);
+  doc.addEventListener("scroll", scrolled, true);
+  wait();
 }
 
 /** Opens his photos and hears what he picked. */
