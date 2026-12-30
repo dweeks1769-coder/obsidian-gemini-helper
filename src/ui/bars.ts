@@ -3,11 +3,11 @@ import { claudeFolder } from "./phoneMap";
 
 const KEY = "rpg-engine-bars-hidden";
 const REPORT = "Workspace/Bars.md";
-/** What Obsidian puts on the page while it hides its own buttons during a scroll. */
+/** What Obsidian puts on the page while its own buttons are hidden, as they are during a scroll. */
 const HIDDEN = "is-hidden-nav";
 
 /** Obsidian's bottom row. Not part of its public plugin tools, so every piece is checked before it's used. */
-interface Bar { hide?: () => void; show?: () => void; isVisible?: unknown }
+interface Bar { hideNavigation?: () => void; restoreNavigation?: () => void; isVisible?: unknown }
 const barOf = (app: App): Bar | undefined => (app as App & { mobileNavbar?: Bar }).mobileNavbar;
 
 /** Names of what an object can do, never what's in it. */
@@ -32,12 +32,14 @@ export function registerBars(plugin: Plugin): void {
       try {
         if (hidden()) {
           held = true;
-          if (!body.classList.contains(HIDDEN)) body.classList.add(HIDDEN);
-          if (bar?.isVisible !== false) bar?.hide?.();
+          if (body.classList.contains(HIDDEN)) return;
+          // Obsidian's own way, seen in the report from his phone. It takes the top and the bottom away together.
+          if (bar?.hideNavigation) bar.hideNavigation();
+          else body.classList.add(HIDDEN);
         } else if (held) {
           held = false;
+          if (bar?.restoreNavigation) bar.restoreNavigation();
           body.classList.remove(HIDDEN);
-          bar?.show?.();
         }
       } catch (error) { console.error("Couldn't change Obsidian's own buttons", error); }
     };
@@ -49,7 +51,9 @@ export function registerBars(plugin: Plugin): void {
       await app.vault.adapter.write(path, [`# BARS`, "", `- ${when}, RPG Engine ${plugin.manifest.version}`, `- Asked to hide: ${hidden() ? "yes" : "no"}`,
         `- On the page: ${Array.from(body.classList).join(", ")}`,
         ...["--native-toolbar-clearance", "--native-header-inset", "--view-bottom-spacing", "--safe-area-inset-top", "--safe-area-inset-bottom"].map(name => `- ${name}: ${value(name)}`),
-        `- Bottom row can: ${names(bar).join(", ") || "not found"}`, `- Showing: ${String(bar?.isVisible)}`,
+        `- Bottom row can: ${names(bar).join(", ") || "not found"}`, `- Showing: ${String(bar?.isVisible)}`, `- Hidden the way a scroll does it: ${body.classList.contains(HIDDEN) ? "yes" : "no"}`,
+        // How Obsidian does it, so the next fix isn't a guess.
+        ...(["hideNavigation", "restoreNavigation", "holdNavigation", "isHeld", "onScroll"] as const).map(name => `- ${name}: \`${String((bar as Record<string, unknown> | undefined)?.[name]).replace(/`/g, "'").slice(0, 600)}\``),
         `- App parts: ${names(app).filter(name => /mobile|native|nav|chrome|toolbar/i.test(name)).join(", ")}`, ""].join("\n"));
     };
     const tell = (when: string) => { report(when).catch((error: unknown) => { console.error("Couldn't write about the bars", error); }); };
@@ -75,8 +79,8 @@ export function registerBars(plugin: Plugin): void {
     plugin.register(() => {
       button.remove();
       if (!held) return;
+      try { barOf(app)?.restoreNavigation?.(); } catch { /* Obsidian redraws them itself on the next start */ }
       body.classList.remove(HIDDEN);
-      try { barOf(app)?.show?.(); } catch { /* Obsidian redraws them itself on the next start */ }
     });
   });
 }
