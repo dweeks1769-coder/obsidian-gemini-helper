@@ -9534,6 +9534,8 @@ button.gemini-helper-fork-btn {
 .gemini-helper-meter-piece { position: relative; height: 24px; border: 1px solid var(--interactive-accent); border-radius: 3px; background: var(--background-secondary); overflow: hidden; }
 .gemini-helper-meter-piece > div { height: 100%; background: var(--interactive-accent); opacity: 0.6; transition: width 0.9s ease-out, opacity 0.9s; }
 .gemini-helper-meter-piece.is-done > div { opacity: 1; }
+/* See-through yellow over black is mustard, so yellow goes on at full strength */
+:is(.is-hold, .is-yes) > .gemini-helper-meter-piece > div { opacity: 1; }
 /* White with a dark edge, so it reads on an empty piece and a full one */
 .gemini-helper-meter-piece > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 6px; color: #fff; font-size: 13px; font-weight: 700; line-height: 1; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
 .gemini-helper-meter-piece > span.gemini-helper-meter-number { justify-content: flex-start; font-size: 11px; }
