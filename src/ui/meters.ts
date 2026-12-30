@@ -4,7 +4,7 @@ import { filled, summary, type Job } from "./metersCore";
 export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
   let parts: { words: HTMLElement; left: HTMLElement; right: HTMLElement; bar: HTMLElement; list: HTMLElement } | undefined;
   let open = false;
-  const pieces = new Map<string, { piece: HTMLElement; fill: HTMLElement }>();
+  const pieces = new Map<string, { piece: HTMLElement; fill: HTMLElement; number: HTMLElement }>();
 
   const build = () => {
     const words = box.createDiv({ cls: "gemini-helper-meter-words" });
@@ -36,14 +36,16 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
       let shown = pieces.get(job.name);
       if (!shown) {
         const piece = createDiv({ cls: "gemini-helper-meter-piece" });
-        shown = { piece, fill: piece.createDiv() };
+        shown = { piece, fill: piece.createDiv(), number: piece.createSpan() };
         pieces.set(job.name, shown);
       }
       if (bar.children[index] !== shown.piece) bar.insertBefore(shown.piece, bar.children[index] ?? null);
       const done = job.step === job.steps;
+      // The same number is on its line in the list, so he can tell which piece is which.
+      shown.number.setText(String(index + 1));
       shown.piece.toggleClass("is-done", done);
       shown.fill.setCssStyles({ width: `${filled(job)}%` });
-      list.createDiv({ text: `${done ? "✅" : job.step ? "🔨" : "☐"} ${job.name}: ${done ? "done" : `${job.step} of ${job.steps}`}` });
+      list.createDiv({ text: `${index + 1}. ${done ? "✅" : job.step ? "🔨" : "☐"} ${job.name}: ${done ? "done" : `${job.step} of ${job.steps}`}` });
     });
   };
 }

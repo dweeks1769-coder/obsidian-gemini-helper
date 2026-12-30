@@ -9496,10 +9496,12 @@ button.gemini-helper-fork-btn {
 .gemini-helper-meter:empty { display: none; }
 .gemini-helper-meter-words { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; color: var(--text-normal); font-size: 13px; font-weight: 600; line-height: 1.2; }
 .gemini-helper-meter-words span:last-child { flex: none; }
-.gemini-helper-meter-bar { display: flex; gap: 3px; height: 16px; cursor: pointer; }
-.gemini-helper-meter-piece { flex: 1 1 0; min-width: 0; border: 1px solid var(--interactive-accent); border-radius: 3px; background: var(--background-secondary); overflow: hidden; }
+.gemini-helper-meter-bar { display: flex; gap: 3px; height: 24px; cursor: pointer; }
+.gemini-helper-meter-piece { position: relative; flex: 1 1 0; min-width: 0; border: 1px solid var(--interactive-accent); border-radius: 3px; background: var(--background-secondary); overflow: hidden; }
 .gemini-helper-meter-piece > div { height: 100%; background: var(--interactive-accent); opacity: 0.6; transition: width 0.9s ease-out, opacity 0.9s; }
 .gemini-helper-meter-piece.is-done > div { opacity: 1; }
+/* White with a dark edge, so it reads on an empty piece and a full one */
+.gemini-helper-meter-piece > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; font-weight: 700; line-height: 1; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
 .gemini-helper-meter-list { display: none; margin-top: 6px; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
 .gemini-helper-meter-list.is-open { display: block; }
 @media (prefers-reduced-motion: reduce) { .gemini-helper-meter-piece > div { transition: none; } }
