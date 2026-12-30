@@ -12,6 +12,11 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # The safety net: anything Darren didn't ask for stops here, before the update is made.
+      - run: python3 -m unittest discover -s .github -p "test_*.py"
+      - run: python3 .github/safety_net.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
