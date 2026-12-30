@@ -16,6 +16,13 @@ export function refreshKeyLines(): void {
   for (const line of lines) if (line.el.isConnected) line.draw(); else lines.delete(line);
 }
 
+/** The box, then its eye at the right end of the same row, on every key. Set here because Obsidian's phone styles push the eye to a row of its own. */
+export function eyeOnTheRight(control: HTMLElement, box: HTMLElement): void {
+  control.setCssStyles({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", width: "100%", maxWidth: "100%" });
+  box.setCssStyles({ flex: "1 1 180px", width: "auto", minWidth: "0", maxWidth: "none" });
+  control.querySelector<HTMLElement>(".extra-setting-button")?.setCssStyles({ flex: "none", width: "44px", margin: "0", justifyContent: "center" });
+}
+
 /** Puts the same check mark line on any key box. Gives back a way to draw it again after the key changes. */
 export function addKeyLine(app: App, parent: HTMLElement, id: string, key: () => string): () => void {
   const el = createDiv({ cls: "gemini-helper-key-line" });

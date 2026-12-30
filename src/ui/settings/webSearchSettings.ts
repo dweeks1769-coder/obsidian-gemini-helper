@@ -1,4 +1,4 @@
-import { addKeyLine } from "./keyStatus";
+import { addKeyLine, eyeOnTheRight } from "./keyStatus";
 import { addWebSearchUsageSetting } from "obsidian-llm-hub-common/settings";
 import { Setting } from "obsidian";
 import { t } from "src/i18n";
@@ -66,6 +66,8 @@ export function displayWebSearchSettings(containerEl: HTMLElement, { plugin }: S
           button.setIcon(input.type === "password" ? "eye" : "eye-off");
         }
       }));
+    const searchBox = setting.controlEl.querySelector("input");
+    if (searchBox) eyeOnTheRight(setting.controlEl, searchBox);
     const usage = addWebSearchUsageSetting(providerContainer, {
       provider,
       getApiKey: () => plugin.settings.webSearch[key],

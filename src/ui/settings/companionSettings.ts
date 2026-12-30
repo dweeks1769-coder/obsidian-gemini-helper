@@ -4,7 +4,7 @@ import { t } from "src/i18n";
 import { answered, askDoor, COMPANION_SECRETS, DOORS, explain, keyProblem, savedWords, type Line, type Post } from "src/core/companions";
 import type { SettingsContext } from "./settingsContext";
 import { judge, type Health } from "src/core/keyHealth";
-import { addKeyLine, refreshKeyLines, saveHealth } from "./keyStatus";
+import { addKeyLine, eyeOnTheRight, refreshKeyLines, saveHealth } from "./keyStatus";
 import { readCopied, withLimit } from "./readCopied";
 
 const post: Post = async (url, headers, body) => {
@@ -156,7 +156,7 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
       // The X sits inside the box at its right end, the way other apps do it.
       // Set right here instead of in the stylesheet: Obsidian's rules for phones reach into settings, and they stretched it over the key.
       const holder = createDiv({ cls: "gemini-helper-key-box" });
-      holder.setCssStyles({ position: "relative", display: "block", flex: "1 1 100%", width: "100%", maxWidth: "100%" });
+      holder.setCssStyles({ position: "relative", display: "block" });
       text.inputEl.replaceWith(holder);
       holder.append(text.inputEl);
       text.inputEl.setCssStyles({ width: "100%", maxWidth: "100%", margin: "0", paddingRight: "44px" });
@@ -179,6 +179,8 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
       box.inputEl.type = hidden ? "text" : "password";
       button.setIcon(hidden ? "eye-off" : "eye");
     }));
+    const keyBox = setting.controlEl.querySelector<HTMLElement>(".gemini-helper-key-box");
+    if (keyBox) eyeOnTheRight(setting.controlEl, keyBox);
 
     // On an iPhone, Paste in a hidden box can do nothing at all. This reads the copied key straight from the phone.
     let reading = false;

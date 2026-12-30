@@ -236,10 +236,9 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     const doors = column.createDiv();
     const addDoor = (to: HTMLElement, { name, open: enter }: Door) => { to.createEl("button", { text: name }).addEventListener("click", enter); };
     // Things he isn't using now stay behind an arrow, one tap away.
-    const addDrawer = (name: string, inside: Door[]) => {
-      if (!inside.length) return;
-      const arrow = doors.createEl("button", { text: `${name} ▾`, attr: { "aria-expanded": "false" } });
-      const drawer = doors.createDiv({ cls: "gemini-helper-side-drawer" });
+    const addDrawer = (to: HTMLElement, name: string, inside: Door[]) => {
+      const arrow = to.createEl("button", { text: `${name} ▾`, attr: { "aria-expanded": "false" } });
+      const drawer = to.createDiv({ cls: "gemini-helper-side-drawer" });
       for (const room of inside) addDoor(drawer, room);
       drawer.hide();
       arrow.addEventListener("click", () => {
@@ -248,12 +247,13 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
         arrow.setText(`${name} ${open ? "▴" : "▾"}`);
         arrow.setAttribute("aria-expanded", String(open));
       });
+      return drawer;
     };
     const all = rooms();
     const under = (name: string) => all.filter(room => room.under === name);
-    addDrawer("3JS", under("3JS"));
     for (const room of all) if (!room.under) addDoor(doors, room);
-    addDrawer("MORE", under("MORE"));
+    // Everything that's only for testing goes in here. The 3JS ones have a drawer of their own inside it.
+    addDrawer(addDrawer(doors, "MORE", under("MORE")), "3JS", under("3JS"));
     const showVersion = () => {
       const roadmap = findRoadmap(app, ctx.sourcePath);
       if (!roadmap) return;

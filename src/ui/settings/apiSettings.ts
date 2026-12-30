@@ -5,7 +5,7 @@ import {
   getDefaultModelForPlan,
   type ApiPlan,
 } from "src/types";
-import { addKeyLine } from "./keyStatus";
+import { addKeyLine, eyeOnTheRight } from "./keyStatus";
 import type { SettingsContext } from "./settingsContext";
 
 export function displayApiSettings(containerEl: HTMLElement, ctx: SettingsContext): void {
@@ -48,6 +48,8 @@ export function displayApiSettings(containerEl: HTMLElement, ctx: SettingsContex
         btn.setIcon(apiKeyRevealed ? "eye-off" : "eye");
       });
   });
+  const googleBox = apiKeySetting.controlEl.querySelector("input");
+  if (googleBox) eyeOnTheRight(apiKeySetting.controlEl, googleBox);
 
   new Setting(containerEl)
     .setName(t("settings.apiPlan"))
