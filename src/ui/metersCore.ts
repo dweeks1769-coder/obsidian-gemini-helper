@@ -1,20 +1,23 @@
-export interface Meter { id: "now" | "big" | "small"; label: string; percent: number; note: string }
+export interface Job { name: string; step: number; steps: number }
 
-const whole = (value: number) => Math.max(0, Math.min(100, Math.round(value)));
-
-/** The job Claude is on, from a line such as "Now: 2 of 5, The progress meter" in Claude's note. No line, no bar. */
-export function readNow(note: string): Meter | undefined {
-  const found = /^Now:[ \t]*(\d+) of (\d+),[ \t]*(.+)$/m.exec(note);
-  if (!found || !Number(found[2])) return undefined;
-  const [, step, steps, label] = found;
-  const percent = whole(Number(step) / Number(steps) * 100);
-  return { id: "now", label: label.trim(), percent, note: percent === 100 ? "done" : `step ${step} of ${steps}` };
+/** Every job going on, from lines such as "Now: 2 of 4, The progress bar" in Claude's note. One line is one piece of the bar. */
+export function readJobs(note: string): Job[] {
+  return Array.from(note.matchAll(/^Now:[ \t]*(\d+) of (\d+),[ \t]*(\S.*)$/gm), ([, step, steps, name]) => ({ name: name.trim(), step: Math.min(Number(step), Number(steps)), steps: Number(steps) }))
+    .filter(({ steps }) => steps > 0);
 }
 
-/** The Roadmap's own two numbers, such as "**BIG PICTURE: about 20%** (3 of the 13 main jobs)". */
-export function readRoadmap(note: string): Meter[] {
-  return ([["big", "BIG PICTURE", "Whole project"], ["small", "SMALL AND MEDIUM JOBS", "Small and medium jobs"]] as const).flatMap(([id, name, label]) => {
-    const percent = new RegExp(`${name}:[^\\n%]*?(\\d+)%`, "i").exec(note)?.[1];
-    return percent ? [{ id, label, percent: whole(Number(percent)), note: `${whole(Number(percent))}%` }] : [];
-  });
+export const filled = ({ step, steps }: Job): number => Math.round(step / steps * 100);
+
+/** The words over the bar: the job's name when there's one, and a count when there are more. */
+export function summary(jobs: Job[]): { left: string; right: string } {
+  if (!jobs.length) return { left: "", right: "" };
+  const done = jobs.filter(job => job.step === job.steps).length;
+  const right = `${Math.round(jobs.reduce((sum, job) => sum + job.step / job.steps, 0) / jobs.length * 100)}%`;
+  return { left: jobs.length === 1 ? jobs[0].name : `${jobs.length} jobs, ${done} done`, right };
+}
+
+/** How far the whole project is, from the Roadmap's own line: "**BIG PICTURE: about 20%** (3 of the 13 main jobs)". */
+export function projectPercent(note: string): string {
+  const percent = /BIG PICTURE:[^\n%]*?(\d+)%/i.exec(note)?.[1];
+  return percent ? `${percent}%` : "";
 }

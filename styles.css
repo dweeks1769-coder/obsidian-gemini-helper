@@ -9491,19 +9491,18 @@ button.gemini-helper-fork-btn {
 .gemini-helper-home-locked .inline-title::before { content: none !important; display: none !important; }
 /* Which version is on the phone, small, right under the title */
 .gemini-helper-front-version { color: var(--text-muted); font-size: var(--font-ui-small); }
-/* Progress on the front page: the job in hand, then the whole project */
-.gemini-helper-meters { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; }
-.gemini-helper-meters:empty { display: none; }
-.gemini-helper-meter-words { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 3px; color: var(--text-muted); font-size: 12px; line-height: 1.2; }
-.gemini-helper-meter.is-now .gemini-helper-meter-words { color: var(--text-normal); font-weight: 600; }
+/* One bar on the front page for everything going on, with a piece for each job */
+.gemini-helper-meter { margin: 8px 0 12px; }
+.gemini-helper-meter:empty { display: none; }
+.gemini-helper-meter-words { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; color: var(--text-normal); font-size: 13px; font-weight: 600; line-height: 1.2; }
 .gemini-helper-meter-words span:last-child { flex: none; }
-.gemini-helper-meter-bar { height: 10px; border: 1px solid var(--background-modifier-border); border-radius: 5px; background: var(--background-secondary); overflow: hidden; }
-.gemini-helper-meter-bar > div { height: 100%; border-radius: 4px; background: var(--interactive-accent); transition: width 0.9s ease-out; }
-.gemini-helper-meter.is-big .gemini-helper-meter-bar > div { background: var(--color-green, #44cf6e); }
-.gemini-helper-meter.is-small .gemini-helper-meter-bar > div { background: var(--color-yellow, #e0de71); }
-.gemini-helper-meter.is-moving .gemini-helper-meter-bar > div { background-image: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.45) 50%, transparent 100%); background-size: 60px 100%; background-repeat: no-repeat; animation: gemini-helper-meter-shine 1.8s linear infinite; }
-@keyframes gemini-helper-meter-shine { from { background-position: -60px 0; } to { background-position: 400px 0; } }
-@media (prefers-reduced-motion: reduce) { .gemini-helper-meter.is-moving .gemini-helper-meter-bar > div { animation: none; background-image: none; } .gemini-helper-meter-bar > div { transition: none; } }
+.gemini-helper-meter-bar { display: flex; gap: 3px; height: 16px; cursor: pointer; }
+.gemini-helper-meter-piece { flex: 1 1 0; min-width: 0; border: 1px solid var(--interactive-accent); border-radius: 3px; background: var(--background-secondary); overflow: hidden; }
+.gemini-helper-meter-piece > div { height: 100%; background: var(--interactive-accent); opacity: 0.6; transition: width 0.9s ease-out, opacity 0.9s; }
+.gemini-helper-meter-piece.is-done > div { opacity: 1; }
+.gemini-helper-meter-list { display: none; margin-top: 6px; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+.gemini-helper-meter-list.is-open { display: block; }
+@media (prefers-reduced-motion: reduce) { .gemini-helper-meter-piece > div { transition: none; } }
 /* 3D rooms: small boxes in one column down the right side, beside the links, so the page gets no longer */
 .gemini-helper-front-side { position: relative; z-index: 2; height: 0; }
 .gemini-helper-front-side + .gemini-helper-front-version { margin: 14px 0 -8px; }

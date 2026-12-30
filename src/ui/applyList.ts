@@ -3,8 +3,8 @@ import { belongsHere, markDone, parseBuffer, parseJobs, ROADMAP, waiting, type J
 import { describe as describeRow, hostFor, UNDO_KEY } from "./engineSettings";
 import { apply, check, putBack, readChanges, type Change } from "./engineSettingsCore";
 import { nameFrontPage } from "./frontPageName";
-import { drawMeters } from "./meters";
-import { readNow, readRoadmap, type Meter } from "./metersCore";
+import { drawMeter } from "./meters";
+import { projectPercent, readJobs, type Job as LiveJob } from "./metersCore";
 import { claudeFolder } from "./phoneMap";
 import type { Toggle } from "./noteStamp";
 import { linkTarget, roadmapVersion } from "./roadmapVersion";
@@ -44,8 +44,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
   let problem = "";
   let buffer = "";
   let vaults: Vault[] = [];
-  /** The job Claude is on, for the bar on the front page. */
-  let now: Meter | undefined;
+  /** The jobs going on now, for the bar on the front page. */
+  let live: LiveJob[] = [];
   let busy = false;
   /** The rename a job just started, so the job can wait and see whether it worked. */
   let naming: Promise<void> | undefined;
@@ -69,7 +69,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       buffer = parseBuffer(text);
       wants(parseEngine(text));
       vaults = parseVaults(text);
-      now = readNow(text);
+      live = readJobs(text);
       jobs = parseJobs(text);
     } catch (error) {
       jobs = [];
@@ -232,11 +232,10 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     // The engine's version goes right under the page's title, and the Roadmap's right above the Roadmap link.
     const head = createDiv({ cls: "gemini-helper-front-version", text: `${plugin.manifest.name} ${plugin.manifest.version}` });
     el.prepend(head);
-    const box = createDiv({ cls: "gemini-helper-meters" });
+    const box = createDiv({ cls: "gemini-helper-meter" });
     head.after(box);
-    const fill = drawMeters(box);
-    let plan: Meter[] = [];
-    const showMeters = () => { fill(now ? [now, ...plan] : plan); };
+    const fill = drawMeter(box);
+    const showMeter = () => { fill(live); };
     const line = createDiv({ cls: "gemini-helper-front-version" });
     spot.after(line);
     // The 3D rooms stand in one column down the right side, beside the links, so the page gets no longer.
@@ -269,9 +268,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       if (!roadmap) return;
       app.vault.cachedRead(roadmap).then(text => {
         const version = roadmapVersion(text);
-        line.setText(version ? `Roadmap ${version}` : "");
-        plan = readRoadmap(text);
-        showMeters();
+        const far = projectPercent(text);
+        line.setText(version ? `Roadmap ${version}${far && `, ${far} done`}` : "");
       }, (error: unknown) => { console.error("Couldn't read the Roadmap's version", error); });
     };
     showVersion();
@@ -279,9 +277,9 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     top.registerEvent(app.vault.on("modify", file => { if (file.path === findRoadmap(app, ctx.sourcePath)?.path) showVersion(); }));
     // Links are only known once Obsidian has read the notes, which can be after the page is drawn.
     top.registerEvent(app.metadataCache.on("resolved", showVersion));
-    top.onunload = () => { cards.delete(showMeters); };
-    cards.add(showMeters);
-    showMeters();
+    top.onunload = () => { cards.delete(showMeter); };
+    cards.add(showMeter);
+    showMeter();
     ctx.addChild(top);
     const draw = () => { drawInto(spot, ""); };
     const child = new MarkdownRenderChild(spot);

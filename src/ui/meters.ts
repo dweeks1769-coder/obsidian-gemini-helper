@@ -1,28 +1,49 @@
-import type { Meter } from "./metersCore";
+import { filled, summary, type Job } from "./metersCore";
 
-/** Bars that fill in by themselves. Each keeps its place on the page, so a change slides instead of blinking. */
-export function drawMeters(box: HTMLElement): (meters: Meter[]) => void {
-  const rows = new Map<string, { row: HTMLElement; label: HTMLElement; note: HTMLElement; bar: HTMLElement; fill: HTMLElement }>();
-  return meters => {
-    for (const [id, { row }] of rows) if (!meters.some(meter => meter.id === id)) { row.remove(); rows.delete(id); }
-    for (const meter of meters) {
-      let shown = rows.get(meter.id);
+/** One bar for everything going on, cut into a piece for each job. Pieces keep their place, so a change slides instead of blinking. */
+export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
+  let parts: { words: HTMLElement; left: HTMLElement; right: HTMLElement; bar: HTMLElement; list: HTMLElement } | undefined;
+  let open = false;
+  const pieces = new Map<string, { piece: HTMLElement; fill: HTMLElement }>();
+
+  const build = () => {
+    const words = box.createDiv({ cls: "gemini-helper-meter-words" });
+    const left = words.createSpan(), right = words.createSpan();
+    const bar = box.createDiv({ cls: "gemini-helper-meter-bar", attr: { role: "button", tabindex: "0", "aria-expanded": "false" } });
+    const list = box.createDiv({ cls: "gemini-helper-meter-list" });
+    // Names don't fit inside twelve little pieces, so a tap lists them.
+    const flip = () => {
+      open = !open;
+      list.toggleClass("is-open", open);
+      bar.setAttribute("aria-expanded", String(open));
+    };
+    for (const part of [words, bar]) part.addEventListener("click", flip);
+    bar.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); flip(); } });
+    return { words, left, right, bar, list };
+  };
+
+  return jobs => {
+    if (!jobs.length) { box.empty(); parts = undefined; open = false; pieces.clear(); return; }
+    parts ??= build();
+    const { left, right, bar, list } = parts;
+    const said = summary(jobs);
+    left.setText(`${said.left} ▾`);
+    right.setText(said.right);
+    bar.setAttribute("aria-label", `${said.left}, ${said.right}. Tap for the list`);
+    for (const [name, { piece }] of pieces) if (!jobs.some(job => job.name === name)) { piece.remove(); pieces.delete(name); }
+    list.empty();
+    jobs.forEach((job, index) => {
+      let shown = pieces.get(job.name);
       if (!shown) {
-        const row = createDiv({ cls: `gemini-helper-meter is-${meter.id}` });
-        // The job in hand is always on top.
-        if (meter.id === "now") box.prepend(row); else box.append(row);
-        const words = row.createDiv({ cls: "gemini-helper-meter-words" });
-        const label = words.createSpan(), note = words.createSpan();
-        const bar = row.createDiv({ cls: "gemini-helper-meter-bar", attr: { role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100" } });
-        shown = { row, label, note, bar, fill: bar.createDiv() };
-        rows.set(meter.id, shown);
+        const piece = createDiv({ cls: "gemini-helper-meter-piece" });
+        shown = { piece, fill: piece.createDiv() };
+        pieces.set(job.name, shown);
       }
-      shown.label.setText(meter.label);
-      shown.note.setText(meter.note);
-      shown.bar.setAttribute("aria-label", meter.label);
-      shown.bar.setAttribute("aria-valuenow", String(meter.percent));
-      shown.fill.setCssStyles({ width: `${meter.percent}%` });
-      shown.row.toggleClass("is-moving", meter.id === "now" && meter.percent < 100);
-    }
+      if (bar.children[index] !== shown.piece) bar.insertBefore(shown.piece, bar.children[index] ?? null);
+      const done = job.step === job.steps;
+      shown.piece.toggleClass("is-done", done);
+      shown.fill.setCssStyles({ width: `${filled(job)}%` });
+      list.createDiv({ text: `${done ? "✅" : job.step ? "🔨" : "☐"} ${job.name}: ${done ? "done" : `${job.step} of ${job.steps}`}` });
+    });
   };
 }
