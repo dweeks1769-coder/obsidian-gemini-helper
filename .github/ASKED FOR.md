@@ -6,6 +6,11 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.154
+Asked: "Push the updates. Push the fucking updates. Make a program to push the fucking updates. I'm tired of waiting for updates." "Right now." (from Darren, Wednesday, Dec 30, 2026, about 11:32 AM, on a call)
+- file src/ui/autoSync.ts
+- file src/ui/bell.ts
+
 ## 0.1.153
 His "Yes." (from Darren, Wednesday, Dec 30, 2026, 11:26 AM, on a call) to the exact line, "When Obsidian's top buttons are hidden, the house can go all the way up to just under the clock." Then he changed where it stops, in the words below.
 
