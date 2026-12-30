@@ -10,4 +10,7 @@ export function readToday(note: string, when: When = "Today"): Today {
   return { day: day.trim(), items };
 }
 
+/** Darren's own short how-to, a line for each step, such as "Cheat: To begin a conversation, say start here." in Claude's note. */
+export const readCheats = (note: string): string[] => Array.from(note.matchAll(/^Cheat:[ \t]*(\S.*?)[ \t]*\r?$/gm), ([, line]) => line);
+
 export const MARKS: Record<Mark, string> = { done: "✅", now: "🪛", next: "☐" };

@@ -16,7 +16,7 @@ import { tapTwice } from "./tapTwice";
 import { filesFor, MOVES_KEY, tidy } from "./tidyFiles";
 import { blocked, readMoves } from "./tidyFilesCore";
 import { drawToday } from "./today";
-import { readToday, type Today } from "./todayCore";
+import { readCheats, readToday, type Today } from "./todayCore";
 import { parseVaults, type Vault } from "./vaultBoxes";
 import { brokenKeys } from "./settings/keyStatus";
 import { DOORS } from "src/core/companions";
@@ -60,6 +60,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
   /** Today's to-do list, under the bar and over the Roadmap. */
   let today: Today = { day: "", items: [] };
   let tomorrow: Today = { day: "", items: [] };
+  /** His own cheat sheet, first on the front page (Darren, Dec 30, 2026). */
+  let cheats: string[] = [];
   let watch: Watched[] = [];
   /** On the front page: trouble in red, a heads up in yellow, and what's done in green (Darren, Dec 30, 2026). */
   let red: string[] = [], yellow: string[] = [], green: string[] = [], ending: string[] = [];
@@ -91,6 +93,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       live = readJobs(text);
       today = readToday(text);
       tomorrow = readToday(text, "Tomorrow");
+      cheats = readCheats(text);
       watch = parseWatch(text);
       wants(wanted, parsePutIn(text, watch));
       red = parseFlags(text, "Red");
@@ -285,6 +288,18 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     const box = createDiv({ cls: "gemini-helper-meter" });
     head.after(others);
     others.after(box);
+    const cheatBox = createDiv({ cls: "gemini-helper-today" });
+    others.after(cheatBox);
+    const fillCheats = () => {
+      cheatBox.empty();
+      if (!cheats.length) return;
+      cheatBox.createDiv({ cls: "gemini-helper-cheat-name", text: "DARREN'S CHEAT SHEET" });
+      cheats.forEach((text, index) => {
+        const row = cheatBox.createDiv({ cls: "gemini-helper-today-row" });
+        row.createSpan({ text: `${index + 1}.` });
+        row.createSpan({ text });
+      });
+    };
     const fill = drawMeter(box);
     const list = createDiv({ cls: "gemini-helper-today" });
     box.after(list);
@@ -292,7 +307,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     const after = createDiv({ cls: "gemini-helper-today" });
     list.after(after);
     const fillTomorrow = drawToday(after, { title: "TOMORROW", isFolded: () => app.loadLocalStorage(TOMORROW_KEY) !== "1", fold: value => { app.saveLocalStorage(TOMORROW_KEY, value ? null : "1"); } });
-    const showMeter = () => { fill(live); fillToday(today); fillTomorrow(tomorrow); };
+    const showMeter = () => { fillCheats(); fill(live); fillToday(today); fillTomorrow(tomorrow); };
     const line = createDiv({ cls: "gemini-helper-front-version" });
     spot.after(line);
     const showVersion = () => {
