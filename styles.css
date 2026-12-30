@@ -9505,14 +9505,17 @@ button.gemini-helper-fork-btn {
 .gemini-helper-meter-words { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; color: var(--text-normal); font-size: 13px; font-weight: 600; line-height: 1.2; }
 .gemini-helper-meter-words span:last-child { flex: none; white-space: nowrap; }
 .gemini-helper-meter-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-.gemini-helper-meter-row > span { flex: none; min-width: 34px; color: var(--text-normal); font-size: 14px; font-weight: 700; text-align: right; }
-.gemini-helper-meter-bar { flex: 1 1 0; display: flex; gap: 3px; height: 24px; cursor: pointer; }
-.gemini-helper-meter-piece { position: relative; flex: 1 1 0; min-width: 0; border: 1px solid var(--interactive-accent); border-radius: 3px; background: var(--background-secondary); overflow: hidden; }
+.gemini-helper-meter-bar { flex: 1 1 0; display: flex; gap: 5px; min-width: 0; cursor: pointer; }
+.gemini-helper-meter-column { flex: 1 1 0; min-width: 0; }
+.gemini-helper-meter-state { margin-bottom: 3px; color: var(--text-normal); font-size: 11px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; }
+/* A real yellow, the same as the lines that need him */
+.gemini-helper-meter-state.is-asking { color: #ffd84d !important; }
+.gemini-helper-meter-piece { position: relative; height: 24px; border: 1px solid var(--interactive-accent); border-radius: 3px; background: var(--background-secondary); overflow: hidden; }
 .gemini-helper-meter-piece > div { height: 100%; background: var(--interactive-accent); opacity: 0.6; transition: width 0.9s ease-out, opacity 0.9s; }
 .gemini-helper-meter-piece.is-done > div { opacity: 1; }
 /* White with a dark edge, so it reads on an empty piece and a full one */
-.gemini-helper-meter-piece > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; font-weight: 700; line-height: 1; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
-.gemini-helper-meter-piece > span.gemini-helper-meter-number { justify-content: flex-start; padding-left: 6px; font-size: 11px; }
+.gemini-helper-meter-piece > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 6px; color: #fff; font-size: 13px; font-weight: 700; line-height: 1; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
+.gemini-helper-meter-piece > span.gemini-helper-meter-number { justify-content: flex-start; font-size: 11px; }
 .gemini-helper-meter-arrow { height: 32px; color: var(--interactive-accent); font-size: 22px; line-height: 32px; text-align: center; cursor: pointer; }
 .gemini-helper-meter > .gemini-helper-meter-arrow { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .gemini-helper-meter > .gemini-helper-meter-arrow > span:first-child { font-size: 14px; font-weight: 700; }

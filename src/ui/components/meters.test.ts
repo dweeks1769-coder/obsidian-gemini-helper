@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filled, going, projectPercent, readJobs, summary } from "../metersCore";
+import { filled, going, projectPercent, readJobs, status, summary } from "../metersCore";
 
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `Now: ${i % 3} of 2, Job ${i}`).join("\n");
 
@@ -14,6 +14,12 @@ describe("the progress bar", () => {
     expect(jobs.map(filled)).toEqual([100, 25, 0]);
     expect(summary(jobs)).toEqual({ left: "3 jobs going", right: "42%" });
     expect(summary(jobs.slice(1, 2))).toEqual({ left: "B", right: "25%" });
+  });
+  it("says what's moving and what's waiting", () => {
+    const jobs = readJobs("Now: 1 of 4, A\nNow: 3 of 4 needs you, B\nNow: 2 of 4 hold, C\nNow: 4 of 4 needs you, D");
+    expect(jobs.map(status)).toEqual(["🔨 In progress", "❓ Needs you", "⏸️ On hold", "✅ Completed"]);
+    expect(jobs.map(({ name }) => name)).toEqual(["A", "B", "C", "D"]);
+    expect(summary(going(jobs)).left).toBe("1 going, 2 waiting");
   });
   it("has one section for each job going, and never more than three", () => {
     for (const [count, sections] of [[0, 0], [1, 1], [2, 2], [3, 3], [7, 3]]) expect(going(readJobs(lines(count)))).toHaveLength(sections);

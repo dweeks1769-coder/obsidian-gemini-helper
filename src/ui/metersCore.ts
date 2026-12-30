@@ -1,8 +1,16 @@
-export interface Job { name: string; step: number; steps: number }
+/** Why a job isn't moving: "hold" waits its turn, and "needs you" waits for Darren. */
+export type Wait = "hold" | "needs you";
+export interface Job { name: string; step: number; steps: number; wait?: Wait }
 
-/** Every job going on, from lines such as "Now: 2 of 4, The progress bar" in Claude's note. The first three are on the bar, and the rest wait in the queue. */
+/** The words over each section (Darren, Dec 30, 2026), so a look tells what's moving and what's waiting. */
+export function status({ step, steps, wait }: Job): string {
+  if (step === steps) return "✅ Completed";
+  return wait === "needs you" ? "❓ Needs you" : wait === "hold" ? "⏸️ On hold" : "🔨 In progress";
+}
+
+/** Every job going on, from lines such as "Now: 2 of 4, The progress bar" or "Now: 3 of 4 needs you, The table" in Claude's note. The first three are on the bar, and the rest wait in the queue. */
 export function readJobs(note: string): Job[] {
-  return Array.from(note.matchAll(/^Now:[ \t]*(\d+) of (\d+),[ \t]*(\S.*)$/gm), ([, step, steps, name]) => ({ name: name.trim(), step: Math.min(Number(step), Number(steps)), steps: Number(steps) }))
+  return Array.from(note.matchAll(/^Now:[ \t]*(\d+) of (\d+)(?:[ \t]+(hold|needs you))?,[ \t]*(\S.*)$/gm), ([, step, steps, wait, name]) => ({ name: name.trim(), step: Math.min(Number(step), Number(steps)), steps: Number(steps), wait: wait as Wait | undefined }))
     .filter(({ steps }) => steps > 0);
 }
 
@@ -12,11 +20,12 @@ export const going = (jobs: Job[]): Job[] => jobs.slice(0, GOING);
 
 export const filled = ({ step, steps }: Job): number => Math.round(step / steps * 100);
 
-/** The words over the bar: the job's name when there's one, and a count when there are more. The percent goes at the end of the bar. */
+/** The words over the bar: the job's name when there's one, and a count when there are more. The whole bar's percent goes to the right of them. */
 export function summary(jobs: Job[]): { left: string; right: string } {
   if (!jobs.length) return { left: "", right: "" };
   const right = `${Math.round(jobs.reduce((sum, job) => sum + job.step / job.steps, 0) / jobs.length * 100)}%`;
-  return { left: jobs.length === 1 ? jobs[0].name : `${jobs.length} jobs going`, right };
+  const waiting = jobs.filter(({ step, steps, wait }) => wait && step < steps).length;
+  return { left: jobs.length === 1 ? jobs[0].name : waiting ? `${jobs.length - waiting} going, ${waiting} waiting` : `${jobs.length} jobs going`, right };
 }
 
 /** How far the whole project is, from the Roadmap's own line: "**BIG PICTURE: about 20%** (3 of the 13 main jobs)". */

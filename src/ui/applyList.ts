@@ -17,7 +17,9 @@ import { blocked, readMoves } from "./tidyFilesCore";
 import { drawToday } from "./today";
 import { readToday, type Today } from "./todayCore";
 import { parseVaults, type Vault } from "./vaultBoxes";
-import { paint, parseFlags, versionState } from "./versionLine";
+import { brokenKeys } from "./settings/keyStatus";
+import { DOORS } from "src/core/companions";
+import { endingKeys, paint, parseFlags, versionState } from "./versionLine";
 import { parseEngine } from "./wantedUpdate";
 
 const NOTE = "Apply List.md";
@@ -59,7 +61,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
   let tomorrow: Today = { day: "", items: [] };
   let watch: Watched[] = [];
   /** On the front page: trouble in red, what needs Darren in yellow, and news in blue. */
-  let red: string[] = [], yellow: string[] = [], blue: string[] = [];
+  let red: string[] = [], yellow: string[] = [], blue: string[] = [], ending: string[] = [];
   /** The engine version Claude has ready. */
   let wanted = "";
   let busy = false;
@@ -91,6 +93,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       tomorrow = readToday(text, "Tomorrow");
       watch = parseWatch(text);
       red = parseFlags(text, "Red");
+      ending = endingKeys(text);
       yellow = parseFlags(text, "Yellow");
       blue = parseFlags(text, "Blue");
       jobs = parseJobs(text);
@@ -261,7 +264,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     const others = createDiv({ cls: "gemini-helper-front-version" });
     const showState = () => {
       const late = behind(app);
-      const needs = [...red, ...late?.length ? [`NEEDS UPDATE: ${late.join(", ")}`] : []];
+      const broken = brokenKeys(app, { "gemini-helper-google-api-key": "Google", ...Object.fromEntries(DOORS.map(({ secretId, name }) => [secretId, name])) });
+      const needs = [...red, ...broken.length ? [`KEY NEEDS REPLACING: ${broken.join(", ")}`] : [], ...ending, ...late?.length ? [`NEEDS UPDATE: ${late.join(", ")}`] : []];
       others.empty();
       for (const text of needs) others.createDiv({ text });
       // Real colors, because his theme turns every named one green.

@@ -7,6 +7,14 @@ const lines = new Set<{ el: HTMLElement; draw: () => void }>();
 
 export const healthOf = (app: App, id: string): Health | undefined => readBook(app.loadLocalStorage(BOOK))[id];
 
+/** The keys that got a clear no the last time they were tested. A key that's been swapped since doesn't count. */
+export function brokenKeys(app: App, names: Record<string, string>): string[] {
+  return Object.entries(names).filter(([id]) => {
+    const key = (app.secretStorage.getSecret(id) ?? "").trim(), health = healthOf(app, id);
+    return !!key && health?.state === "bad" && health.tail === key.slice(-4);
+  }).map(([, name]) => name);
+}
+
 /** Kept on this phone only. It holds the last four characters of a key, never more. */
 export function saveHealth(app: App, id: string, health: Health): void {
   app.saveLocalStorage(BOOK, { ...readBook(app.loadLocalStorage(BOOK)), [id]: health });

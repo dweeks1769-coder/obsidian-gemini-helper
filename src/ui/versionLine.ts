@@ -14,6 +14,15 @@ export function parseFlags(note: string, color: "Red" | "Yellow" | "Blue"): stri
   return Array.from(note.matchAll(new RegExp(`^${color}:[ \\t]*([^,\\r\\n]+),[ \\t]*(\\S.*?)[ \\t]*\\r?$`, "gm")), ([, needs, what]) => `${needs.trim().toUpperCase()}: ${what}`);
 }
 
+/** Keys that run out within two weeks, or already have, from lines such as "Ends: 2027-03-22, the GitHub key" in Claude's note. */
+export function endingKeys(note: string, now = Date.now()): string[] {
+  return Array.from(note.matchAll(/^Ends:[ \t]*(\d{4})-(\d\d)-(\d\d),[ \t]*(\S.*?)[ \t]*\r?$/gm)).flatMap(([, year, month, day, name]) => {
+    const end = new Date(Number(year), Number(month) - 1, Number(day)), days = Math.ceil((end.getTime() - now) / 86_400_000);
+    if (days > 14) return [];
+    return [`KEY RUNS OUT: ${name}, ${end.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`];
+  });
+}
+
 /** Green when it's up to date and red when it isn't. Real colors, because his theme turns every named color green, red included. */
 export function paint(el: HTMLElement, good: boolean | undefined): void {
   if (good === undefined) el.style.removeProperty("color");

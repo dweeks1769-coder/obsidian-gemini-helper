@@ -1,7 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
-import { parseFlags } from "../versionLine";
+import { endingKeys, parseFlags } from "../versionLine";
 
 vi.mock("obsidian", () => ({ requestUrl: vi.fn(), normalizePath: (path: string) => path, Notice: class { /* nothing to show in a test */ }, TFile: class { /* no files in a test */ }, Menu: class { /* nothing to show in a test */ }, Modal: class { /* nothing to show in a test */ } }));
+
+describe("keys that run out", () => {
+  it("speaks up two weeks ahead", () => {
+    const note = "Ends: 2027-03-22, the GitHub key\nEnds: soon, nothing";
+    expect(endingKeys(note, new Date(2027, 2, 1).getTime())).toEqual([]);
+    expect(endingKeys(note, new Date(2027, 2, 10).getTime())).toEqual(["KEY RUNS OUT: the GitHub key, Mar 22"]);
+    expect(endingKeys(note, new Date(2027, 3, 10).getTime())).toHaveLength(1);
+  });
+});
 
 describe("colored lines on the front page", () => {
   it("reads what it needs and what for", () => {
