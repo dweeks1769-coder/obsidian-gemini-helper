@@ -1,8 +1,10 @@
 import { normalizePath, Notice, requestUrl, Setting, TFile, type App, type ButtonComponent, type TextComponent } from "obsidian";
 import { claudeFolder } from "../phoneMap";
 import { t } from "src/i18n";
-import { answered, askDoor, COMPANION_SECRETS, DOORS, keyInBox, keyProblem, savedWords, type Line, type Post } from "src/core/companions";
+import { answered, askDoor, COMPANION_SECRETS, DOORS, explain, keyProblem, savedWords, type Line, type Post } from "src/core/companions";
 import type { SettingsContext } from "./settingsContext";
+import { judge, type Health } from "src/core/keyHealth";
+import { addKeyLine, refreshKeyLines, saveHealth } from "./keyStatus";
 import { readCopied, withLimit } from "./readCopied";
 
 const post: Post = async (url, headers, body) => {
@@ -22,6 +24,19 @@ const HELLO: Line[] = [
 ];
 
 const TEST_LOG = "Workspace/AI Tests.md";
+export const GOOGLE_KEY_ID = "gemini-helper-google-api-key";
+const shortTime = () => new Date().toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+/** Asks Google for its list of models, which is free and uses no turns. Google says 400 when a key is wrong. */
+async function checkGoogle(key: string): Promise<{ health: Health; words: string }> {
+  let status: number | undefined, why = "the phone couldn't reach it";
+  try {
+    const reply = await requestUrl({ url: "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", headers: { "x-goog-api-key": key }, throw: false });
+    status = reply.status === 400 && /API_KEY_INVALID|API key not valid/i.test(reply.text) ? 401 : reply.status;
+    if (status !== 200) why = explain(status);
+  } catch { /* no signal */ }
+  return { health: judge(key, status, why, shortTime()), words: status === 200 ? "works" : why };
+}
 
 /** Long enough to read and answer the iPhone's own question about pasting. */
 const PASTE_WAIT_MS = 30_000;
@@ -39,9 +54,25 @@ async function logTest(app: App, lines: string[]): Promise<void> {
 async function testDoors(app: App, show: (name: string, words: string) => void): Promise<string[]> {
   const working: string[] = [];
   const lines: string[] = [];
+  const google = (app.secretStorage.getSecret(GOOGLE_KEY_ID) ?? "").trim();
+  if (google) {
+    show("Gemini", "Gemini: asking...");
+    const { health, words } = await checkGoogle(google);
+    saveHealth(app, GOOGLE_KEY_ID, health);
+    if (health.state === "works") working.push("Gemini");
+    show("Gemini", health.state === "works" ? "Gemini works: the Google key is good." : `Gemini: ${words}.`);
+    lines.push(`Gemini: ${words}`);
+  }
+  const judged = new Set<string>();
   for (const door of DOORS) {
     show(door.name, `${door.name}: asking...`);
-    const result = await askDoor(door, app.secretStorage.getSecret(door.secretId) ?? "", HELLO, post);
+    const key = app.secretStorage.getSecret(door.secretId) ?? "";
+    const result = await askDoor(door, key, HELLO, post);
+    // Two AIs can share a key. The first one to use it speaks for it.
+    if (key.trim() && !judged.has(door.secretId)) {
+      judged.add(door.secretId);
+      saveHealth(app, door.secretId, answered(result) ? judge(key, 200, "", shortTime()) : judge(key, result.status, result.why, shortTime()));
+    }
     if (answered(result)) working.push(door.name);
     show(door.name, answered(result) ? `${door.name} works: "${result.text.slice(0, 200)}"` : `${door.name}: ${result.why}.`);
     lines.push(answered(result) ? `${door.name}: works` : `${door.name}: ${result.why}`);
@@ -74,11 +105,12 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
     /** What's in here now, then what the last tap did, with a time that changes on every tap. */
     const show = (said = "") => {
       const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
-      setting.setDesc(keyInBox(inBox()));
+      setting.setDesc("");
+      addKeyLine(plugin.app, setting.descEl, id, inBox);
       if (said) setting.descEl.createDiv({ text: `${said} (${time})` });
       const key = inBox();
       if (box) box.setValue(key);
-      remove?.toggle(!!key);
+      remove?.setCssStyles({ display: key ? "flex" : "none" });
       paste?.buttonEl.toggle(!key);
     };
     const tell = (good: boolean, words: string) => {
@@ -122,11 +154,20 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
       text.inputEl.type = "password";
       text.inputEl.setAttribute("autocomplete", "off");
       // The X sits inside the box at its right end, the way other apps do it.
+      // Set right here instead of in the stylesheet: Obsidian's rules for phones reach into settings, and they stretched it over the key.
       const holder = createDiv({ cls: "gemini-helper-key-box" });
+      holder.setCssStyles({ position: "relative", display: "block", flex: "1 1 100%", width: "100%", maxWidth: "100%" });
       text.inputEl.replaceWith(holder);
       holder.append(text.inputEl);
-      remove = holder.createEl("button", { cls: "gemini-helper-key-clear", text: "✕", attr: { type: "button", "aria-label": `Erase the ${name} key` } });
+      text.inputEl.setCssStyles({ width: "100%", maxWidth: "100%", margin: "0", paddingRight: "44px" });
+      // Not a real button, so no button style can stretch it, fill it in or push it out of the box.
+      remove = holder.createSpan({ text: "✕", attr: { role: "button", tabindex: "0", "aria-label": `Erase the ${name} key` } });
+      remove.setCssStyles({
+        position: "absolute", top: "0", right: "0", bottom: "0", zIndex: "2", width: "42px", display: "flex", alignItems: "center", justifyContent: "center",
+        color: "var(--text-normal)", fontSize: "17px", lineHeight: "1", cursor: "pointer",
+      });
       remove.addEventListener("click", () => { erase(); });
+      remove.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); erase(); } });
     });
     const erase = () => {
       const problem = store("");
@@ -169,7 +210,7 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
   const results = containerEl.createEl("ul");
   let busy = false;
   const test = new Setting(containerEl).setName("Try every AI")
-    .setDesc("Each one says hello. This only uses free turns.");
+    .setDesc("Each one says hello, and every key gets a fresh check mark. This only uses free turns.");
   test.addButton(button => {
     button.setButtonText("Test the AIs").setCta();
     runTest = async () => {
@@ -188,6 +229,7 @@ export function displayCompanionSettings(containerEl: HTMLElement, { plugin }: S
       });
       new Notice(working.length ? `These AIs answered: ${working.join(", ")}.` : "None of the AIs answered.", 10_000);
     } finally {
+      refreshKeyLines();
       busy = false;
       button.setDisabled(false).setButtonText("Test the AIs");
     }

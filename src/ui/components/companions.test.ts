@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { answered, askDoor, askInOrder, costsNothing, DOORS, explain, keyInBox, keyProblem, readAnswer, savedWords, type Reply } from "src/core/companions";
+import { answered, askDoor, askInOrder, costsNothing, DOORS, explain, keyProblem, readAnswer, savedWords, type Reply } from "src/core/companions";
 
 const lines = [{ role: "user" as const, content: "Hello" }];
 const say = (content: unknown): Reply => ({ status: 200, text: JSON.stringify({ choices: [{ message: { content } }] }) });
@@ -29,7 +29,7 @@ describe("companion AIs", () => {
     const busy = vi.fn().mockResolvedValueOnce(fail(429)).mockResolvedValueOnce(say("Ready."));
     expect(await askDoor(groq, "k", lines, busy)).toEqual({ door: "Groq", model: groq.models[1], text: "Ready." });
     const bad = vi.fn().mockResolvedValue(fail(401));
-    expect(await askDoor(openRouter, "k", lines, bad)).toEqual({ door: "OpenRouter", why: explain(401) });
+    expect(await askDoor(openRouter, "k", lines, bad)).toEqual({ door: "OpenRouter", why: explain(401), status: 401 });
     expect(bad).toHaveBeenCalledTimes(1);
   });
 
@@ -41,7 +41,7 @@ describe("companion AIs", () => {
     };
     const { answer, misses } = await askInOrder(DOORS, () => "k", lines, post);
     expect(answer?.door).toBe("OpenRouter");
-    expect(misses).toEqual([{ door: "Groq", why: explain(503) }]);
+    expect(misses).toEqual([{ door: "Groq", why: explain(503), status: 503 }]);
     expect(new Set(sent).size).toBe(1);
   });
 
@@ -67,12 +67,9 @@ describe("companion AIs", () => {
     expect(keyProblem("gsk_abc", "gsk_")).toContain("missing");
   });
 
-  it("shows only the end of a key, and says when it's the same one", () => {
+  it("says when it's the same key", () => {
     const old = `gsk_${"a".repeat(40)}WXYZ`;
     const fresh = `gsk_${"b".repeat(40)}1234`;
-    expect(keyInBox("")).toContain("Empty");
-    expect(keyInBox(old)).toContain("WXYZ");
-    expect(keyInBox(old)).not.toContain("aaaaa");
     expect(savedWords("Groq", old, ` ${old} `)).toContain("same");
     expect(savedWords("Groq", old, fresh)).toContain("old one is gone");
     expect(savedWords("Groq", "", fresh)).toBe("Groq key saved");

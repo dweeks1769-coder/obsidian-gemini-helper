@@ -1,3 +1,4 @@
+import { addKeyLine } from "./keyStatus";
 import { addWebSearchUsageSetting } from "obsidian-llm-hub-common/settings";
 import { Setting } from "obsidian";
 import { t } from "src/i18n";
@@ -47,9 +48,11 @@ export function displayWebSearchSettings(containerEl: HTMLElement, { plugin }: S
     const name = provider === "tavily" ? "Tavily" : "Brave Search";
     const setting = new Setting(providerContainer).setName(t("settings.webSearch.apiKey", { name }))
       .setDesc(t("settings.webSearch.apiKey.desc"));
+    const drawKeyLine = addKeyLine(plugin.app, setting.descEl, key, () => plugin.settings.webSearch[key]);
     setting.addText(text => {
       text.setValue(plugin.settings.webSearch[key]).onChange(value => {
         plugin.settings.webSearch[key] = value.trim();
+        drawKeyLine();
         usage.render();
         void plugin.saveSettings();
       });

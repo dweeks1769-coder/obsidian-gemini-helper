@@ -5,6 +5,7 @@ import {
   getDefaultModelForPlan,
   type ApiPlan,
 } from "src/types";
+import { addKeyLine } from "./keyStatus";
 import type { SettingsContext } from "./settingsContext";
 
 export function displayApiSettings(containerEl: HTMLElement, ctx: SettingsContext): void {
@@ -18,6 +19,8 @@ export function displayApiSettings(containerEl: HTMLElement, ctx: SettingsContex
     .setName(t("settings.googleApiKey"))
     .setDesc(t("settings.googleApiKey.desc"));
 
+  const drawKeyLine = addKeyLine(plugin.app, apiKeySetting.descEl, "gemini-helper-google-api-key", () => plugin.settings.googleApiKey);
+
   let apiKeyRevealed = false;
   apiKeySetting.addText((text) => {
     text
@@ -27,6 +30,7 @@ export function displayApiSettings(containerEl: HTMLElement, ctx: SettingsContex
         void (async () => {
           plugin.settings.googleApiKey = value.trim();
           plugin.settings.googleApiKeyConfigured = !!plugin.settings.googleApiKey;
+          drawKeyLine();
           await plugin.saveSettings();
         })();
       });

@@ -57,7 +57,7 @@ export interface Line { role: "system" | "user" | "assistant"; content: string }
 export interface Reply { status: number; text: string }
 export type Post = (url: string, headers: Record<string, string>, body: string) => Promise<Reply>;
 export interface Answer { door: string; model: string; text: string }
-export interface Miss { door: string; why: string }
+export interface Miss { door: string; why: string; /** What the company answered, when it did. */ status?: number }
 
 /** What went wrong, in plain words. The key itself is never repeated. */
 export function explain(status: number): string {
@@ -87,6 +87,7 @@ export function readAnswer(text: string): string {
 export async function askDoor(door: Door, key: string, lines: Line[], post: Post): Promise<Answer | Miss> {
   if (!key.trim()) return { door: door.name, why: "there's no key for it yet" };
   let why = "no AI was picked for it";
+  let status: number | undefined;
   for (const model of door.models) {
     if (!costsNothing(door, model)) {
       why = "that one costs money, so it was skipped";
@@ -109,10 +110,11 @@ export async function askDoor(door: Door, key: string, lines: Line[], post: Post
       continue;
     }
     why = explain(reply.status);
+    status = reply.status;
     // A bad key is bad for every model behind the same door.
     if (reply.status === 401 || reply.status === 403) break;
   }
-  return { door: door.name, why };
+  return { door: door.name, why, ...(status !== undefined && { status }) };
 }
 
 export const answered = (result: Answer | Miss): result is Answer => "text" in result;
@@ -135,13 +137,6 @@ export function keyProblem(key: string, start: string): string | undefined {
   if (!trimmed.startsWith(start)) return `This doesn't look right. That key should start with ${start}`;
   if (trimmed.length < 30 || /\s/.test(trimmed)) return "Part of the key looks like it's missing. Copy the whole thing again.";
   return undefined;
-}
-
-/** Enough of a key to tell it from another one, and never enough to use it. */
-export function keyInBox(key: string): string {
-  const trimmed = key.trim();
-  if (!trimmed) return "Empty. No key in here.";
-  return trimmed.length < 30 ? "⚠️ A key is in here, but it looks cut short." : `✅ A key is in here. It ends in ${trimmed.slice(-4)}.`;
 }
 
 /** Says whether the key that just came in is really a different one. */

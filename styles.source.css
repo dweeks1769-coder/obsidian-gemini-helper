@@ -3051,8 +3051,3 @@ div:has(> .gemini-helper-front-side) .internal-embed[src*="Dashboard Links"] { m
 @keyframes gemini-helper-card-new { from { box-shadow: 0 0 0 8px rgba(255, 176, 0, 0.75); } to { box-shadow: 0 0 0 0 rgba(255, 176, 0, 0); } }
 @media (prefers-reduced-motion: reduce) { .gemini-helper-card.is-new { animation: none; } .gemini-helper-card.is-gliding, .gemini-helper-card.is-flying { transition: none; } }
 .gemini-helper-picture-picker { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-
-/* A key's box, with the X inside its right end */
-.gemini-helper-key-box { position: relative; display: inline-flex; max-width: 100%; }
-.gemini-helper-key-box input[type] { max-width: 100%; padding-right: 42px; }
-.gemini-helper-key-box .gemini-helper-key-clear { position: absolute; top: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; width: 40px; height: auto; margin: 0; padding: 0; border: none; background: transparent; box-shadow: none; color: var(--text-muted); font-size: 16px; }
