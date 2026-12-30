@@ -2924,7 +2924,8 @@
 .gemini-helper-meter-piece.is-done > div { opacity: 1; }
 /* White with a dark edge, so it reads on an empty piece and a full one */
 .gemini-helper-meter-piece > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; font-weight: 700; line-height: 1; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
-.gemini-helper-meter-list { display: none; margin-top: 6px; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+.gemini-helper-meter-arrow { height: 26px; color: var(--interactive-accent); font-size: 16px; line-height: 26px; text-align: center; cursor: pointer; }
+.gemini-helper-meter-list { display: none; margin-top: 2px; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
 .gemini-helper-meter-list.is-open { display: block; }
 @media (prefers-reduced-motion: reduce) { .gemini-helper-meter-piece > div { transition: none; } }
 /* Today's to-do list on the front page */

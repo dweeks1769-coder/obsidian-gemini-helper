@@ -5,6 +5,8 @@ import { apply, check, putBack, readChanges, type Change } from "./engineSetting
 import { nameFrontPage } from "./frontPageName";
 import { drawMeter } from "./meters";
 import { projectPercent, readJobs, type Job as LiveJob } from "./metersCore";
+import { behind, lookAtOthers } from "./others";
+import { parseWatch, type Watched } from "./othersCore";
 import { claudeFolder } from "./phoneMap";
 import type { Toggle } from "./noteStamp";
 import { linkTarget, roadmapVersion } from "./roadmapVersion";
@@ -51,6 +53,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
   let live: LiveJob[] = [];
   /** Today's to-do list, under the bar and over the Roadmap. */
   let today: Today = { day: "", items: [] };
+  let watch: Watched[] = [];
   /** The engine version Claude has ready. */
   let wanted = "";
   let busy = false;
@@ -79,6 +82,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       vaults = parseVaults(text);
       live = readJobs(text);
       today = readToday(text);
+      watch = parseWatch(text);
       jobs = parseJobs(text);
     } catch (error) {
       jobs = [];
@@ -86,6 +90,9 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     }
     redraw();
   };
+
+  /** Only a look, now and then. An outside update waits for Claude to check it. */
+  const lookOutside = () => { lookAtOthers(app, watch).then(redraw, (error: unknown) => { console.error("Couldn't look for outside updates", error); }); };
 
   /** Claude reads this to see how it went, so nobody has to read a message out loud. */
   const log = async (lines: string[]) => {
@@ -241,14 +248,20 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     // The engine's version goes right under the page's title, and the Roadmap's right above the Roadmap link.
     const head = createDiv({ cls: "gemini-helper-front-version", text: `${plugin.manifest.name} ${plugin.manifest.version} ` });
     const state = head.createSpan();
+    const others = createDiv({ cls: "gemini-helper-front-version" });
     const showState = () => {
+      const late = behind(app);
+      others.setText(late?.length ? `NEEDS UPDATE: ${late.join(", ")}` : "");
+      others.toggle(!!late?.length);
+      paint(others, false);
       const { good, words } = versionState(plugin.manifest.version, wanted);
       state.setText(words);
       paint(state, good);
     };
     el.prepend(head);
     const box = createDiv({ cls: "gemini-helper-meter" });
-    head.after(box);
+    head.after(others);
+    others.after(box);
     const fill = drawMeter(box);
     const list = createDiv({ cls: "gemini-helper-today" });
     box.after(list);
@@ -318,12 +331,13 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
   plugin.addCommand({ id: "ready-to-move", name: "Check that files can be moved", icon: "folder-input", callback: () => { filesFor(app); } });
   plugin.addCommand({ id: "open-apply-list", name: "What Claude has ready", icon: "list-checks", callback: open });
   app.workspace.onLayoutReady(() => {
-    void read();
+    void read().then(lookOutside);
+    plugin.registerInterval(window.setInterval(lookOutside, 30 * 60_000));
     // After an update the front page still shows what the old version drew, so draw it again.
     for (const { view } of app.workspace.getLeavesOfType("markdown")) {
       if (view instanceof MarkdownView && view.file?.path === homePath()) view.previewMode.rerender(true);
     }
-    const look = (file: { path: string }) => { if (file.path.endsWith(`/${NOTE}`)) void read(); };
+    const look = (file: { path: string }) => { if (file.path.endsWith(`/${NOTE}`)) void read().then(lookOutside); };
     plugin.registerEvent(app.vault.on("modify", look));
     plugin.registerEvent(app.vault.on("create", look));
     plugin.registerEvent(app.vault.on("delete", look));

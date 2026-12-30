@@ -10,14 +10,17 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
     const words = box.createDiv({ cls: "gemini-helper-meter-words" });
     const left = words.createSpan(), right = words.createSpan();
     const bar = box.createDiv({ cls: "gemini-helper-meter-bar", attr: { role: "button", tabindex: "0", "aria-expanded": "false" } });
+    // Sits right under the middle of the bar, so anyone can see there's more under it.
+    const arrow = box.createDiv({ cls: "gemini-helper-meter-arrow", text: "▼" });
     const list = box.createDiv({ cls: "gemini-helper-meter-list" });
     // Names don't fit inside twelve little pieces, so a tap lists them.
     const flip = () => {
       open = !open;
       list.toggleClass("is-open", open);
+      arrow.setText(open ? "▲" : "▼");
       bar.setAttribute("aria-expanded", String(open));
     };
-    for (const part of [words, bar]) part.addEventListener("click", flip);
+    for (const part of [words, bar, arrow]) part.addEventListener("click", flip);
     bar.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); flip(); } });
     return { words, left, right, bar, list };
   };
@@ -27,7 +30,7 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
     parts ??= build();
     const { left, right, bar, list } = parts;
     const said = summary(jobs);
-    left.setText(`${said.left} ▾`);
+    left.setText(said.left);
     right.setText(said.right);
     bar.setAttribute("aria-label", `${said.left}, ${said.right}. Tap for the list`);
     for (const [name, { piece }] of pieces) if (!jobs.some(job => job.name === name)) { piece.remove(); pieces.delete(name); }

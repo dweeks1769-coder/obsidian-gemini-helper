@@ -1,4 +1,5 @@
 import { normalizePath, TFile, type Plugin } from "obsidian";
+import { behind } from "./others";
 import { claudeFolder } from "./phoneMap";
 import { isNewer } from "./selfUpdate";
 import { parseEngine } from "./wantedUpdate";
@@ -22,7 +23,17 @@ export function addVersionLine({ app, manifest }: Plugin, parent: HTMLElement): 
   line.createSpan({ text: `${manifest.name} ${manifest.version} ` });
   const state = line.createSpan(), how = line.createDiv();
   how.setCssStyles({ color: "var(--text-muted)", fontSize: "var(--font-ui-small)" });
+  const others = parent.createDiv();
+  others.setCssStyles({ paddingBottom: "14px", fontSize: "var(--font-ui-medium)" });
+  others.createSpan({ text: "Other plugins " });
+  const theirs = others.createSpan(), wait = others.createDiv({ text: "Leave these to Claude. Each one gets checked before it goes in." });
+  wait.setCssStyles({ color: "var(--text-muted)", fontSize: "var(--font-ui-small)" });
   const look = async () => {
+    const late = behind(app);
+    others.toggle(!!late);
+    wait.toggle(!!late?.length);
+    theirs.setText(late?.length ? `NEEDS UPDATE: ${late.join(", ")}` : "✅ Up to date");
+    paint(theirs, !late?.length);
     const file = app.vault.getAbstractFileByPath(normalizePath(`${claudeFolder(app)}/Apply List.md`));
     const { good, words } = versionState(manifest.version, file instanceof TFile ? parseEngine(await app.vault.cachedRead(file)) : "");
     state.setText(words);
