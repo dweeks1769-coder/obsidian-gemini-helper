@@ -45,7 +45,7 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
       shown.number.setText(String(index + 1));
       shown.piece.toggleClass("is-done", done);
       shown.fill.setCssStyles({ width: `${filled(job)}%` });
-      list.createDiv({ text: `${done ? "✅" : job.step ? "🔨" : "☐"} ${index + 1}. ${job.name}: ${done ? "done" : `${job.step} of ${job.steps}`}` });
+      list.createDiv({ text: `${done ? "✅" : job.step ? "🔨" : "☐"} ${index + 1}) ${job.name}: ${done ? "done" : `${job.step} of ${job.steps}`}` });
     });
   };
 }
