@@ -74,12 +74,15 @@ export function spotFor(card: Card, spots: Map<string, Spot>): Spot {
 
 export interface Table { width: number; height: number }
 
+/** An open card can hang off either side, as long as this much of it still shows. A wide one would have nowhere to go otherwise. */
+export const SHOWS = 90;
+
 /** Shares turned into pixels, always with enough of the card on the table to grab again. */
 export function toPixels(spot: Spot, table: Table): { left: number; top: number; width: number; tallest: number } {
   const width = spot.small ? TILE : Math.round(limit(spot.width, 0.3, 1) * table.width);
   const [x, y] = spot.small ? [spot.tileX ?? spot.x, spot.tileY ?? spot.y] : [spot.x, spot.y];
   return {
-    left: Math.round(limit(x * table.width, 0, table.width - width)),
+    left: Math.round(spot.small ? limit(x * table.width, 0, table.width - width) : limit(x * table.width, Math.min(0, SHOWS - width), table.width - Math.min(SHOWS, width))),
     top: Math.round(limit(y * table.height, 0, table.height - (spot.small ? TILE : 60))),
     width,
     tallest: Math.round(limit(spot.height ?? TALLEST, 0.15, 1) * table.height),

@@ -9636,7 +9636,8 @@ div:has(> .gemini-helper-front-side) .internal-embed[src*="Dashboard Links"] { m
 /* A long press lifts the card, so it mustn't pick out words or pop up a menu */
 .gemini-helper-card-body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .gemini-helper-card-body :is(input, textarea) { user-select: text; -webkit-user-select: text; }
-.gemini-helper-card-body img { max-width: 100%; border-radius: 6px; }
+/* Held down, an iPhone picks up the picture by itself instead of the card */
+.gemini-helper-card-body img { max-width: 100%; border-radius: 6px; pointer-events: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
 .gemini-helper-card-corner { position: absolute; right: 0; bottom: 0; width: 40px; height: 40px; touch-action: none; cursor: nwse-resize; }
 .gemini-helper-card-corner::after { content: ""; position: absolute; right: 5px; bottom: 5px; width: 11px; height: 11px; border: solid var(--interactive-accent); border-width: 0 3px 3px 0; border-radius: 0 0 5px 0; }
 /* A person fills whatever room the card has */

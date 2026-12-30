@@ -2,15 +2,15 @@ import { Component, MarkdownRenderer, Modal, normalizePath, Notice, setIcon, TFi
 import { PEOPLE, personFiles } from "../rooms/peopleFiles";
 import { MOVES, openPeopleStage, type MoveId } from "../rooms/peopleStage";
 import { claudeFolder } from "./phoneMap";
-import { flicked, freeTile, listed, parseCards, readSpots, spotFor, toPixels, writeSpots, type Card, type Spot, type Step } from "./tableCore";
+import { flicked, freeTile, listed, parseCards, readSpots, SHOWS, spotFor, toPixels, writeSpots, type Card, type Spot, type Step } from "./tableCore";
 
 const TABLE = "Workspace/Table.md";
 const SPOTS = "Workspace/Table Layout.json";
 /** Farther than this and a tap was really a drag. */
 const WOBBLE = 5;
 /** Held this long without moving, anywhere on a card, and it lifts, the way apps do on the Home Screen. Any sooner is a scroll or a spin. */
-const HOLD_MS = 280;
-const STEADY = 9;
+const HOLD_MS = 220;
+const STEADY = 11;
 const SAVE_MS = 1500;
 const PICTURES = { words: "list-checks", note: "notebook-text", person: "person-standing" } as const;
 
@@ -333,8 +333,9 @@ class TableScreen extends Modal {
       const { clientWidth: width, clientHeight: height } = this.table;
       if (moved && !resize) {
         const flick = event.type === "pointerup" ? flicked([...trail, { x: event.clientX, y: event.clientY, at: event.timeStamp }]) : 0;
-        const middle = box.offsetLeft + dx + box.offsetWidth / 2;
-        if (flick || middle < 0 || middle > width) { this.fly(shown, flick || (middle < 0 ? -1 : 1), dx, dy); return; }
+        // Dragged almost all the way off counts as putting it away. Anything less stays where he left it.
+        const left = box.offsetLeft + dx, right = left + box.offsetWidth, edge = from.small ? box.offsetWidth / 2 : SHOWS / 2;
+        if (flick || right < edge || left > width - edge) { this.fly(shown, flick || (right < edge ? -1 : 1), dx, dy); return; }
         const land = (x: number, y: number): Spot => from.small ? { ...from, tileX: x, tileY: y } : { ...from, x, y };
         shown.spot = land((from.small ? from.tileX ?? 0 : from.x) + dx / width, (from.small ? from.tileY ?? 0 : from.y) + dy / height);
         this.place(shown);
