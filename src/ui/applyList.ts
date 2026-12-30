@@ -9,6 +9,7 @@ import { drawMeter } from "./meters";
 import { projectPercent, readJobs, type Job as LiveJob } from "./metersCore";
 import { dueForLook, parseLook, wantsTop } from "./lookNow";
 import { behind, lookAtOthers } from "./others";
+import { wantsScreens } from "./screenWatchCore";
 import { parseWatch, type Watched } from "./othersCore";
 import { claudeFolder } from "./phoneMap";
 import { parsePutIn, type PutIn } from "./putInCore";
@@ -40,7 +41,7 @@ const LOOK_WAIT_MS = 500;
 const pause = (ms: number) => new Promise<void>(resolve => { window.setTimeout(resolve, ms); });
 const why = (error: unknown) => error instanceof Error ? error.message : String(error);
 
-interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void; /** Takes a picture of the screen and sends it, from the very top when asked. */ look: (top: boolean) => void; wants: (version: string, putIn: PutIn[]) => void }
+interface Tools { homePath: () => string | undefined; sync: () => boolean; changed: () => void; /** Takes a picture of the screen and sends it, from the very top when asked. */ look: (top: boolean) => void; /** A picture of each new screen, on or off. */ screens: (on: boolean) => void; wants: (version: string, putIn: PutIn[]) => void }
 
 /** The Roadmap the front page links to, on the page itself or in a note shown inside it. */
 function findRoadmap(app: App, page: string): TFile | null {
@@ -55,7 +56,7 @@ function findRoadmap(app: App, page: string): TFile | null {
 }
 
 /** Everything Claude has ready, on the front page, with one button for all of it. */
-export function registerApplyList(plugin: Plugin, { homePath, sync, changed, look: takePicture, wants }: Tools): { open: () => void; count: () => number; fresh: () => string; safeJobs: Toggle; vaults: () => Vault[] } {
+export function registerApplyList(plugin: Plugin, { homePath, sync, changed, look: takePicture, screens, wants }: Tools): { open: () => void; count: () => number; fresh: () => string; safeJobs: Toggle; vaults: () => Vault[] } {
   const { app } = plugin;
   const cards = new Set<() => void>();
   let jobs: Job[] = [];
@@ -103,6 +104,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
       cheats = readCheats(text);
       watch = parseWatch(text);
       wants(wanted, parsePutIn(text, watch));
+      screens(wantsScreens(text));
       const asked = parseLook(text);
       if (dueForLook({ asked, done: app.loadLocalStorage(LOOK_KEY), now: Date.now(), visible: app.workspace.containerEl.ownerDocument.visibilityState === "visible" })) {
         app.saveLocalStorage(LOOK_KEY, asked);

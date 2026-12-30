@@ -1,4 +1,4 @@
-import { normalizePath, Notice, type App } from "obsidian";
+import { normalizePath, Notice, TFile, type App } from "obsidian";
 import { dueWhileScrolling, holdFor, isExtra, NUDGE, PAUSE_MS, placeOf, SETTLE_MS, toTop } from "./lookNow";
 import { claudeFolder } from "./phoneMap";
 import { snapshot } from "./snapshot";
@@ -65,6 +65,25 @@ export function sendSnapshot(app: App, doc: Document, sync: () => boolean): void
       .catch((error: unknown) => { new Notice(`❌ That snapshot didn't work: ${error instanceof Error ? error.message : String(error)}`, 15_000); })
       .finally(() => { snapping = false; });
   }, 200);
+}
+
+/** One file, drawn over each time, so these never pile up. */
+const SCREEN = "screen-now.jpg";
+/** The screen he just moved to, sent without a word. False when another picture is being taken. */
+export function sendScreen(app: App, doc: Document, sync: () => boolean): boolean {
+  if (snapping) return false;
+  snapping = true;
+  const save = async () => {
+    const picture = await snapshot(doc);
+    const folder = normalizePath(`${claudeFolder(app)}/${FOLDER}`);
+    if (!await app.vault.adapter.exists(folder)) await app.vault.createFolder(folder);
+    const old = app.vault.getAbstractFileByPath(`${folder}/${SCREEN}`);
+    if (old instanceof TFile) await app.vault.modifyBinary(old, picture);
+    else await app.vault.createBinary(`${folder}/${SCREEN}`, picture);
+    sync();
+  };
+  save().catch((error: unknown) => { console.error("Couldn't send the new screen", error); }).finally(() => { snapping = false; });
+  return true;
 }
 
 /** He said "look": a picture of the screen, and another for each screenful while he scrolls, at each pause, and at the bottom. They go out together once the page is still. One banner at the start, and no more after it unless something went wrong (Darren, Dec 30, 2026). With "top", the page goes to the very top first. */

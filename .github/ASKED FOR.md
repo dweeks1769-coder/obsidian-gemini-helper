@@ -15,6 +15,12 @@ Asked: "Do it. So when you do that, it just, if I'm at the bottom of the screen,
 - file src/ui/lookNow.ts
 - file src/ui/sendPicture.ts
 
+"Why can't you take a photograph every time I move to a new chat, a new screen?" "Without me asking." He was asked if he wants it now or on Tweaker Monday. After his yes: "Automatically without me having to ask." and "No, no, first make that. Make it and apply it before we go on."
+
+Asked: "Change it, yes. So yes, do that." (from Darren, Wednesday, Dec 30, 2026, 1:03 PM, on a call)
+- file src/ui/screenWatch.ts
+- file src/ui/screenWatchCore.ts
+
 ## 0.1.155
 His yes to the exact line, "Our plugin makes a copy of the Fallout vault named Tweaker, with Air Sync and Easy Git left out, and it never changes the real one.": "Okay, yes. Yes." (from Darren, Wednesday, Dec 30, 2026, 11:51 AM, on a call). "Yes." to start building it (from Darren, Wednesday, Dec 30, 2026, 11:54 AM, on a call)
 
