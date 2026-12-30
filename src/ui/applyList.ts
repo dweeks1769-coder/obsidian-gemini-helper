@@ -2,6 +2,7 @@ import { getLinkpath, MarkdownRenderChild, MarkdownView, Modal, normalizePath, N
 import { belongsHere, markDone, parseBuffer, parseJobs, ROADMAP, waiting, type Job } from "./applyListCore";
 import { describe as describeRow, hostFor, UNDO_KEY } from "./engineSettings";
 import { apply, check, putBack, readChanges, type Change } from "./engineSettingsCore";
+import { freshLine } from "./freshChat";
 import { nameFrontPage } from "./frontPageName";
 import { drawMeter } from "./meters";
 import { projectPercent, readJobs, type Job as LiveJob } from "./metersCore";
@@ -20,7 +21,7 @@ import { readCheats, readToday, type Today } from "./todayCore";
 import { parseVaults, type Vault } from "./vaultBoxes";
 import { brokenKeys } from "./settings/keyStatus";
 import { DOORS } from "src/core/companions";
-import { endingKeys, FLASH, flashes, paint, parseFlags, SOFT_YELLOW, versionState } from "./versionLine";
+import { endingKeys, paint, parseFlags, SOFT_YELLOW, versionState } from "./versionLine";
 import { parseEngine } from "./wantedUpdate";
 
 const NOTE = "Apply List.md";
@@ -48,7 +49,7 @@ function findRoadmap(app: App, page: string): TFile | null {
 }
 
 /** Everything Claude has ready, on the front page, with one button for all of it. */
-export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wants }: Tools): { open: () => void; count: () => number; safeJobs: Toggle; vaults: () => Vault[] } {
+export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wants }: Tools): { open: () => void; count: () => number; fresh: () => string; safeJobs: Toggle; vaults: () => Vault[] } {
   const { app } = plugin;
   const cards = new Set<() => void>();
   let jobs: Job[] = [];
@@ -276,15 +277,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
       for (const text of needs) others.createDiv({ text });
       // Real colors, because his theme turns every named one green.
       for (const [lines, color] of [[notes, SOFT_YELLOW], [green, "#2ee66b"]] as const) {
-        for (const text of lines) {
-          const words = lines === notes ? `❗ ${text}` : text;
-          const line = others.createDiv({ text: words });
-          line.style.setProperty("color", color, "important");
-          if (lines !== notes || !flashes(text)) continue;
-          line.addClass("gemini-helper-flash", `is-${FLASH}`);
-          line.setAttribute("data-words", words);
-          line.style.setProperty("--flash", color);
-        }
+        for (const text of lines) others.createDiv({ text: lines === notes ? `❗ ${text}` : text }).style.setProperty("color", color, "important");
       }
       others.toggle(needs.length + notes.length + green.length > 0);
       paint(others, false);
@@ -367,5 +360,5 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, wan
     plugin.registerEvent(app.vault.on("delete", look));
   });
   const safeJobs = registerSafeJobs(plugin, { waiting: left, atHome: () => app.workspace.getActiveFile()?.path === homePath(), run: picked => run(picked, true) });
-  return { vaults: () => vaults, open, count: () => left().length, safeJobs };
+  return { vaults: () => vaults, open, count: () => left().length, fresh: () => freshLine(yellow), safeJobs };
 }

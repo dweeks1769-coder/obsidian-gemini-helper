@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { ALL_SETS, buttonName, findSet, isPicture } from "../buttonSymbols";
 
 describe("the button sets", () => {
-  it("starts on the iPhone style", () => {
-    expect(findSet(null).id).toBe("iphone");
-    expect(findSet("a set that's gone").id).toBe("iphone");
-    expect(findSet("shaded").name).toBe("Shaded steel");
+  it("starts on the Shaded steel", () => {
+    expect(findSet(null).id).toBe("shaded");
+    expect(findSet("a set that's gone").id).toBe("shaded");
+    expect(findSet("round").name).toBe("Round, metal rim");
   });
   it("has something for every button in every set", () => {
     for (const { pictures } of ALL_SETS) expect(Object.values(pictures).filter(Boolean)).toHaveLength(7);

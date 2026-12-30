@@ -1,5 +1,5 @@
 // Writes the button pictures into a source file, because only main.js, manifest.json and styles.css reach the phone.
-//   node scripts/bundle-symbols.mjs iphone real realsteel shaded
+//   node scripts/bundle-symbols.mjs shaded realsteel black round
 // The first one is what a phone starts with. The folder assets/symbols/sets has them all: google, iphone, line, md, ms3d, msflat, om, ph, real, realsteel, shaded, soft, tw.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -8,6 +8,8 @@ const sets = {
   real: ["Real 3D, in color", "Our own, made in 3D."],
   realsteel: ["Real 3D, steel", "Our own, made in 3D."],
   shaded: ["Shaded steel", "Our own."],
+  black: ["Black with steel", "Our own."],
+  round: ["Round, metal rim", "Our own."],
 };
 const picked = process.argv.slice(2);
 if (!picked.length || picked.some(id => !sets[id])) throw new Error(`Give one or more of: ${Object.keys(sets).join(", ")}. A set from outside needs its credit added here first.`);

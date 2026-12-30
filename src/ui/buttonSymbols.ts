@@ -5,8 +5,8 @@ export type ButtonName = "House" | "Table" | "Vault" | "Camera" | "Gear" | "Fold
 export interface SymbolSet { id: string; name: string; pictures: Record<ButtonName, string> }
 
 /**
- * Every set he can flip to, by holding the house down ("To be able to change on the fly", Darren, Dec 30, 2026).
- * The first one is where a phone starts: D, the iPhone style, "I really, really love a D."
+ * Every set he can flip to, in this plugin's settings ("To be able to change on the fly", Darren, Dec 30, 2026).
+ * The first one is where a phone starts: "I didn't mean D. I meant C and B." C is shaded steel, and B is real 3D steel.
  */
 export const ALL_SETS: SymbolSet[] = [
   ...SYMBOL_SETS,

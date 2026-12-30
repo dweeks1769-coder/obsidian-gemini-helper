@@ -14,7 +14,10 @@ import { registerApplyList } from "./applyList";
 import { findHomePath } from "./homePath";
 import { registerWantedUpdate } from "./wantedUpdate";
 import { openVaultMenu } from "./vaultBoxes";
-import { ALL_SETS, buttonName, findSet, isPicture } from "./buttonSymbols";
+import { symbolSet, watchSymbolSet } from "./symbolStyle";
+import { addFreshChat } from "./freshChat";
+import { SOFT_YELLOW } from "./versionLine";
+import { buttonName, isPicture } from "./buttonSymbols";
 import { registerWorkbench } from "./workbench";
 import { registerTable } from "./tableScreen";
 import { registerThumbDot } from "./thumbDot";
@@ -288,8 +291,6 @@ function openLinesMenu(plugin: Plugin, at: { x: number; y: number }, parts: Menu
 }
 
 const SPOT_KEY = "gemini-helper-home-button-spot";
-/** Which set of symbols is on the buttons. */
-const SET_KEY = "rpg-engine-symbol-set";
 const VERSION_KEY = "gemini-helper-last-version";
 
 export interface HomeStackActions {
@@ -357,18 +358,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   plugin.addCommand({ id: "send-snapshot", name: "Send Claude a snapshot of this screen", icon: "camera", callback: () => { sendSnapshot(app, activeDocument, () => startSync(app)); } });
   plugin.addCommand({ id: "sync-and-update", name: "Sync and update", icon: "refresh-cw", callback: () => { syncAndUpdate(plugin); } });
   plugin.addRibbonIcon("house", "Go home", goHome);
-  // His set, on this phone. Holding the house down flips it, and every house on every screen changes right then.
-  const symbols = findSet(app.loadLocalStorage(SET_KEY)).pictures;
-  const repaints = new Set<() => void>();
-  const openSets = (at: { x: number; y: number }) => {
-    const menu = new Menu(), now = findSet(app.loadLocalStorage(SET_KEY));
-    for (const set of ALL_SETS) menu.addItem(entry => entry.setTitle(set.name).setChecked(set === now).onClick(() => {
-      app.saveLocalStorage(SET_KEY, set.id);
-      for (const repaint of repaints) repaint();
-      new Notice(`Symbols: ${set.name}.`);
-    }));
-    menu.showAtPosition(at);
-  };
+  const symbols = symbolSet(app).pictures;
   const shortcuts: { icon: string; label: string; act: (at: { x: number; y: number }, home: () => void, doc: Document) => void; twice?: (doc: Document) => void; stay?: boolean; /** Taps open these beside the button, and each one does its own job. */ asks?: Choice[]; /** What holding it down does. */ hold?: (doc: Document) => void; /** Stands beside the house instead of in the column under it. */ beside?: boolean }[] = [
     // Darren's order, from the house down (Dec 29, 2026). The wave may move to the front page one day.
     // These are his names for them (Dec 30, 2026). One word each, so the iPhone's Voice Control hears "Tap Menu". The gear goes by Gear and by Settings.
@@ -444,7 +434,9 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         stack.classList.toggle("sides-right", left < BUTTON + GAP);
       };
       let hideChoices = () => { /* nothing to pick yet */ };
+      const fresh = addFreshChat(doc, SOFT_YELLOW);
       const show = () => {
+        fresh.show(ready.fresh());
         stack.classList.toggle("is-open", open);
         if (!open) hideChoices();
         // The number on the house: how many things Claude has ready.
@@ -456,6 +448,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       const keepOnTop = () => {
         if (!stack.isConnected) doc.body.appendChild(stack);
         if (typeof stack.showPopover === "function" && !stack.matches(":popover-open")) stack.showPopover();
+        fresh.show(ready.fresh());
         place();
       };
       keepOnTop();
@@ -533,20 +526,14 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         if (hold) holds.set(made, () => { foldAll(); hold(doc); });
       }
 
-      holds.set(house, () => {
-        const { left, top } = stack.getBoundingClientRect();
-        foldAll();
-        openSets({ x: left, y: top });
-      });
       const repaint = () => {
-        const { pictures } = findSet(app.loadLocalStorage(SET_KEY));
+        const { pictures } = symbolSet(app);
         for (const button of taps.keys()) {
           const name = buttonName(button.getAttribute("aria-label") ?? "");
           if (name) setFace(button as HTMLElement, pictures[name]);
         }
       };
-      repaints.add(repaint);
-      plugin.register(() => { repaints.delete(repaint); });
+      const unwatchSet = watchSymbolSet(repaint);
       repaint();
 
       // Fingers are followed by hand: iPhones drop the browser's own click when a tap wobbles.
@@ -615,7 +602,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
         if (button) taps.get(button)?.();
       });
       const unwatch = thumb.watch(doc);
-      return { place, keepOnTop, show, remove: () => { unpad(); unwatch(); stack.remove(); } };
+      return { place, keepOnTop, show, remove: () => { unpad(); unwatch(); unwatchSet(); fresh.remove(); stack.remove(); } };
     };
 
     const refresh = () => {

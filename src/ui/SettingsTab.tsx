@@ -3,6 +3,7 @@ import { PluginSettingTab, App, type SettingDefinitionItem } from "obsidian";
 import type { GeminiHelperPlugin } from "src/plugin";
 import type { SettingsContext } from "src/ui/settings/settingsContext";
 import { displayApiSettings } from "src/ui/settings/apiSettings";
+import { displaySymbolSettings } from "src/ui/settings/symbolSettings";
 import { displayCompanionSettings } from "src/ui/settings/companionSettings";
 import { displayWorkspaceSettings } from "src/ui/settings/workspaceSettings";
 import { displayChatSettings } from "src/ui/settings/chatSettings";
@@ -18,6 +19,7 @@ import { displayMcpServersSettings } from "src/ui/settings/mcpServersSettings";
 import { displayAgentPluginSettings } from "src/ui/settings/agentPluginSettings";
 
 const SETTINGS_SECTIONS = [
+  { name: "Symbol style", aliases: ["buttons", "icons"], render: displaySymbolSettings },
   { name: "Gemini API", aliases: ["API key", "plan"], render: displayApiSettings },
   { name: "Companion AIs", aliases: ["Groq", "OpenRouter", "Muse"], render: displayCompanionSettings },
   { name: "Web search", aliases: ["Tavily", "Brave", "検索"], render: displayWebSearchSettings },
