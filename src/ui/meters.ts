@@ -4,7 +4,7 @@ import { filled, going, moving, status, summary, working, WORKING, type Job } fr
 export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
   let parts: { words: HTMLElement; left: HTMLElement; right: HTMLElement; bar: HTMLElement; list: HTMLElement } | undefined;
   let open = false;
-  const pieces = new Map<string, { column: HTMLElement; state: HTMLElement; piece: HTMLElement; fill: HTMLElement; number: HTMLElement; percent: HTMLElement; name: HTMLElement }>();
+  const pieces = new Map<string, { column: HTMLElement; state: HTMLElement; piece: HTMLElement; fill: HTMLElement; number: HTMLElement; percent: HTMLElement }>();
 
   const build = () => {
     const words = box.createDiv({ cls: "gemini-helper-meter-words" });
@@ -44,14 +44,12 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
       if (!shown) {
         const column = createDiv({ cls: "gemini-helper-meter-column" });
         const state = column.createDiv({ cls: "gemini-helper-meter-state" }), piece = column.createDiv({ cls: "gemini-helper-meter-piece" });
-        shown = { column, state, piece, fill: piece.createDiv(), percent: piece.createSpan(), number: piece.createSpan({ cls: "gemini-helper-meter-number" }), name: piece.createSpan({ cls: "gemini-helper-meter-name" }) };
+        shown = { column, state, piece, fill: piece.createDiv(), percent: piece.createSpan(), number: piece.createSpan({ cls: "gemini-helper-meter-number" }) };
         pieces.set(job.name, shown);
       }
       if (bar.children[index] !== shown.column) bar.insertBefore(shown.column, bar.children[index] ?? null);
       // The same number is on its line in the list. One bar by itself doesn't need one.
       shown.number.setText(now.length > 1 ? String(index + 1) : "");
-      // The job's name, big, inside the bar (Darren, Dec 30, 2026).
-      shown.name.setText(job.name);
       // Every section says how far along it is (Darren, Dec 30, 2026).
       shown.percent.setText(`${filled(job)}%`);
       const waits = job.step < job.steps ? job.wait : undefined;

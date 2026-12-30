@@ -2953,16 +2953,14 @@
 .gemini-helper-meter-column > .gemini-helper-meter-state { color: var(--meter) !important; }
 .gemini-helper-meter-column > .gemini-helper-meter-piece { border-color: var(--meter) !important; }
 .gemini-helper-meter-column > .gemini-helper-meter-piece > div { background: var(--meter) !important; }
-.gemini-helper-meter-piece { position: relative; display: flex; align-items: center; min-height: 40px; border: 1px solid var(--interactive-accent); border-radius: 3px; background: var(--background-secondary); overflow: hidden; }
-.gemini-helper-meter-piece > div { position: absolute; inset: 0 auto 0 0; background: var(--interactive-accent); opacity: 0.6; transition: width 0.9s ease-out, opacity 0.9s; }
+.gemini-helper-meter-piece { position: relative; height: 24px; border: 1px solid var(--interactive-accent); border-radius: 3px; background: var(--background-secondary); overflow: hidden; }
+.gemini-helper-meter-piece > div { height: 100%; background: var(--interactive-accent); opacity: 0.6; transition: width 0.9s ease-out, opacity 0.9s; }
 .gemini-helper-meter-piece.is-done > div { opacity: 1; }
 /* See-through yellow over black is mustard, so yellow goes on at full strength */
 :is(.is-hold, .is-yes) > .gemini-helper-meter-piece > div { opacity: 1; }
 /* White with a dark edge, so it reads on an empty piece and a full one */
 .gemini-helper-meter-piece > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 6px; color: #fff; font-size: 13px; font-weight: 700; line-height: 1; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
 .gemini-helper-meter-piece > span.gemini-helper-meter-number { justify-content: flex-start; font-size: 11px; }
-/* The job's name. A long one takes more lines, and the bar gets taller. The right side stays clear for the percent. */
-.gemini-helper-meter-piece > span.gemini-helper-meter-name { position: relative; inset: auto; display: block; padding: 7px 54px 7px 9px; font-size: 17px; line-height: 1.2; overflow-wrap: anywhere; }
 .gemini-helper-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; }
 .gemini-helper-meter-state { display: flex; align-items: center; gap: 4px; height: 18px; }
 .gemini-helper-meter-line { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; }

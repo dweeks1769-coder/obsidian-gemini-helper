@@ -6,6 +6,13 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.145
+His yes to the exact line, "The progress bar goes back to the thin one, with the job's name above it and only the percent inside.": "Yes, yes." (from Darren, Wednesday, Dec 30, 2026, 10:34 AM, on a call)
+
+Asked: "It's supposed to be smaller. What happened to the other one? I like the other one." (from Darren, Wednesday, Dec 30, 2026, 10:34 AM, on a call)
+- file src/ui/meters.ts
+- file styles.source.css
+
 ## 0.1.144
 Asked: "Yeah, it's the progress bar. So is what project is that's there should be something in that bar of letters saying what's being worked on." and "Do what project you're working on in the load bar." (from Darren, Wednesday, Dec 30, 2026, 10:27 and 10:28 AM, on a call)
 - file src/ui/meters.ts
