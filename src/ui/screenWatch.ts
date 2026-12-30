@@ -10,8 +10,8 @@ function screenNow(plugin: Plugin, doc: Document): string {
   const page = workspace.getMostRecentLeaf()?.view.getViewType() ?? "";
   const open = Array.from(doc.querySelectorAll(PARTS), part => part.textContent ?? "").join("|").slice(0, 400);
   const sides = [workspace.leftSplit, workspace.rightSplit].map(side => side.collapsed ? "0" : "1").join("");
-  // The house's own buttons, opened up or put away (Darren, Dec 30, 2026).
-  const house = doc.querySelector(".gemini-helper-home-stack.is-open") ? "1" : "0";
+  // The house's own buttons and the camera's two choices, opened up or put away (Darren, Dec 30, 2026).
+  const house = String(doc.querySelectorAll(".gemini-helper-home-stack.is-open,.gemini-helper-home-choices.is-open").length);
   return [page, workspace.getActiveFile()?.path ?? "", sides, house, open].join("\n");
 }
 
