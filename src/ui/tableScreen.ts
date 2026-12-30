@@ -51,9 +51,9 @@ class TableScreen extends Modal {
     const bar = contentEl.createDiv({ cls: "gemini-helper-table-bar" });
     this.cardsButton = bar.createEl("button", { attr: { "aria-expanded": "false" } });
     this.cardsButton.addEventListener("click", () => { this.showList(!this.list.hasClass("is-open")); });
+    bar.createEl("button", { cls: "gemini-helper-table-close", text: "+", attr: { "aria-label": "Add a card of your own" } }).addEventListener("click", () => { this.addCard(); });
     bar.createEl("button", { text: "Tidy up" }).addEventListener("click", () => { this.tidyUp(); });
     bar.createEl("button", { text: "Shrink all" }).addEventListener("click", () => { this.shrinkAll(); });
-    bar.createEl("button", { cls: "gemini-helper-table-close", text: "+", attr: { "aria-label": "Add a card of your own" } }).addEventListener("click", () => { this.addCard(); });
     // The X on the right end closes it, the way other apps do.
     bar.createEl("button", { cls: "gemini-helper-table-close", text: "✕", attr: { "aria-label": "Close the Workbench" } }).addEventListener("click", () => { this.close(); });
     this.table = contentEl.createDiv({ cls: "gemini-helper-table-top" });
