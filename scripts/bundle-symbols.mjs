@@ -1,5 +1,5 @@
 // Writes one company's button pictures into a source file, because only main.js, manifest.json and styles.css reach the phone.
-//   node scripts/bundle-symbols.mjs ms3d        ms3d, msflat, google, tw, om or line. "apple" puts in none, so the iPhone draws its own.
+//   node scripts/bundle-symbols.mjs ms3d        ms3d, msflat, google, tw, om, ph, md, soft or line. "apple" puts in none, so the iPhone draws its own.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const credits = {
@@ -9,6 +9,9 @@ const credits = {
   google: "Noto Color Emoji by Google, SIL Open Font License 1.1.",
   tw: "Twemoji, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
   om: "OpenMoji, CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/",
+  ph: "Phosphor Icons, MIT License.",
+  md: "Material Symbols by Google, Apache License 2.0.",
+  soft: "Lucide, ISC License, with a soft fill added. The table and the vault are our own, in the same style.",
   line: "Lucide, ISC License. The table and the vault are our own, in the same style.",
 };
 const set = process.argv[2];

@@ -1,4 +1,4 @@
-import math
+import math,re
 from playwright.sync_api import sync_playwright
 from PIL import Image
 import io
@@ -38,11 +38,20 @@ with sync_playwright() as p:
     def er(L,t,cells): return f'<h2><b>{L}</b> {t}</h2><div class=w>'+''.join(f'<div><div class=k>{c}</div>{nm}</div>' for c,nm in zip(cells+[wave],N))+'</div>'
     im=lambda s,x,m:[f'<img src="{u(f"/tmp/em/{s}-{k}.{x}",m)}" width=64 height=64>' for k in K]
     v='image/svg+xml'
-    snap(css+'<h1>Every button, one artist each</h1>'+er('A','Microsoft, 3D',im('ms3d','png','image/png'))+er('B','Microsoft, flat',im('msflat','svg',v))+er('C','Google',[f'<span style="font:54px Noto Color Emoji">{e}</span>' for e in E])+er('D','Twemoji, from Twitter',im('tw','svg',v))+er('E','OpenMoji',im('om','svg',v))+row('F','The line set, in color',B,C.get),'Emoji sets.jpg')
+    col=[C['House'],C['MapTable'],C['Cog'],C['Camera'],C['Gear'],C['Folder']]
+    def duo(L,t,pre):
+        cs=[re.sub(r'<svg ',f'<svg style="width:60px;height:60px;color:{c};fill:{c}" ',re.sub(r' (width|height)="24"','',open(f'/tmp/duo/{pre}-{k}.svg').read()),count=1) for k,c in zip(K,col)]
+        h=er(L,t,cs)
+        return h.replace(wave,re.sub(r'<svg ',f'<svg style="width:60px;height:60px;color:{C["Chat"]};fill:{C["Chat"]}" ',open('/tmp/duo/ph-wave.svg').read(),count=1)) if pre=='ph' else h
+    def soft():
+        r=row('I','F with a soft fill, ours',B,C.get)
+        for c in C.values(): r=r.replace(f'fill="none" stroke="{c}"',f'fill="{c}" fill-opacity=".28" stroke="{c}"')
+        return r
+    snap(css+'<h1>Every button, one artist each</h1>'+er('A','Microsoft, 3D',im('ms3d','png','image/png'))+er('B','Microsoft, flat',im('msflat','svg',v))+er('C','Google',[f'<span style="font:54px Noto Color Emoji">{e}</span>' for e in E])+er('D','Twemoji, from Twitter',im('tw','svg',v))+er('E','OpenMoji',im('om','svg',v))+row('F','The line set, in color',B,C.get)+duo('G','Phosphor, line with a soft fill','ph')+duo('H','Google, two-tone','md')+soft(),'Emoji sets.jpg')
     snap(css+'<h1>One matching set</h1>'+row('A','Straight from the set, green',A,lambda k:G)+row('B','Same style, your cog and a map table',B,lambda k:G)+row('C','Same as B, each its own color',B,C.get),'Matching set.jpg')
     snap(css+'<h1>Better yellows</h1>'+''.join(f'<div class=y style="color:{c}"><b style="color:#fff">{l}</b> {t}<br>❗ PICK: the new symbols, on the Workbench<div class=m style="border-color:{c}"><div style="background:{c}"></div></div></div>' for l,t,c in Y),'Yellows.jpg')
     fr=[Image.open(io.BytesIO(snap(flash(o)))).convert('RGB') for o in(1,0)]
     q=[f.quantize(64) for f in fr]; q[0].save('Fresh chat flash.gif',save_all=True,append_images=q[1:],duration=[600,400],loop=0)
-    s=Image.new('RGB',(2250,1400)); x=0
+    s=Image.new('RGB',(2250,2000)); x=0
     for im in(Image.open('Emoji sets.jpg'),Image.open('Yellows.jpg'),fr[0]): s.paste(im,(x,0));x+=750
     s.paste(fr[1],(1500,500)); s.save('all.png'); b.close()

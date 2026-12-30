@@ -12,5 +12,8 @@ with sync_playwright() as p:
     for i,k in enumerate(K):
         for s,x,m in(('ms3d','png','image/png'),('msflat','svg','image/svg+xml'),('tw','svg','image/svg+xml'),('om','svg','image/svg+xml')): shot(f'<img width=144 height=144 src="{uri(f"/tmp/em/{s}-{k}.{x}",m)}">',f'{s}-{k}')
         shot(f'<span style="font:120px/1 Noto Color Emoji">{E[i]}</span>',f'google-{k}')
+        cl=ns['C'][L[i]]
+        for pre in('ph','md'): shot(re.sub(r'<svg ',f'<svg style="width:144px;height:144px;color:{cl};fill:{cl}" ',re.sub(r' (width|height)="24"','',open(f'/tmp/duo/{pre}-{k}.svg').read()),count=1),f'{pre}-{k}')
+        soft=ns['ic'](L[i],cl,136).replace('width=48 height=48','width=104 height=104').replace('900 17px','900 36px').replace(f'fill="none" stroke="{cl}"',f'fill="{cl}" fill-opacity=".28" stroke="{cl}"'); shot(soft,f'soft-{k}')
         c=ns['ic'](L[i],ns['C'][L[i]],136).replace('width=48 height=48','width=104 height=104').replace('900 17px','900 36px'); shot(c,f'line-{k}')
     b.close()
