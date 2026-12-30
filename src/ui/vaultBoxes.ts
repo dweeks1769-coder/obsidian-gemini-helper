@@ -1,4 +1,5 @@
 import { addIcon, Menu, Notice, type App } from "obsidian";
+import { openVaultCopy } from "./vaultCopy";
 
 export interface Vault { name: string; made: boolean }
 
@@ -51,6 +52,8 @@ export function openVaultMenu(app: App, vaults: Vault[], at: { x: number; y: num
       .setIcon(current ? "check" : null).onClick(() => {
         if (current) new Notice(`You're in ${name} now.`);
         else if (made) window.open(vaultLink(name));
+        // This one starts as a copy of the vault he's in, with the syncing left out (Darren, Dec 30, 2026).
+        else if (name.toLowerCase() === "tweaker") openVaultCopy(app, name);
         else if (Date.now() - (asked.get(name) ?? -Infinity) > ASK_MS) {
           asked.set(name, Date.now());
           new Notice(`${name} isn't made yet. To make it, open this menu and tap ${name} again. This vault closes, and your list of vaults opens.`, ASK_MS);

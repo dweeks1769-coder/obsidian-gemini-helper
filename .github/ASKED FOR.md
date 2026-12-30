@@ -6,6 +6,13 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.155
+His yes to the exact line, "Our plugin makes a copy of the Fallout vault named Tweaker, with Air Sync and Easy Git left out, and it never changes the real one.": "Okay, yes. Yes." (from Darren, Wednesday, Dec 30, 2026, 11:51 AM, on a call). "Yes." to start building it (from Darren, Wednesday, Dec 30, 2026, 11:54 AM, on a call)
+
+Asked: "Okay, so let's make the tweaker vault." (from Darren, Wednesday, Dec 30, 2026, 11:50 AM, on a call)
+- file src/ui/vaultCopy.ts
+- file src/ui/vaultCopyCore.ts
+
 ## 0.1.154
 Asked: "Push the updates. Push the fucking updates. Make a program to push the fucking updates. I'm tired of waiting for updates." "Right now." (from Darren, Wednesday, Dec 30, 2026, about 11:32 AM, on a call)
 - file src/ui/autoSync.ts
