@@ -1,6 +1,6 @@
 import { cameraNow } from "./camera";
 import { cameraFailed, cameraLight, cameraSays, cameraWhen } from "./cameraCore";
-import { AIS, END_CALL, FAILED_SAVE, filled, lists, moving, NOTHING, rolling, type Backlog, type Lane, type Saved, WORK_JOBS, sentence, status, STOPPING, stopped, working, WORKING, type Job } from "./metersCore";
+import { AIS, END_CALL, FAILED_SAVE, filled, lists, moving, NOTHING, rolling, type Backlog, type Lane, type Saved, WORK_JOBS, sentence, status, STOPPING, stopped, TESTING, testing, working, WORKING, type Job } from "./metersCore";
 
 /** One job, one line: "Car test, in progress, updated 30 seconds ago" (Darren, Dec 31, 2026). Only what it's doing gets a color: green moves, yellow waits, purple needs his yes, red is trouble. */
 export function drawLine(box: HTMLElement, job: Job, ai: string): void {
@@ -47,10 +47,16 @@ function drawCamera(box: HTMLElement): void {
 }
 
 /** The boxes he has open. The lines get drawn again every few seconds, so they're remembered here and stay open. */
-const opened = new Set<string>();
+const opened = new Set<string>([AIS[0]]);
 
 /** What's backed up for one AI, numbered, with the short name and its description under it. */
-function drawBox(box: HTMLElement, { backed }: Lane): void {
+function drawBox(box: HTMLElement, { ai, backed, tracks }: Lane): void {
+  // Under Claude: the single track for jobs that touch each other, then the bundle tracks ("the little arrow pops down and everything shows me what it's working on." Darren, Dec 31, 2026).
+  if (ai === AIS[0]) {
+    if (!tracks.length) box.createDiv({ cls: "gemini-helper-job-line", text: NOTHING });
+    for (const { label, job } of tracks) drawLine(box, job, label);
+    return;
+  }
   if (!backed.length) box.createDiv({ cls: "gemini-helper-job-line", text: NOTHING });
   for (const { label, jobs } of backed) {
     box.createDiv({ cls: "gemini-helper-job-line" }).createSpan({ cls: "gemini-helper-job-number", text: `${label}: ${jobs.length}` });
@@ -68,21 +74,21 @@ export function drawTracks(box: HTMLElement, some: Lane[], saved?: Saved): void 
   drawRolling(box, saved);
   for (const lane of some) {
     const { ai, doing, tracks } = lane, isOpen = opened.has(ai);
-    // Claude's lane has no box, so no arrow and nothing to tap.
-    const boxed = ai !== AIS[0];
-    const row = box.createDiv(boxed ? { attr: { role: "button", tabindex: "0", "aria-expanded": String(isOpen) } } : {});
-    row.setCssStyles({ display: "flex", gap: "8px", ...(boxed && { cursor: "pointer" }) });
+    const row = box.createDiv({ attr: { role: "button", tabindex: "0", "aria-expanded": String(isOpen) } });
+    row.setCssStyles({ display: "flex", gap: "8px", cursor: "pointer" });
     const words = row.createDiv();
     words.setCssStyles({ flex: "1 1 0", minWidth: "0" });
-    if (tracks.length) tracks.forEach(({ label, job }, index) => { drawLine(words, job, index ? label : `${ai}: ${label}`); });
+    // Claude's own line is always his testing track.
+    const test = ai === AIS[0] ? testing(saved) : undefined;
+    if (test) drawLine(words, test, `${ai}: ${TESTING}`);
+    else if (ai !== AIS[0] && tracks.length) tracks.forEach(({ label, job }, index) => { drawLine(words, job, index ? label : `${ai}: ${label}`); });
     else {
       const line = words.createDiv({ cls: "gemini-helper-job-line" });
-      line.createSpan({ cls: "gemini-helper-job-number", text: `${ai}: ` });
+      line.createSpan({ cls: "gemini-helper-job-number", text: ai === AIS[0] ? `${ai}: ${TESTING}: ` : `${ai}: ` });
       line.appendText(doing || NOTHING);
     }
     // Once for each AI, under its last line.
     if (WORK_JOBS[ai]) words.lastElementChild?.createDiv({ cls: "gemini-helper-job-role", text: WORK_JOBS[ai] });
-    if (!boxed) continue;
     const arrow = row.createDiv({ cls: "gemini-helper-job-line", text: isOpen ? "▲" : "▼" });
     arrow.setCssStyles({ flex: "none", minWidth: "36px", textAlign: "right" });
     const under = box.createDiv();

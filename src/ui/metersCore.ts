@@ -105,7 +105,7 @@ export function lanes(note: string, short = "", now = Date.now()): Lane[] {
     // "the top line would be a single track, and all the bundle tracks underneath it going at the same time" (Darren, Dec 31, 2026). One job alone is a single.
     const alone = mine.length === 1 ? mine : mine.filter(({ single }) => single), many = mine.filter(job => !alone.includes(job));
     const waiting = rest.filter(job => (boxes.get(job.name) ?? owner(job)) === ai);
-    // Claude's are only in the lists at the bottom ("clear the backlog to Claude.", "There's one that's backed up builds down below that's correct." Darren, Dec 31, 2026).
+    // Claude's waiting jobs are only in the lists at the bottom ("clear the backlog to Claude.", "There's one that's backed up builds down below that's correct." Darren, Dec 31, 2026).
     const groups = ai === AIS[0] ? [] : [{ label: "Backed up", jobs: waiting }];
     return { ai, doing: doing.get(ai) ?? "", tracks: [...alone.map(job => ({ label: SINGLE_TRACK, job })), ...many.map((job, index) => ({ label: `Track ${index + 1}`, job }))], backed: groups.filter(({ jobs }) => jobs.length) };
   });
@@ -123,12 +123,14 @@ export function ago(moved: number | undefined, now = Date.now()): string {
 export const ROLLING_NOTE = "Workspace/Rolling Save.md";
 /** Green while it's running, and red once it stops, with no yellow (yes from Darren, Dec 31, 2026). It's stopped when nothing got saved for seven minutes, the same as every lane, and the call wasn't closed with a waypoint. */
 export const ROLLING_MS = STALLED_MS;
-export interface Saved { at: number; /** The last line is the waypoint, so the call ended the right way. */ closed: boolean; /** When the call's first timer hits, at 30 minutes. */ timer?: number; /** A hard save didn't go through, and none has since. */ failed?: boolean }
+export interface Saved { at: number; /** The last line is the waypoint, so the call ended the right way. */ closed: boolean; /** When the call's first timer hits, at 30 minutes. */ timer?: number; /** A hard save didn't go through, and none has since. */ failed?: boolean; /** The job on Claude's testing track. */ testing?: { name: string; at: number; broke: boolean } }
 /** When it last saved, from the "Saved:" line in its own note. */
 export function readSaved(note: string): Saved | undefined {
   const at = Date.parse(/^Saved:[ \t]*(\S+)[ \t]*$/m.exec(note)?.[1] ?? "");
   const timer = Date.parse(/^Timer:[ \t]*(\S+)[ \t]*$/m.exec(note)?.[1] ?? "");
-  return Number.isNaN(at) ? undefined : { at, ...(!Number.isNaN(timer) && { timer }), ...(/^Failed:[ \t]*\S/m.test(note) && { failed: true }), closed: /\n- WAYPOINT MADE[^\n]*$/.test(note.trimEnd()) };
+  const [, tested = "", broke, name = ""] = /^Testing:[ \t]*(\S+?)( broke)?,[ \t]*(\S.*)$/m.exec(note) ?? [];
+  const testing = name && !Number.isNaN(Date.parse(tested)) ? { name: name.trim(), at: Date.parse(tested), broke: !!broke } : undefined;
+  return Number.isNaN(at) ? undefined : { at, ...(testing && { testing }), ...(!Number.isNaN(timer) && { timer }), ...(/^Failed:[ \t]*\S/m.test(note) && { failed: true }), closed: /\n- WAYPOINT MADE[^\n]*$/.test(note.trimEnd()) };
 }
 /** Everything is saved, so he can hang up right then (yes from Darren, Dec 31, 2026). */
 /** A failed save turns the light red, so it never fails quietly ("Yes, do it." Darren, Dec 31, 2026). */
@@ -142,6 +144,14 @@ export function rolling(saved: Saved | undefined, now = Date.now()): { state: "w
   const over = saved?.timer === undefined ? -1 : (saved.closed ? saved.at : now) - saved.timer;
   const late: Late = over >= HARD_STOP_MS ? "red" : over >= 0 && !saved?.closed ? "yellow" : "";
   return { state, when: ago(saved?.at, now).replace("updated", "saved"), late };
+}
+
+/** "One of Claude's tracks always runs testing, and everything waiting to be tested goes through it nonstop." (yes from Darren, Dec 31, 2026). Red when a test broke, or when it went quiet in the middle of a call. With no call going, there's none, so it never says it's running when it isn't. */
+export const TESTING = "Testing";
+export function testing(saved: Saved | undefined, now = Date.now()): Job | undefined {
+  if (!saved?.testing || rolling(saved, now).state !== "working") return undefined;
+  const { name, at, broke } = saved.testing;
+  return { name, step: 0, steps: 1, moved: at, ...((broke || now - at > STALLED_MS) && { wait: "needs attention" as const }) };
 }
 
 /** One job as one line of text: what it is, what it's doing, and how long since it last moved ("each job is one line", Darren, Dec 31, 2026). */

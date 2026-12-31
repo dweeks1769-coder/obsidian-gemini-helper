@@ -6,6 +6,15 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.206
+Claude's line is always his testing track, with the job being tested. The arrow at the far right drops down what else he's working on: the single track for jobs that touch each other, then the bundle tracks. It starts open. When a test breaks, the line turns red with the words the other lanes already use, "needs attention".
+
+Asked: "Yes." to "One of Claude's tracks always runs testing, and everything waiting to be tested goes through it nonstop." and "every single track that touches each other is in its own track under Claude. And then Claude also can do multiple tracks of bundles underneath that." and "And then the little arrow pops down and everything shows me what it's working on." (from Darren, Thursday, Dec 31, 2026, 1:08 and 1:09 PM, on a call)
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- new Testing
+- new needs attention
+
 ## 0.1.205
 A hard save that fails turns the Rolling Save light red, and it says Failed to save until one goes through. Claude's lane has no box and no arrow anymore, because every job in it is already in the lists at the bottom. The other AIs keep theirs.
 

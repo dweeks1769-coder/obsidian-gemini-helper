@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, backlog, filled, going, lanes, lists, moving, projectPercent, readJobs, readSaved, rolling, rows, sentence, status, summary, WORK_JOBS, working } from "../metersCore";
+import { ago, backlog, filled, going, lanes, lists, moving, projectPercent, readJobs, readSaved, rolling, rows, sentence, status, summary, testing, WORK_JOBS, working } from "../metersCore";
 
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `Now: ${i % 3} of 2, Job ${i}`).join("\n");
 
@@ -85,6 +85,15 @@ describe("the progress bar", () => {
     expect(said(top, 420)).toEqual(["stopped", "saved 7 minutes ago"]);
     expect(said(top.replace("Z\n", "Z\nFailed: yellow: no answer\n"), 40)[0]).toBe("stopped");
     expect(said(`${top}- WAYPOINT MADE, y\n`, 7200)).toEqual(["resting", "saved 2 hours ago"]);
+  });
+  it("shows Claude's testing track, red when a test broke or it went quiet, and nothing after the call", () => {
+    const at = Date.parse("2026-12-31T21:00:00Z"), note = (line: string, end = "") => `Saved: 2026-12-31T21:06:00Z\n${line}\n- a\n${end}`;
+    const said = (text: string, minutes: number) => { const job = testing(readSaved(text), at + minutes * 60_000); return job && [job.name, job.wait]; };
+    expect(said(note("Testing: 2026-12-31T21:05:00Z, A, b"), 7)).toEqual(["A, b", undefined]);
+    expect(said(note("Testing: 2026-12-31T21:05:00Z broke, A"), 7)).toEqual(["A", "needs attention"]);
+    expect(said(note("Testing: 2026-12-31T20:55:00Z, A"), 7)).toEqual(["A", "needs attention"]);
+    expect(said(note("Testing: 2026-12-31T21:05:00Z, A", "- WAYPOINT MADE, x\n"), 7)).toBeUndefined();
+    expect(said(note("Timer: x"), 7)).toBeUndefined();
   });
   it("turns yellow at 30 minutes and red at 45, and never after a call that closed in time", () => {
     const at = Date.parse("2026-12-31T18:00:00Z");
