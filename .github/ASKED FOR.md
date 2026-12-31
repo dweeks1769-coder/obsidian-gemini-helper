@@ -6,6 +6,15 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.174
+The voice switch to the Steward. In the Workshop, press and hold the voice wave under the house until it lights up, then let go. A box opens with one button: tap it and talk, tap it again when done, and she answers out loud in the iPhone's own voice. Her words show in the box too. The microphone is only on between the two taps. One tap and two taps on the wave do what they did before. Saying "I want to talk to Claude" shuts her off. She can't change any notes.
+
+Asked: "Do it. Do it." (from Darren, Wednesday, Dec 30, 2026, about 5:14 PM, on a call), to putting her voice switch on its own track. "Yes." (5:28 PM, same call), to the line "To talk to the Steward, press and hold the voice wave under the house." The design: "I'm saying I want to talk to Quinn. And then you shut off, and I talk to Quinn, and then I say I want to talk to Claude, and then the other one shuts off."
+- file src/core/steward.ts
+- file src/core/stewardTalk.ts
+- file src/ui/homeButton.ts
+- file src/ui/stewardTalk.ts
+
 ## 0.1.173
 Two load bars. Number one says "1 Bundle", for the jobs that don't touch each other, all going together. Number two says "2 Single", for the ones that do touch, taking turns. The words are in the box on the bar, and every job's name shows in blue above it, with its number from the queue. Up to four jobs move at once. One job alone shows as the single. With nothing moving, the bar looks the same as before. (0.1.172 was only for the Tweaker.)
 

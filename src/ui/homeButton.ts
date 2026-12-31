@@ -24,6 +24,7 @@ import { registerThumbDot } from "./thumbDot";
 import { registerTouchPad } from "./touchPad";
 import { registerScreenWatch } from "./screenWatch";
 import { registerSteward } from "./stewardDesk";
+import { openStewardTalk } from "./stewardTalk";
 import { sendLook, sendPicture, sendSnapshot } from "./sendPicture";
 import { registerRooms, type Door } from "../rooms/roomScreen";
 import { testOnce } from "./settings/companionSettings";
@@ -360,6 +361,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     sync: () => startSync(app),
   });
   plugin.addCommand({ id: "go-home", name: "Go home", icon: "house", callback: goHome });
+  plugin.addCommand({ id: "talk-to-steward", name: "Talk to the Steward", icon: "mic", callback: () => { openStewardTalk(plugin); } });
   plugin.addCommand({ id: "send-picture", name: "Send Claude a picture", icon: "image", callback: () => { sendPicture(app, activeDocument, () => startSync(app)); } });
   plugin.addCommand({ id: "send-snapshot", name: "Send Claude a snapshot of this screen", icon: "camera", callback: () => { sendSnapshot(app, activeDocument, () => startSync(app)); } });
   plugin.addCommand({ id: "sync-and-update", name: "Sync and update", icon: "refresh-cw", callback: () => { syncAndUpdate(plugin); } });
@@ -392,6 +394,8 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
       label: "Chat",
       act: run("Voice button", actions.startVoiceCall),
       twice: run("Chat button", actions.openChat),
+      // Claude shuts off, and he talks to her ("A voice switch in the vault", Darren, Dec 30, 2026).
+      hold: () => { openStewardTalk(plugin); },
     },
   ];
 
