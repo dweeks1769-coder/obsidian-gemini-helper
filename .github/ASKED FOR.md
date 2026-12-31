@@ -6,6 +6,12 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.178
+Under QUEUE, the heading "Your QE" moves to the right too, so all three headings line up with the jobs' numbers.
+
+Asked: "Yeah, but after you change the your QE over." (from Darren, Wednesday, Dec 30, 2026, 6:49 PM, on a call)
+- file src/ui/meters.ts
+
 ## 0.1.177
 Under QUEUE, the headings "1 Bundle" and "2 Single" move to the right, so they line up with the jobs' numbers. "Nothing right now" moves with its heading. "Your QE" stays where it is.
 
