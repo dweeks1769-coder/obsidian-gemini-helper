@@ -6,6 +6,11 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.172
+A test build for the Tweaker's door. It's the same as 0.1.171 with a new number, and it only goes in the Tweaker.
+
+Asked: "All right, so do something with a door." "Do it now." (from Darren, Wednesday, Dec 30, 2026, about 5:12 PM, on a call)
+
 ## 0.1.171
 The Tweaker's door. Claude can send a test build straight into the Tweaker Vault, and the Workshop never gets it. It comes from the engine's public page, only while the Tweaker is open on his screen, and it uses no key. Nothing goes back out. Bringing the Tweaker up to date from the Workshop leaves a newer test build alone. Nothing new shows on his screen.
 
