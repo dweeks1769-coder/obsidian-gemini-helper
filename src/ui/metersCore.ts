@@ -30,13 +30,13 @@ export interface Track { label: string; jobs: Job[] }
 export const BUNDLE = "1 Bundle", SINGLE = "2 Single";
 /** "I want to see two, three, or four tracks going at the same time" (Darren, Dec 30, 2026). */
 export const MOST_TRACKS = 4;
-/** What gets a bar: the bundle, the single track, or both. One job alone is a single. With nothing moving, it's the first in the queue, so the queue stays in reach. */
+/** What gets a bar: every job in the bundle has its own ("up to four at once, each with its own bar", yes from Darren, Dec 30, 2026), and the single track has one. One job alone is a single. With nothing moving, it's the first in the queue, so the queue stays in reach. */
 export function going(jobs: Job[]): Track[] {
   const now = jobs.filter(moving);
   if (!now.length) return jobs.slice(0, 1).map(job => ({ label: "", jobs: [job] }));
   if (now.length === 1) return [{ label: SINGLE, jobs: now }];
   const single = now.filter(job => job.single).slice(0, 1), bundle = now.filter(job => !job.single).slice(0, MOST_TRACKS - single.length);
-  return [{ label: BUNDLE, jobs: bundle }, { label: SINGLE, jobs: single }].filter(track => track.jobs.length);
+  return [...bundle.map(job => ({ label: BUNDLE, jobs: [job] })), ...single.map(job => ({ label: SINGLE, jobs: [job] }))];
 }
 
 export const filled = ({ step, steps }: Job): number => Math.round(step / steps * 100);

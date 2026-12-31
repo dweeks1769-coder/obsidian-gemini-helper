@@ -1,6 +1,6 @@
 import { going, filled, moving, status, summary, working, WORKING, type Job } from "./metersCore";
 
-/** One bar for the bundle and one for the single track, one under the other. All of them are under QUEUE. Pieces keep their place, so a change slides instead of blinking. */
+/** One bar for each job in the bundle and one for the single track, one under the other. All of them are under QUEUE. Pieces keep their place, so a change slides instead of blinking. */
 export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
   let parts: { bar: HTMLElement; list: HTMLElement } | undefined;
   let open = false;
@@ -32,16 +32,16 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
     const { bar, list } = parts;
     const now = going(jobs), said = summary(now.flatMap(track => track.jobs)), active = working(jobs);
     bar.setAttribute("aria-label", `${said.left}, ${said.right}. Tap for the list`);
-    for (const [name, { column }] of pieces) if (!now.some(track => track.label === name)) { column.remove(); pieces.delete(name); }
+    for (const [name, { column }] of pieces) if (!now.some(track => track.jobs[0].name === name)) { column.remove(); pieces.delete(name); }
     list.empty();
     now.forEach((track, index) => {
       const [job] = track.jobs, sum = summary(track.jobs);
-      let shown = pieces.get(track.label);
+      let shown = pieces.get(job.name);
       if (!shown) {
         const column = createDiv({ cls: "gemini-helper-meter-column" });
         const state = column.createDiv({ cls: "gemini-helper-meter-state" }), piece = column.createDiv({ cls: "gemini-helper-meter-piece" });
         shown = { column, state, piece, fill: piece.createDiv(), percent: piece.createSpan(), number: piece.createSpan({ cls: "gemini-helper-meter-number" }) };
-        pieces.set(track.label, shown);
+        pieces.set(job.name, shown);
       }
       if (bar.children[index] !== shown.column) bar.insertBefore(shown.column, bar.children[index] ?? null);
       // The number this job has in the queue, big and in the middle, instead of its name (Darren, Dec 30, 2026).

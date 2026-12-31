@@ -6,6 +6,13 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.175
+Every job in the bundle gets its own load bar, with its own name and its own percent, one under the other. Each of those says "1 Bundle" in the box. The single track keeps its one bar, "2 Single", at the bottom. Before this, the bundle had one bar for all its jobs.
+
+Asked: "And I want to see different progression bars." (from Darren, Wednesday, Dec 30, 2026, 5:35 PM, on a call). Then "Yes." (5:36 PM, same call), to the line "Jobs that don't collide run side by side in the Bundle, up to four at once, each with its own bar. Jobs that collide wait their turn on the Single track. Claude sorts them and starts them without asking."
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+
 ## 0.1.174
 The voice switch to the Steward. In the Workshop, press and hold the voice wave under the house until it lights up, then let go. A box opens with one button: tap it and talk, tap it again when done, and she answers out loud in the iPhone's own voice. Her words show in the box too. The microphone is only on between the two taps. One tap and two taps on the wave do what they did before. Saying "I want to talk to Claude" shuts her off. She can't change any notes.
 

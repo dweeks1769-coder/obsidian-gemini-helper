@@ -44,9 +44,9 @@ describe("the progress bar", () => {
     expect(shown("")).toEqual([]);
     expect(shown("Now: 3 of 4 hold, A\nNow: 0 of 4 yes, B")).toEqual([["", "A"]]);
     expect(shown("Now: 3 of 4 hold, A\nNow: 1 of 4, C")).toEqual([["2 Single", "C"]]);
-    expect(shown("Now: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4, C")).toEqual([["1 Bundle", "A", "B", "C"]]);
-    expect(shown("Single: B\nNow: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4, C\nNow: 0 of 4, D\nNow: 0 of 4, E")).toEqual([["1 Bundle", "A", "C", "D"], ["2 Single", "B"]]);
-    expect(summary(going(readJobs("Now: 1 of 4, A\nNow: 3 of 4, B"))[0].jobs).right).toBe("50%");
+    expect(shown("Now: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4, C")).toEqual([["1 Bundle", "A"], ["1 Bundle", "B"], ["1 Bundle", "C"]]);
+    expect(shown("Single: B\nNow: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4, C\nNow: 0 of 4, D\nNow: 0 of 4, E")).toEqual([["1 Bundle", "A"], ["1 Bundle", "C"], ["1 Bundle", "D"], ["2 Single", "B"]]);
+    expect(going(readJobs("Now: 1 of 4, A\nNow: 3 of 4, B")).map(({ jobs }) => summary(jobs).right)).toEqual(["25%", "75%"]);
   });
   it("reads the whole project's number off the Roadmap", () => {
     expect(projectPercent("**BIG PICTURE: about 20%** (3 of the 13 main jobs)\n\n**SMALL AND MEDIUM JOBS: about 60%** (12 of 20)")).toBe("20%");
