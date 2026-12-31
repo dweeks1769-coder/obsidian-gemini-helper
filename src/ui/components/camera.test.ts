@@ -30,12 +30,8 @@ describe("the Camera lane", () => {
     mark = C;
     expect(await heard(back + ASK_MS)).toBe(true);
   });
-  it("says Done for a minute after a picture, then Ready, and stopped only when one failed", () => {
-    expect(cameraSays("ready", undefined)).toBe("Ready");
-    expect(cameraSays("ready", 1000, 2000)).toBe("Done");
-    expect(cameraSays("ready", 1000, 61_000)).toBe("Ready");
-    expect(cameraSays("working", 1000, 2000)).toBe("Ready");
-    expect(cameraSays("stopped", 1000, 2000)).toBe("stopped");
+  it("says Ready, and stopped only when a picture failed", () => {
+    expect([cameraSays("ready"), cameraSays("working"), cameraSays("stopped")]).toEqual(["Ready", "Ready", "stopped"]);
   });
   it("says how long ago the last picture was", () => {
     expect(cameraWhen(1000, 21_000)).toBe("last picture 20 seconds ago");

@@ -36,7 +36,7 @@ function drawCamera(box: HTMLElement): void {
   line.toggleClass("is-stopped", state === "stopped");
   line.createSpan({ cls: "gemini-helper-job-number", text: "Camera " }).createSpan({ cls: state === "stopped" ? "gemini-helper-moving" : "", text: LIGHTS[state] });
   line.appendText(" ");
-  line.createSpan({ cls: "gemini-helper-job-state", text: cameraSays(state, last) });
+  line.createSpan({ cls: "gemini-helper-job-state", text: cameraSays(state) });
   if (when) line.appendText(`, ${when}`);
 }
 

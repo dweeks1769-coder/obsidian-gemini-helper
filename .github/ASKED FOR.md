@@ -6,6 +6,14 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.192
+The Camera lane says "Ready", and "Done" is gone. How long ago the last picture was stays, and it still turns red and says "stopped" when a picture failed.
+
+Asked: "But the done part needs to be taken off." and "Yes." to "Camera shows just Ready, no Done. The last picture time stays, and it goes red if a picture fails." (from Darren, Thursday, Dec 31, 2026, 9:47 and 9:49 AM, on a call)
+- file src/ui/cameraCore.ts
+- file src/ui/meters.ts
+- gone Done
+
 ## 0.1.191
 The Camera lane says "Done" for a minute after a picture went, and "Ready" the rest of the time. "stopped" stays, in red, for a picture that failed. The Rolling Save lane says "Continuous" where it said "working". After the waypoint it still says "resting", and "stopped" stays, in red. How long ago stays on both lanes.
 
