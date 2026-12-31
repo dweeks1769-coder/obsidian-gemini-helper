@@ -6,6 +6,17 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.171
+The Tweaker's door. Claude can send a test build straight into the Tweaker Vault, and the Workshop never gets it. It comes from the engine's public page, only while the Tweaker is open on his screen, and it uses no key. Nothing goes back out. Bringing the Tweaker up to date from the Workshop leaves a newer test build alone. Nothing new shows on his screen.
+
+Asked: "Do it." (from Darren, Wednesday, Dec 30, 2026, about 5:11 PM, on a call), to the line "While the Steward gets built, Claude works out a one-way way to send builds into the Tweaker Vault." Then "All right, so do something with a door." "And it's a separate track." "Do it now."
+- file .github/workflows/afterfall.yml
+- file src/ui/bell.ts
+- file src/ui/selfUpdate.ts
+- file src/ui/tweakerDoor.ts
+- file src/ui/vaultPush.ts
+- file src/ui/wantedUpdate.ts
+
 ## 0.1.170
 When two or three jobs are moving at once, each one gets its own load bar, one under the other, the same thickness as now. With one job moving, there's one bar, the same as before.
 

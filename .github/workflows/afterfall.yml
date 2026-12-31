@@ -2,7 +2,7 @@ name: RPG Engine build
 
 on:
   push:
-    branches: [afterfall]
+    branches: [afterfall, tweaker]
   workflow_dispatch:
 
 jobs:
@@ -34,5 +34,12 @@ jobs:
           if gh release view "$VERSION" >/dev/null 2>&1; then
             echo "$VERSION already published"
           else
-            gh release create "$VERSION" main.js manifest.json styles.css --target "$GITHUB_SHA" --title "RPG Engine $VERSION" --notes "Floating house: one tap opens shortcuts, two taps go home. Fixes hidden buttons on phones. Test build: holds her voice, checks her words against the Stop words list in Call settings, and makes her redo a sentence that uses one (three strikes, then it is up to you)."
+            # A build for the Tweaker is a test, so it never counts as the newest one, and the Workshop never gets it.
+            gh release create "$VERSION" ${{ github.ref_name == 'tweaker' && '--prerelease' || '' }} main.js manifest.json styles.css --target "$GITHUB_SHA" --title "RPG Engine $VERSION" --notes "Floating house: one tap opens shortcuts, two taps go home. Fixes hidden buttons on phones. Test build: holds her voice, checks her words against the Stop words list in Call settings, and makes her redo a sentence that uses one (three strikes, then it is up to you)."
           fi
+      # The Tweaker looks for a branch named after the version, so this goes last, once everything's there to download.
+      - name: Put it at the Tweaker's door
+        if: github.ref_name == 'tweaker'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: git push origin "HEAD:refs/heads/tweaker-build/$(node -p "require('./manifest.json').version")"

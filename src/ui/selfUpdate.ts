@@ -15,12 +15,12 @@ export function isNewer(candidate: string, current: string): boolean {
 
 export interface Files { "main.js": string; "styles.css": string; "manifest.json": string }
 
-/** Downloads everything and checks it before anything is written, so a dropped connection can't leave half a plugin. */
-export async function download(get: (url: string) => Promise<string>, id: string, current: string, now: number): Promise<{ version: string; files?: Files }> {
+/** Downloads one version, or the newest when none is named. Downloads everything and checks it before anything is written, so a dropped connection can't leave half a plugin. */
+export async function download(get: (url: string) => Promise<string>, id: string, current: string, now: number, exact = ""): Promise<{ version: string; files?: Files }> {
   // The time on the end asks for a fresh copy instead of one the phone remembers.
-  const manifest = await get(`${RELEASES}/latest/download/manifest.json?t=${now}`);
+  const manifest = await get(`${RELEASES}/${exact ? `download/${exact}` : "latest/download"}/manifest.json?t=${now}`);
   const { id: foundId, version } = JSON.parse(manifest) as { id?: unknown; version?: unknown };
-  if (foundId !== id || typeof version !== "string" || !numbers(version)) throw new Error("The update on GitHub doesn't look right.");
+  if (foundId !== id || typeof version !== "string" || !numbers(version) || (exact && version !== exact)) throw new Error("The update on GitHub doesn't look right.");
   if (!isNewer(version, current)) return { version: current };
   const main = await get(`${RELEASES}/download/${version}/main.js`);
   const styles = await get(`${RELEASES}/download/${version}/styles.css`);
@@ -44,7 +44,7 @@ export async function untilClear(clear: () => boolean, wait: () => Promise<void>
 }
 
 /** Gets the newest version of this plugin and restarts it, once `clear` says nothing would be lost. Returns what happened, in plain words. */
-export async function updateSelf(plugin: Plugin, clear: () => boolean = () => true): Promise<string> {
+export async function updateSelf(plugin: Plugin, clear: () => boolean = () => true, exact = ""): Promise<string> {
   const { app, manifest } = plugin;
   const { plugins } = app as App & { plugins?: Plugins };
   if (running) return "Already looking for an update.";
@@ -52,7 +52,7 @@ export async function updateSelf(plugin: Plugin, clear: () => boolean = () => tr
   const step = (words: string) => { app.saveLocalStorage(STEP_KEY, stepLine(manifest.version, words, new Date())); };
   try {
     step("Downloading");
-    const { version, files } = await download(async url => (await requestUrl({ url })).text, manifest.id, manifest.version, Date.now());
+    const { version, files } = await download(async url => (await requestUrl({ url })).text, manifest.id, manifest.version, Date.now(), exact);
     if (!files) { app.saveLocalStorage(STEP_KEY, null); return `You have the newest version, ${version}.`; }
     step(`Got ${version}, waiting for a clear screen`);
     await untilClear(clear, () => new Promise(resolve => { window.setTimeout(resolve, 1000); }));

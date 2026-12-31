@@ -10,6 +10,7 @@ export const LONGEST_WAIT_MS = 2 * 60_000;
 /** Git's way of writing a line: how long it is, then the line. */
 const line = (text: string) => (text.length + 4).toString(16).padStart(4, "0") + text;
 /** Git's own question for "where is this branch now", for one branch. */
+export const questionFor = (branches: string) => `${line("command=ls-refs\n")}0001${line(`ref-prefix refs/heads/${branches}\n`)}0000`;
 export const QUESTION = `${line("command=ls-refs\n")}0001${line("ref-prefix refs/heads/bell\n")}0000`;
 
 /** The bell's mark. Claude puts a new one there after each save, so a different mark means something is ready. */
@@ -19,10 +20,12 @@ export function parseBell(answer: string): string {
 
 export const waitAfter = (misses: number): number => Math.min(LISTEN_MS * 2 ** misses, LONGEST_WAIT_MS);
 
-async function ask(): Promise<string> {
-  const { status, text } = await requestUrl({ url: PAGE, method: "POST", contentType: "application/x-git-upload-pack-request", headers: { "Git-Protocol": "version=2" }, body: QUESTION, throw: false });
-  return status === 200 ? parseBell(text) : "";
+/** What GitHub says back, or nothing when it won't answer. */
+export async function askPage(question: string): Promise<string> {
+  const { status, text } = await requestUrl({ url: PAGE, method: "POST", contentType: "application/x-git-upload-pack-request", headers: { "Git-Protocol": "version=2" }, body: question, throw: false });
+  return status === 200 ? text : "";
 }
+const ask = async () => parseBell(await askPage(QUESTION));
 
 /** Listens for the bell. Call it often: it only asks when it's time, and says true once for each new ring. */
 export function makeListener(hear: () => Promise<string> = ask): (now: number) => Promise<boolean> {

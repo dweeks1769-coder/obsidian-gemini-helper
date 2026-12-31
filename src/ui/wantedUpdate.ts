@@ -3,6 +3,8 @@ import { claudeFolder } from "./phoneMap";
 import { putInUpdates } from "./putIn";
 import type { PutIn } from "./putInCore";
 import { isNewer, STEP_KEY, updateSelf } from "./selfUpdate";
+import { makeDoor } from "./tweakerDoor";
+import { isTweaker } from "./vaultBoxes";
 
 /** Between tries, so a phone with no signal doesn't keep asking. */
 export const RETRY_MS = 3 * 60_000;
@@ -41,6 +43,9 @@ export function registerWantedUpdate(plugin: Plugin, documents: () => Set<Docume
   let lastTry = 0;
   let lastTouch = Date.now();
   for (const type of ["pointerdown", "touchmove", "input"] as const) plugin.registerDomEvent(doc, type, () => { lastTouch = Date.now(); }, true);
+  // Only the Tweaker has a door. Every other vault waits for Claude's note.
+  const door = isTweaker(app.vault.getName()) ? makeDoor() : undefined;
+  let atDoor = "";
   let stopped = false;
   plugin.register(() => { stopped = true; });
   const isBusy = () =>
@@ -55,13 +60,15 @@ export function registerWantedUpdate(plugin: Plugin, documents: () => Set<Docume
   };
   plugin.registerInterval(window.setInterval(() => {
     const now = Date.now();
-    if (!dueForWanted({ wanted, current: manifest.version, now, lastTry, lastTouch, visible: doc.visibilityState === "visible", busy: isBusy() })) {
+    if (door && doc.visibilityState === "visible") void door(now).then(version => { atDoor = version; });
+    const fromDoor = !!atDoor && (!wanted || isNewer(atDoor, wanted));
+    if (!dueForWanted({ wanted: fromDoor ? atDoor : wanted, current: manifest.version, now, lastTry, lastTouch, visible: doc.visibilityState === "visible", busy: isBusy() })) {
       // One restart at a time, and the engine goes first.
       if (others.length && !isNewer(wanted, manifest.version) && clear()) void putInUpdates(app, others, clear, words => { new Notice(words, 10_000); }).catch((error: unknown) => { console.error("Couldn't put an update in", error); });
       return;
     }
     lastTry = now;
-    updateSelf(plugin, clear).then(message => { new Notice(message, 10_000); }, (error: unknown) => { console.error("Couldn't get the new version", error); });
+    updateSelf(plugin, clear, fromDoor ? atDoor : "").then(message => { new Notice(message, 10_000); }, (error: unknown) => { console.error("Couldn't get the new version", error); });
   }, 2000));
   return (version, putIn) => { wanted = version; others = putIn; };
 }

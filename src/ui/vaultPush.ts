@@ -1,4 +1,5 @@
 import { Notice, type App } from "obsidian";
+import { isNewer } from "./selfUpdate";
 import { phoneFiles, PROBE } from "./vaultCopy";
 import { changedSince, freshMarks, programs, pushTo } from "./vaultPushCore";
 import { besideThis } from "./vaultSaveCore";
@@ -18,9 +19,17 @@ export async function updateThenOpen(app: App, folder: string, open: () => void)
     const marks = freshMarks(app.loadLocalStorage(KEY)), began = Date.now();
     const now = new Date(began), day = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()} ${now.getHours()}.${String(now.getMinutes()).padStart(2, "0")}`;
     const tools: string[] = [];
+    const version = async (read: () => Promise<ArrayBuffer>): Promise<string> => {
+      try { return String((JSON.parse(new TextDecoder().decode(await read())) as { version?: unknown }).version); } catch { return ""; }
+    };
+    const ahead = new Map<string, boolean>();
     for (const path of programs(configDir, (await adapter.list(`${configDir}/plugins`)).folders)) {
       // A plugin the Tweaker doesn't have stays out of it.
-      if (await adapter.exists(path) && await phone.exists(`${place}/${path.slice(0, path.lastIndexOf("/"))}`)) tools.push(path);
+      const home = path.slice(0, path.lastIndexOf("/")), manifest = `${home}/manifest.json`;
+      if (!await adapter.exists(path) || !await phone.exists(`${place}/${home}`)) continue;
+      // A newer test build that came in the Tweaker's own door stays there.
+      if (!ahead.has(home)) ahead.set(home, isNewer(await version(() => phone.readBinary(`${place}/${manifest}`)), await version(() => adapter.readBinary(manifest))));
+      if (!ahead.get(home)) tools.push(path);
     }
     const notes = changedSince(app.vault.getFiles().map(({ path, stat }) => ({ path, mtime: stat.mtime })), marks.at);
     await pushTo(phone, place, path => adapter.readBinary(path), notes, tools, marks, day);
