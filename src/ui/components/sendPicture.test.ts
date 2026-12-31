@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { fit, pictureName } from "../sendPicture";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { carry, fit, pictureName } from "../sendPicture";
 import { boxWords, plain } from "../snapshot";
 
 describe("sending a picture", () => {
@@ -11,6 +11,24 @@ describe("sending a picture", () => {
     const when = new Date(2026, 11, 29, 5, 6, 7);
     expect(pictureName(when, 0)).toBe("2026-12-29 050607.jpg");
     expect(pictureName(when, 1)).toBe("2026-12-29 050607 2.jpg");
+  });
+});
+
+describe("taking a picture to his Claude chat", () => {
+  beforeAll(() => { vi.stubGlobal("window", globalThis); });
+  afterAll(() => { vi.unstubAllGlobals(); });
+  it("opens Claude only after the copy is done", async () => {
+    const order: string[] = [];
+    const went = await carry(async () => { await Promise.resolve(); order.push("copied"); }, () => { order.push("opened"); });
+    expect(went).toBe(true);
+    expect(order).toEqual(["copied", "opened"]);
+  });
+  it("stays put when the phone says no, or never answers", async () => {
+    let opened = 0;
+    const open = () => { opened++; };
+    expect(await carry(() => Promise.reject(new Error("no")), open)).toBe(false);
+    expect(await carry(() => new Promise(() => { /* never */ }), open, 10)).toBe(false);
+    expect(opened).toBe(0);
   });
 });
 

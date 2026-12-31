@@ -21,8 +21,8 @@ export function pictureName(when: Date, index: number): string {
   return `${when.getFullYear()}-${two(when.getMonth() + 1)}-${two(when.getDate())} ${two(when.getHours())}${two(when.getMinutes())}${two(when.getSeconds())}${index ? ` ${index + 1}` : ""}.jpg`;
 }
 
-/** Drawn again as a plain JPEG, which also drops the place and time a phone hides inside its photos. */
-async function shrink(doc: Document, file: File): Promise<ArrayBuffer> {
+/** Drawn again, which also drops the place and time a phone hides inside its photos. */
+async function redraw(doc: Document, file: File, type: string): Promise<Blob> {
   const url = URL.createObjectURL(file);
   try {
     const picture = doc.createElement("img");
@@ -34,11 +34,13 @@ async function shrink(doc: Document, file: File): Promise<ArrayBuffer> {
     const canvas = doc.createElement("canvas");
     Object.assign(canvas, fit(picture.naturalWidth, picture.naturalHeight));
     canvas.getContext("2d")?.drawImage(picture, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>(resolve => { canvas.toBlob(resolve, "image/jpeg", 0.85); });
+    const blob = await new Promise<Blob | null>(resolve => { canvas.toBlob(resolve, type, 0.85); });
     if (!blob) throw new Error("the picture came out empty");
-    return await blob.arrayBuffer();
+    return blob;
   } finally { URL.revokeObjectURL(url); }
 }
+
+async function shrink(doc: Document, file: File): Promise<ArrayBuffer> { return (await redraw(doc, file, "image/jpeg")).arrayBuffer(); }
 
 /** Puts finished pictures in the folder Claude looks in, and sends them. Quiet: says nothing when they went, only when they still need a tap. */
 async function deliver(app: App, pictures: (() => Promise<ArrayBuffer>)[], sync: () => boolean, one: string, quiet = false): Promise<void> {
@@ -175,10 +177,44 @@ function pick(doc: Document, picked: (files: File[]) => void): void {
   input.click();
 }
 
-/** Opens his photos, and puts what he picks where Claude can see it. Nothing is sent until he picks. */
+/** Copies first, and opens Claude only once the copy is really there. A phone that never answers counts as a no. */
+export async function carry(copy: () => Promise<unknown>, open: () => void, wait = 5000): Promise<boolean> {
+  let timer = 0;
+  try {
+    await Promise.race([copy(), new Promise((_, reject) => { timer = window.setTimeout(() => { reject(new Error("no answer")); }, wait); })]);
+  } catch { return false; } finally { window.clearTimeout(timer); }
+  open();
+  return true;
+}
+
+/** One tap copies the picture and opens the Claude app, which comes back to the chat he had open. Claude has no link that takes a picture, so he pastes it there himself. The phone only lets a page copy right after a tap, so it can't go by itself. */
+async function offerChat(doc: Document, file: File, more: boolean): Promise<void> {
+  const picture = await redraw(doc, file, "image/png");
+  const win = doc.defaultView ?? window;
+  const words = doc.createDocumentFragment();
+  words.append(Object.assign(doc.createElement("div"), { textContent: `Tap the button. Then in Claude, hold the message box, tap Paste, and send.${more ? " Only the first picture gets copied." : ""}` }));
+  const button = Object.assign(doc.createElement("button"), { className: "mod-cta", textContent: "Put it in my Claude chat" });
+  words.append(button);
+  const notice = new Notice(words, 60_000);
+  button.addEventListener("click", event => {
+    event.stopPropagation();
+    button.disabled = true;
+    void carry(
+      async () => { await win.navigator.clipboard.write([new ClipboardItem({ "image/png": picture })]); },
+      () => { win.open("claude://"); },
+    ).then(went => {
+      notice.hide();
+      if (!went) new Notice("❌ The phone wouldn't copy that picture. It still went to your vault. Tell Claude: I sent a picture.", 15_000);
+    });
+  });
+}
+
+/** Opens his photos. What he picks goes where Claude can see it, and one more tap takes it to the chat he's in. Nothing is sent until he picks. */
 export function sendPicture(app: App, doc: Document, sync: () => boolean): void {
   pick(doc, files => {
-    deliver(app, files.map(file => () => shrink(doc, file)), sync, "picture").catch((error: unknown) => { new Notice(`❌ That picture didn't go: ${error instanceof Error ? error.message : String(error)}`, 15_000); });
+    const failed = (error: unknown) => { new Notice(`❌ That picture didn't go: ${error instanceof Error ? error.message : String(error)}`, 15_000); };
+    deliver(app, files.map(file => () => shrink(doc, file)), sync, "picture", true).catch(failed);
+    offerChat(doc, files[0], files.length > 1).catch(failed);
   });
 }
 

@@ -6,6 +6,16 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.179
+Camera, then Photo: after he picks a picture, one button copies it and opens the Claude app, on the chat he had open. He pastes it there and sends. The picture still goes to his vault too, like before. From Claude: the Claude widget does this without a paste, but no link into the Claude app was found that takes a picture, so the paste is the one extra step.
+
+Asked: "So basically, when I tap that, it goes to my photo library, and then I hit select and copy. It doesn't go to a new chat, it goes to the present chat. That's the function I want in Obsidian. Under the photograph thing." "Do it now." (from Darren, Thursday, Dec 31, 2026, 5:48 AM, on a call)
+- file src/ui/sendPicture.ts
+- new no answer
+- new Tap the button. Then in Claude, hold the message box, tap Paste, and send.${more ? " Only the first picture gets copied." : ""}
+- new Put it in my Claude chat
+- new ❌ The phone wouldn't copy that picture. It still went to your vault. Tell Claude: I sent a picture.
+
 ## 0.1.178
 Under QUEUE, the heading "Your QE" moves to the right too, so all three headings line up with the jobs' numbers.
 
