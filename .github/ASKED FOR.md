@@ -6,6 +6,17 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.195
+The Rolling Save lane watches the call's timer. When everything's saved, it says "Stopping Point", with the white light, where it said "resting". When the timer hits, its light and letters turn red. Once the last save lands after that, it says "Stopping Point" in red, and under it, "You should end the call".
+
+Asked: "Yeah, rolling save should be tied in with the timer. So when the timer hits, the rolling save letters go red, and then it says stopping point, and then under that says you should end the call." and "yes" to "When the call timer goes off, Rolling Save turns red and says Stopping Point, and under it, You should end the call." and "Okay. Is yes, for now, yeah. So get that done." to Claude saving his last words first, before Stopping Point shows. (from Darren, Thursday, Dec 31, 2026, 10:06 and 10:07 AM, on a call)
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- file styles.css
+- file styles.source.css
+- new Stopping Point
+- new You should end the call
+
 ## 0.1.194
 When a picture Claude asked for fails, or the quiet picture of a new screen fails, the Camera tries once more by itself a second and a half later. It turns red only when the second try fails too.
 

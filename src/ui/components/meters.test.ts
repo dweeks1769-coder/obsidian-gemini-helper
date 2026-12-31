@@ -76,11 +76,20 @@ describe("the progress bar", () => {
   });
   it("turns the Rolling Save lane red when it stops, and rests it after the waypoint", () => {
     const at = Date.parse("2026-12-31T17:11:58Z"), top = "# ROLLING SAVE\n\nSaved: 2026-12-31T17:11:58Z\n- WAYPOINT MADE, x\n- a line\n";
-    const said = (note: string, seconds: number) => Object.values(rolling(readSaved(note), at + seconds * 1000));
-    for (const odd of ["", "Saved: never", "Saved:"]) expect(Object.values(rolling(readSaved(odd)))).toEqual(["resting", ""]);
+    const said = (note: string, seconds: number) => Object.values(rolling(readSaved(note), at + seconds * 1000)).slice(0, 2);
+    for (const odd of ["", "Saved: never", "Saved:"]) expect(Object.values(rolling(readSaved(odd)))).toEqual(["resting", "", false]);
     expect(said(top, 40)).toEqual(["working", "saved 40 seconds ago"]);
     expect(said(top, 420)).toEqual(["stopped", "saved 7 minutes ago"]);
     expect(said(`${top}- WAYPOINT MADE, y\n`, 7200)).toEqual(["resting", "saved 2 hours ago"]);
+  });
+  it("turns red when the call's timer hits, and never after a call that closed in time", () => {
+    const at = Date.parse("2026-12-31T18:00:00Z");
+    const late = (timer: string, end: string, seconds: number) => { const { state, late } = rolling(readSaved(`Saved: 2026-12-31T18:00:00Z\nTimer: ${timer}\n- a line\n${end}`), at + seconds * 1000); return [state, late]; };
+    expect(late("2026-12-31T18:01:00Z", "", 59)).toEqual(["working", false]);
+    expect(late("2026-12-31T18:01:00Z", "", 60)).toEqual(["working", true]);
+    expect(late("2026-12-31T18:01:00Z", "- WAYPOINT MADE, x\n", 7200)).toEqual(["resting", false]);
+    expect(late("2026-12-31T17:59:00Z", "- WAYPOINT MADE, x\n", 5)).toEqual(["resting", true]);
+    expect(late("never", "", 60)).toEqual(["working", false]);
   });
   it("puts parked jobs under QUEUE, by AI, and gives Darren a list of his own", () => {
     const shown = (note: string) => lists(readJobs(note)).map(({ label, jobs }) => [label, ...jobs.map(({ name }) => name)]);

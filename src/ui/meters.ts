@@ -1,6 +1,6 @@
 import { cameraNow } from "./camera";
 import { cameraFailed, cameraLight, cameraSays, cameraWhen } from "./cameraCore";
-import { EMPTY, filled, lists, moving, NOTHING, rolling, type Saved, rows, sentence, status, stopped, working, WORKING, type Job } from "./metersCore";
+import { EMPTY, END_CALL, filled, lists, moving, NOTHING, rolling, type Saved, rows, sentence, status, STOPPING, stopped, working, WORKING, type Job } from "./metersCore";
 
 /** One job, one line: "Car test, in progress, updated 30 seconds ago" (Darren, Dec 31, 2026). Only what it's doing gets a color: green moves, yellow waits, purple needs his yes, red is trouble. */
 export function drawLine(box: HTMLElement, job: Job, ai: string): void {
@@ -17,16 +17,19 @@ export function drawLine(box: HTMLElement, job: Job, ai: string): void {
 
 /** The Rolling Save lane, with a steady green light while it's working, and a flashing red one when it stopped ("Some light, something.", Darren, Dec 31, 2026). */
 function drawRolling(box: HTMLElement, saved: Saved | undefined): void {
-  const { state, when } = rolling(saved);
+  const { state, when, late } = rolling(saved);
   const line = box.createDiv({ cls: "gemini-helper-job-line" });
-  line.toggleClass("is-resting", state === "resting");
+  line.toggleClass("is-resting", state === "resting" && !late);
+  line.toggleClass("is-late", late);
   line.toggleClass("is-stopped", state === "stopped");
   // The light goes in front of "Save", so "Rolling" lines up with the names under it.
   const name = line.createSpan({ cls: "gemini-helper-job-number", text: "Rolling " });
-  name.createSpan({ cls: state === "stopped" ? "gemini-helper-moving" : "", text: { working: "🟢", stopped: "🔴", resting: "⚪" }[state] });
+  name.createSpan({ cls: state === "stopped" ? "gemini-helper-moving" : "", text: { working: "🟢", stopped: "🔴", resting: "⚪" }[late ? "stopped" : state] });
   name.appendText(" Save: ");
-  line.createSpan({ cls: "gemini-helper-job-state", text: state === "working" ? "Continuous" : state });
+  line.createSpan({ cls: "gemini-helper-job-state", text: { working: "Continuous", stopped: "stopped", resting: saved ? STOPPING : "resting" }[state] });
   if (when) line.appendText(`, ${when}`);
+  // "and then under that says you should end the call" (Darren, Dec 31, 2026).
+  if (late && state === "resting") line.createDiv({ cls: "gemini-helper-job-state", text: END_CALL });
 }
 
 /** The Camera lane, on top of Rolling Save ("Make another right above rolling save is the camera thing.", Darren, Dec 31, 2026). It turns red only when a picture really failed. */
