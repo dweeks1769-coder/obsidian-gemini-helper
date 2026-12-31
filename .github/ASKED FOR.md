@@ -6,6 +6,33 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.200
+Once the waypoint is saved, Rolling Save goes red and says Stopping Point, with You should end the call under it. It was white before.
+
+Asked: "It should turn red to hit me." and "When the save is complete, it should go red." and "Yes. Do it now." to "When the save is complete, Rolling Save goes red, so Darren knows to hang up." (from Darren, Thursday, Dec 31, 2026, 11:00 AM, on a call)
+- file src/core/gemmaNames.ts
+- file src/core/steward.ts
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- file src/ui/stewardDesk.ts
+- file styles.source.css
+- gone \n\nYour name is ${name}. There are two Gemmas, B-Gemma and L-Gemma. When Darren says ${name}, ${letter} Gemma or ${letter}G, he's talking to you. When he says ${other}, he means the other one, so never answer as her. A machine may write Gemma down as Gamma.
+- new there's no key for it yet
+- new Content-Type
+- new the phone couldn't reach it
+- new it answered, but with no words
+- new Big
+- new L-Gemma, Little Gemma or LG
+- new Little
+- new B-Gemma, Big Gemma or BG
+- new \n\nYour name is ${name}. There are two Gemmas, B-Gemma and L-Gemma. When Darren says ${name}, ${letter} Gemma, ${size} Gemma or ${letter}G, he's talking to you. When he says ${other}, he means the other one, so never answer as her. A machine may write Gemma down as Gamma.
+- new Intellect-4
+- new - ${typeof web.title === "string" ? web.title : "a page"}: ${web.uri}
+- new Flash-Lite
+- new Co-pilot
+- new Steward
+- new Handyman
+
 ## 0.1.199
 Each Gemma answers to two more names: Big Gemma and BG for the big one, Little Gemma and LG for the little one. Those are instructions to her, not words on his screen.
 

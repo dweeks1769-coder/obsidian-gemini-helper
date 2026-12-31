@@ -17,7 +17,9 @@ export function drawLine(box: HTMLElement, job: Job, ai: string): void {
 
 /** The Rolling Save lane, with a steady green light while it's working, and a flashing red one when it stopped ("Some light, something.", Darren, Dec 31, 2026). */
 function drawRolling(box: HTMLElement, saved: Saved | undefined): void {
-  const { state, when, late } = rolling(saved);
+  const { state, when, late: timer } = rolling(saved);
+  // "When the save is complete, it should go red." (Darren, Dec 31, 2026). It was white before.
+  const late = state === "resting" && saved?.closed ? "red" : timer;
   const line = box.createDiv({ cls: "gemini-helper-job-line" });
   line.toggleClass("is-resting", state === "resting" && !late);
   line.toggleClass("is-hold", late === "yellow");
