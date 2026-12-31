@@ -1,6 +1,6 @@
 import { normalizePath, TFile, type Plugin } from "obsidian";
 import { DOORS } from "src/core/companions";
-import { answeredIds, askFor, dueForSteward, gapAfter, linesFor, linesForTalk, MOST_TRIES, onGroq, readRules, readSheet, readSlips, talks, WHO, writeAnswer, type Who } from "src/core/steward";
+import { answeredIds, askFor, dueForSteward, gapAfter, linesFor, linesForTalk, looksUp, MOST_TRIES, onGroq, pageFor, readPage, readSlips, talks, WHO, writeAnswer, type Who } from "src/core/steward";
 import { claudeFolder } from "./phoneMap";
 import { post } from "./settings/companionSettings";
 import { isTweaker } from "./vaultBoxes";
@@ -41,8 +41,8 @@ export function registerSteward(plugin: Plugin, sync: () => boolean): void {
     if (!groq || !openRouter || !slips) return;
     const done = answeredIds(await note(ANSWERS) ?? "");
     const slip = readSlips(slips).find(({ id, who }) => who === lane.who && !done.includes(id));
-    const talking = talks(lane.who);
-    const rules = talking ? readSheet(slips) : readRules(slips);
+    const talking = talks(lane.who) || looksUp(lane.who);
+    const rules = readPage(slips, pageFor(lane.who));
     if (!slip || !rules) return;
     const notes = await Promise.all(slip.reads.map(async path => ({ path, text: await note(path) ?? "This note isn't on the phone." })));
     lane.lastAsk = Date.now();

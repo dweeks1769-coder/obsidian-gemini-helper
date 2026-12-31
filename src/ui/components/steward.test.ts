@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { answered, costsNothing, DOORS, readAnswer } from "src/core/companions";
-import { answeredIds, askDecision, askFor, dueForSteward, GAP_MS, GEMMA_WAITS, gapAfter, hideKeys, linesFor, linesForTalk, LONGEST, mayRead, MOST_A_DAY, readDecision, readRules, readSheet, readSlips, stewardDoors, talks, writeAnswer } from "src/core/steward";
+import { answeredIds, askDecision, askFor, dueForSteward, GAP_MS, GEMMA_WAITS, gapAfter, hideKeys, linesFor, linesForTalk, LONGEST, mayRead, MOST_A_DAY, askLookup, pageFor, readDecision, readLookup, readPage, readRules, readSheet, readSlips, stewardDoors, talks, writeAnswer } from "src/core/steward";
 
 const note = "# SLIPS\n\n````rules\nCheck Claude.\n````\n\n````slip\nid: one\nreads: Apply List.md, ../secret.md, .obsidian/x.md\nASKED: \"Fix it.\"\n````\n\n````slip\nid: two\nwho: backup\nSame job.\n````\n\n````slip\nid: one\nA copy.\n````\n";
 
@@ -114,5 +114,34 @@ describe("the Steward", () => {
     const both = writeAnswer(first, "three", "GPT-OSS", "later", "DONE");
     expect(answeredIds(both)).toEqual(["one", "three"]);
     expect(both.startsWith(first.trim())).toBe(true);
+  });
+
+  it("sends the co-pilot's slips only to B-Gemma, by name, with her own page", async () => {
+    const [groq, openRouter] = DOORS;
+    const sent: string[] = [];
+    const post = (_: string, __: Record<string, string>, body: string) => { sent.push(body); return Promise.resolve({ status: 503, text: "" }); };
+    const { answer, misses } = await askFor("copilot", groq, openRouter, () => "key", [{ role: "system", content: "You ride along." }], post, () => Promise.resolve());
+    expect([answer, misses.length, sent.length]).toEqual([undefined, 3, 3]);
+    expect(sent.every(body => body.includes("gemma-4-31b-it") && body.includes("Your name is B-Gemma"))).toBe(true);
+    const page = "````rules\nR\n````\n\n````copilot\nC\n````\n\n````librarian\nL\n````\n\n````sheet\nS\n````\n";
+    expect((["steward", "copilot", "flashlite", "intellect", "talk26"] as const).map(who => readPage(page, pageFor(who)))).toEqual(["R", "C", "L", "L", "S"]);
+    expect(readSlips("````slip\nid: x\nwho: copilot\nA job.\n````\n")[0].who).toBe("copilot");
+  });
+
+  it("lets Flash-Lite search, and writes down the pages it used", async () => {
+    let sent = "";
+    const text = JSON.stringify({ candidates: [{ content: { parts: [{ text: "thinking", thought: true }, { text: "It is 5." }] }, groundingMetadata: { webSearchQueries: ["a"], groundingChunks: [{ web: { uri: "https://x.test", title: "X" } }] } }] });
+    const post = (url: string, _: Record<string, string>, body: string) => { sent = url + body; return Promise.resolve({ status: 200, text }); };
+    const got = await askLookup("key", [{ role: "system", content: "Look it up." }, { role: "user", content: "What is it?" }], post);
+    expect(answered(got) && got.text).toBe("It is 5.\n\nSEARCHES: 1\nPAGES: \n- X: https://x.test");
+    expect(sent).toContain("gemini-2.5-flash-lite:generateContent");
+    expect(sent).toContain('"google_search":{}');
+    expect(["", "nope", "null", "{}", '{"candidates":[]}'].map(readLookup)).toEqual(["", "", "", "", ""]);
+  });
+
+  it("only uses the free Intellect-4", () => {
+    const [groq, openRouter] = DOORS;
+    const [door] = stewardDoors(groq, openRouter, "intellect");
+    expect(door.models.every(model => costsNothing(door, model) && model.endsWith(":free"))).toBe(true);
   });
 });

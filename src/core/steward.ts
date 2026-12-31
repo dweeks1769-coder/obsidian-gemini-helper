@@ -1,3 +1,4 @@
+import { gemmaName, withName } from "./gemmaNames";
 import { answered, askDoor, explain, type Answer, type Door, type Line, type Miss, type Post } from "./companions";
 
 /**
@@ -6,7 +7,7 @@ import { answered, askDoor, explain, type Answer, type Door, type Line, type Mis
  * No Obsidian imports here, so every rule can be tested without a phone or a key.
  */
 /** Who a slip is for. "steward" is the real order: Gemma, then Qwen. */
-export const WHO = ["steward", "backup", "nemotron", "glm", "helium", "decision", "gemma", "talk26", "talk31"] as const;
+export const WHO = ["steward", "backup", "nemotron", "glm", "helium", "decision", "gemma", "talk26", "talk31", "copilot", "flashlite", "intellect"] as const;
 export type Who = typeof WHO[number];
 export interface Slip { id: string; /** Notes to show her the way they are on the phone right now. */ reads: string[]; /** Only this one answers, to compare them. */ who: Who; body: string }
 
@@ -18,6 +19,10 @@ export const SHORT_GAP_MS = 15_000;
 export const talks = (who: Who): boolean => who === "talk26" || who === "talk31";
 export const onGroq = (who: Who): boolean => who === "steward" || who === "backup";
 export const gapAfter = (who: Who): number => onGroq(who) ? GAP_MS : SHORT_GAP_MS;
+/** The two trying out for the librarian. They look things up and check nothing. */
+export const looksUp = (who: Who): boolean => who === "flashlite" || who === "intellect";
+/** Whose page of instructions goes with the slip. The co-pilot and the librarians each have their own in the slips note. */
+export const pageFor = (who: Who): string => talks(who) ? "sheet" : who === "copilot" ? "copilot" : looksUp(who) ? "librarian" : "rules";
 /** Groq's free plan has 100 a day for each model. The rest are left for talking to her. */
 export const MOST_A_DAY = 60;
 export const MOST_TRIES = 3;
@@ -28,7 +33,7 @@ export const isBusy = ({ status }: Miss): boolean => status === 429 || (status !
 /** About 4,500 tokens for everything she's shown. */
 export const LONGEST = 16_000;
 
-const QWEN = "qwen/qwen3.8-27b", BACKUP = "openai/gpt-oss-120b", NEMOTRON = "nvidia/nemotron-3.5-super-vl:free", GLM = "z-ai/glm-5.3:free", HELIUM = "gemini-helium", DECISION = "gemini-decision-2", GEMMA = "gemma-4-31b-it", GEMMA_26 = "gemma-4-26b-a4b-it";
+const QWEN = "qwen/qwen3.8-27b", BACKUP = "openai/gpt-oss-120b", NEMOTRON = "nvidia/nemotron-3.5-super-vl:free", GLM = "z-ai/glm-5.3:free", HELIUM = "gemini-helium", DECISION = "gemini-decision-2", GEMMA = "gemma-4-31b-it", GEMMA_26 = "gemma-4-26b-a4b-it", FLASH_LITE = "gemini-2.5-flash-lite", INTELLECT = "prime-intellect/intellect-4:free";
 const GOOGLE = "https://generativelanguage.googleapis.com/v1beta/";
 const GOOGLE_KEY = "gemini-helper-google-api-key";
 
@@ -49,6 +54,9 @@ export function stewardDoors(groq: Door, openRouter: Door, who: Who): Door[] {
   if (who === "glm") return [glm];
   if (who === "helium") return [helium];
   if (who === "gemma") return [gemma];
+  // The co-pilot is B-Gemma and nobody else. If she can't answer, it says so.
+  if (who === "copilot") return [{ ...gemma, name: "B-Gemma" }];
+  if (who === "intellect") return [{ ...openRouter, name: "Intellect-4", models: [INTELLECT], extra: { reasoning: { effort: "low", exclude: true }, max_tokens: 4000 } }];
   return who === "backup" ? [gpt] : [gemma, qwen];
 }
 
@@ -108,11 +116,45 @@ export async function askDecision(key: string, lines: Line[], post: Post): Promi
   }
 }
 
+/** The words and the pages they came from. Nothing comes back if the reply isn't what we expect. */
+export function readLookup(text: string): string {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return "";
+  }
+  const first = (data as { candidates?: { content?: { parts?: { text?: unknown; thought?: unknown }[] }; groundingMetadata?: { webSearchQueries?: unknown; groundingChunks?: { web?: { uri?: unknown; title?: unknown } }[] } }[] } | null)?.candidates?.[0];
+  const parts = first?.content?.parts;
+  const words = Array.isArray(parts) ? parts.filter(part => !part.thought && typeof part.text === "string").map(part => part.text as string).join("").trim() : "";
+  if (!words) return "";
+  const found = first?.groundingMetadata, chunks = found?.groundingChunks;
+  const searches = Array.isArray(found?.webSearchQueries) ? found.webSearchQueries.length : 0;
+  const pages = Array.isArray(chunks) ? chunks.map(({ web }) => typeof web?.uri === "string" ? `- ${typeof web.title === "string" ? web.title : "a page"}: ${web.uri}` : "").filter(Boolean) : [];
+  return `${words}\n\nSEARCHES: ${searches}\nPAGES: ${pages.length ? `\n${pages.join("\n")}` : "none"}`;
+}
+
+/** Flash-Lite, with Google's own search turned on. */
+export async function askLookup(key: string, lines: Line[], post: Post): Promise<Answer | Miss> {
+  const door = "Flash-Lite";
+  if (!key.trim()) return { door, why: "there's no key for it yet" };
+  const said = (role: Line["role"]) => ({ parts: [{ text: lines.filter(line => line.role === role).map(line => line.content).join("\n\n") }] });
+  try {
+    const reply = await post(`${GOOGLE}models/${FLASH_LITE}:generateContent`, { "x-goog-api-key": key.trim(), "Content-Type": "application/json" }, JSON.stringify({ systemInstruction: said("system"), contents: [{ role: "user", ...said("user") }], tools: [{ google_search: {} }], generationConfig: { maxOutputTokens: 2000 } }));
+    if (reply.status !== 200) return { door, why: explain(reply.status), status: reply.status };
+    const text = readLookup(reply.text);
+    return text ? { door, model: FLASH_LITE, text } : { door, why: "it answered, but with no words" };
+  } catch {
+    return { door, why: "the phone couldn't reach it" };
+  }
+}
+
 /** Hands one slip to whoever it's for. The next door only gets asked when the one before it can't answer. */
 export async function askFor(who: Who, groq: Door, openRouter: Door, keyFor: (secretId: string) => string, lines: Line[], post: Post, wait: (ms: number) => Promise<void>): Promise<{ answer?: Answer; misses: Miss[] }> {
-  const asks = who === "decision" ? [() => askDecision(keyFor(GOOGLE_KEY), lines, post)]
-    : stewardDoors(groq, openRouter, who).map(door => () => askDoor(door, keyFor(door.secretId), lines, post));
-  return askEach(asks, who === "steward" ? GEMMA_WAITS : [], wait);
+  const asks = who === "flashlite" ? [() => askLookup(keyFor(GOOGLE_KEY), lines, post)]
+    : who === "decision" ? [() => askDecision(keyFor(GOOGLE_KEY), lines, post)]
+    : stewardDoors(groq, openRouter, who).map(door => () => askDoor(door, keyFor(door.secretId), who === "copilot" && gemmaName(door.models[0]) ? withName(lines, door.models[0]) : lines, post));
+  return askEach(asks, who === "steward" || who === "copilot" ? GEMMA_WAITS : [], wait);
 }
 
 /** Asks each one in turn until one answers. Only the first gets asked again when it's busy, after each of these waits. */
@@ -135,6 +177,8 @@ export async function askEach(asks: (() => Promise<Answer | Miss>)[], again: num
 const blocks = (note: string, kind: string) => Array.from(note.matchAll(new RegExp(`^\`\`\`\`${kind}[ \\t]*\\r?\\n([\\s\\S]*?)^\`\`\`\`[ \\t]*\\r?$`, "gm")), ([, inside]) => inside.replace(/\r/g, "").trim());
 
 export const readRules = (note: string): string => blocks(note, "rules")[0] ?? "";
+/** Any of the instruction pages in the slips note, by its name. */
+export const readPage = (note: string, kind: string): string => blocks(note, kind)[0] ?? "";
 /** The character sheet for the talking test. */
 export const readSheet = (note: string): string => blocks(note, "sheet")[0] ?? "";
 
@@ -148,7 +192,7 @@ export function readSlips(note: string): Slip[] {
     if (!id || slips.some(slip => slip.id === id)) continue;
     const reads = (/^reads:[ \t]*(.+)$/m.exec(block)?.[1] ?? "").split(",").map(path => path.trim()).filter(mayRead);
     const body = block.replace(/^(?:id|reads|who):.*\n?/gm, "").trim();
-    const who = (/^who:[ \t]*(backup|nemotron|glm|helium|decision|gemma|talk26|talk31)[ \t]*$/m.exec(block)?.[1] ?? "steward") as Who;
+    const who = (/^who:[ \t]*(backup|nemotron|glm|helium|decision|gemma|talk26|talk31|copilot|flashlite|intellect)[ \t]*$/m.exec(block)?.[1] ?? "steward") as Who;
     if (body) slips.push({ id, reads, who, body });
   }
   return slips;

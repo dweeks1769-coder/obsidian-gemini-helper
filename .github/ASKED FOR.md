@@ -6,6 +6,20 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.197
+The co-pilot, B-Gemma, gets job slips of her own, with her own page of instructions. Only she answers them. The two trying out for the librarian, Gemini 2.5 Flash-Lite with Google's search and the free Intellect-4, can be asked to look things up. Nothing new shows on his screen.
+
+Asked: "Well, then do it. Why do I even have to ask?" to "Gemini 2.5 Flash-Lite and Intellect-4 both get tested as the librarian, in the Bundle beside the co-pilot." (from Darren, Thursday, Dec 31, 2026, 10:39 AM, on a call) and "And now here, yes. Implement it right now." to the co-pilot's direction (from Darren, Thursday, Dec 31, 2026, 8:11 AM, on a call)
+- file src/core/steward.ts
+- file src/ui/stewardDesk.ts
+- new there's no key for it yet
+- new Content-Type
+- new the phone couldn't reach it
+- new it answered, but with no words
+- new Intellect-4
+- new - ${typeof web.title === "string" ? web.title : "a page"}: ${web.uri}
+- new Flash-Lite
+
 ## 0.1.196
 Rolling Save turns yellow 30 minutes into a call, as a heads-up, and red at 45, the hard stop. Before, it turned red at 30.
 
