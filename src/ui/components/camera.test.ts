@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ASK_MS, AWAY_MS, CAMERA_QUESTION, cameraWhen, makeCameraListener, parseAsk } from "../cameraCore";
+import { ASK_MS, AWAY_MS, CAMERA_QUESTION, cameraSays, cameraWhen, makeCameraListener, parseAsk } from "../cameraCore";
 import { parseBell } from "../bell";
 
 const A = "a".repeat(40), B = "b".repeat(40), C = "c".repeat(40);
@@ -29,6 +29,13 @@ describe("the Camera lane", () => {
     expect(await heard(back)).toBe(false);
     mark = C;
     expect(await heard(back + ASK_MS)).toBe(true);
+  });
+  it("says Done for a minute after a picture, then Ready, and stopped only when one failed", () => {
+    expect(cameraSays("ready", undefined)).toBe("Ready");
+    expect(cameraSays("ready", 1000, 2000)).toBe("Done");
+    expect(cameraSays("ready", 1000, 61_000)).toBe("Ready");
+    expect(cameraSays("working", 1000, 2000)).toBe("Ready");
+    expect(cameraSays("stopped", 1000, 2000)).toBe("stopped");
   });
   it("says how long ago the last picture was", () => {
     expect(cameraWhen(1000, 21_000)).toBe("last picture 20 seconds ago");

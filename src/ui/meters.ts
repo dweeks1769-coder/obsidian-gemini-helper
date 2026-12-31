@@ -1,5 +1,5 @@
 import { cameraNow } from "./camera";
-import { cameraWhen, LIGHTS } from "./cameraCore";
+import { cameraSays, cameraWhen, LIGHTS } from "./cameraCore";
 import { EMPTY, filled, lists, moving, NOTHING, rolling, type Saved, rows, sentence, status, stopped, working, WORKING, type Job } from "./metersCore";
 
 /** One job, one line: "Car test, in progress, updated 30 seconds ago" (Darren, Dec 31, 2026). Only what it's doing gets a color: green moves, yellow waits, purple needs his yes, red is trouble. */
@@ -25,7 +25,7 @@ function drawRolling(box: HTMLElement, saved: Saved | undefined): void {
   const name = line.createSpan({ cls: "gemini-helper-job-number", text: "Rolling " });
   name.createSpan({ cls: state === "stopped" ? "gemini-helper-moving" : "", text: { working: "🟢", stopped: "🔴", resting: "⚪" }[state] });
   name.appendText(" Save: ");
-  line.createSpan({ cls: "gemini-helper-job-state", text: state });
+  line.createSpan({ cls: "gemini-helper-job-state", text: state === "working" ? "Continuous" : state });
   if (when) line.appendText(`, ${when}`);
 }
 
@@ -36,7 +36,7 @@ function drawCamera(box: HTMLElement): void {
   line.toggleClass("is-stopped", state === "stopped");
   line.createSpan({ cls: "gemini-helper-job-number", text: "Camera " }).createSpan({ cls: state === "stopped" ? "gemini-helper-moving" : "", text: LIGHTS[state] });
   line.appendText(" ");
-  line.createSpan({ cls: "gemini-helper-job-state", text: state });
+  line.createSpan({ cls: "gemini-helper-job-state", text: cameraSays(state, last) });
   if (when) line.appendText(`, ${when}`);
 }
 

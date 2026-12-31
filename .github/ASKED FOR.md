@@ -6,6 +6,16 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.191
+The Camera lane says "Done" for a minute after a picture went, and "Ready" the rest of the time. "stopped" stays, in red, for a picture that failed. The Rolling Save lane says "Continuous" where it said "working". After the waypoint it still says "resting", and "stopped" stays, in red. How long ago stays on both lanes.
+
+Asked: "Yes." to "Camera shows Ready or Done to its right, and Rolling Save says Continuous." and "should say continuous. You know what I mean? That I know that it's continuously saving." (from Darren, Thursday, Dec 31, 2026, 9:39 AM, on a call), and "Start it." (9:42 AM, the next call)
+- file src/ui/cameraCore.ts
+- file src/ui/meters.ts
+- new Ready
+- new Done
+- new Continuous
+
 ## 0.1.190
 On the table and the Dashboard, a new lane sits right above Rolling Save: "Camera", with a light. It says "ready" and how long ago the last picture was, "working" while it takes one, and turns red and says "stopped" only when a picture failed. When Claude asks for a picture, the ask goes straight to the phone and skips the vault save, so it comes back sooner. One picture, right away, with no banner. Saying "look" and scrolling works the way it did.
 

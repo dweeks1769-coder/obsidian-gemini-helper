@@ -25,5 +25,12 @@ export function makeCameraListener(hear: () => Promise<string>): (now: number) =
 
 export type CameraState = "ready" | "working" | "stopped";
 export const LIGHTS: Record<CameraState, string> = { ready: "🟢", working: "🟢", stopped: "🔴" };
+/** How long it says Done after a picture. */
+export const DONE_MS = 60_000;
+/** What the lane says: Done for a minute after a picture went, and Ready the rest of the time ("Camera shows Ready or Done to its right, and Rolling Save says Continuous." "Yes" Darren, Dec 31, 2026). The old "stopped" stays for a picture that failed. */
+export function cameraSays(state: CameraState, last: number | undefined, now = Date.now()): string {
+  if (state === "stopped") return "stopped";
+  return state === "ready" && last !== undefined && now - last < DONE_MS ? "Done" : "Ready";
+}
 /** "20 seconds ago" for the last picture, or nothing when there hasn't been one. */
 export const cameraWhen = (at: number | undefined, now = Date.now()): string => ago(at, now).replace("updated", "last picture");
