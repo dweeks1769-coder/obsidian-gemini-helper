@@ -6,6 +6,16 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.205
+A hard save that fails turns the Rolling Save light red, and it says Failed to save until one goes through. Claude's lane has no box and no arrow anymore, because every job in it is already in the lists at the bottom. The other AIs keep theirs.
+
+Asked: "Yes, do it." to turning the light red when a save fails, and "And clear the backlog to Claude." and "There's one that's backed up builds down below that's correct." (from Darren, Thursday, Dec 31, 2026, 1:01 and 1:02 PM, on a call)
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- new Failed to save
+- gone Single track, backed up
+- gone Multiple tracks, backed up
+
 ## 0.1.204
 Each lane says what that AI is working on, with an arrow at the far right. A tap opens a box with its own backlog, numbered, with each description. Under Claude, the single track is on top and the bundle tracks are under it, so the tracks moved up there from under the backlog count. The word "empty" is gone. The same lanes show on the table. "Enter", "Now:" and "Doing" are only in the code and never show.
 

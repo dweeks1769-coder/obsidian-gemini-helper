@@ -1,6 +1,6 @@
 import { cameraNow } from "./camera";
 import { cameraFailed, cameraLight, cameraSays, cameraWhen } from "./cameraCore";
-import { END_CALL, filled, lists, moving, NOTHING, rolling, type Backlog, type Lane, type Saved, WORK_JOBS, sentence, status, STOPPING, stopped, working, WORKING, type Job } from "./metersCore";
+import { AIS, END_CALL, FAILED_SAVE, filled, lists, moving, NOTHING, rolling, type Backlog, type Lane, type Saved, WORK_JOBS, sentence, status, STOPPING, stopped, working, WORKING, type Job } from "./metersCore";
 
 /** One job, one line: "Car test, in progress, updated 30 seconds ago" (Darren, Dec 31, 2026). Only what it's doing gets a color: green moves, yellow waits, purple needs his yes, red is trouble. */
 export function drawLine(box: HTMLElement, job: Job, ai: string): void {
@@ -29,7 +29,7 @@ function drawRolling(box: HTMLElement, saved: Saved | undefined): void {
   const name = line.createSpan({ cls: "gemini-helper-job-number", text: "Rolling " });
   name.createSpan({ cls: state === "stopped" ? "gemini-helper-moving" : "", text: { working: "🟢", stopped: "🔴", resting: "⚪", yellow: "🟡" }[late === "red" || state === "stopped" ? "stopped" : late || state] });
   name.appendText(" Save: ");
-  line.createSpan({ cls: "gemini-helper-job-state", text: { working: "Continuous", stopped: "stopped", resting: saved ? STOPPING : "resting" }[state] });
+  line.createSpan({ cls: "gemini-helper-job-state", text: { working: "Continuous", stopped: saved?.failed ? FAILED_SAVE : "stopped", resting: saved ? STOPPING : "resting" }[state] });
   if (when) line.appendText(`, ${when}`);
   // "and then under that says you should end the call" (Darren, Dec 31, 2026).
   if (late === "red" && state === "resting") line.createDiv({ cls: "gemini-helper-job-state", text: END_CALL });
@@ -68,8 +68,10 @@ export function drawTracks(box: HTMLElement, some: Lane[], saved?: Saved): void 
   drawRolling(box, saved);
   for (const lane of some) {
     const { ai, doing, tracks } = lane, isOpen = opened.has(ai);
-    const row = box.createDiv({ attr: { role: "button", tabindex: "0", "aria-expanded": String(isOpen) } });
-    row.setCssStyles({ display: "flex", gap: "8px", cursor: "pointer" });
+    // Claude's lane has no box, so no arrow and nothing to tap.
+    const boxed = ai !== AIS[0];
+    const row = box.createDiv(boxed ? { attr: { role: "button", tabindex: "0", "aria-expanded": String(isOpen) } } : {});
+    row.setCssStyles({ display: "flex", gap: "8px", ...(boxed && { cursor: "pointer" }) });
     const words = row.createDiv();
     words.setCssStyles({ flex: "1 1 0", minWidth: "0" });
     if (tracks.length) tracks.forEach(({ label, job }, index) => { drawLine(words, job, index ? label : `${ai}: ${label}`); });
@@ -80,6 +82,7 @@ export function drawTracks(box: HTMLElement, some: Lane[], saved?: Saved): void 
     }
     // Once for each AI, under its last line.
     if (WORK_JOBS[ai]) words.lastElementChild?.createDiv({ cls: "gemini-helper-job-role", text: WORK_JOBS[ai] });
+    if (!boxed) continue;
     const arrow = row.createDiv({ cls: "gemini-helper-job-line", text: isOpen ? "▲" : "▼" });
     arrow.setCssStyles({ flex: "none", minWidth: "36px", textAlign: "right" });
     const under = box.createDiv();

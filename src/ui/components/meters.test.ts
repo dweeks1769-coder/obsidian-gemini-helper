@@ -83,6 +83,7 @@ describe("the progress bar", () => {
     for (const odd of ["", "Saved: never", "Saved:"]) expect(Object.values(rolling(readSaved(odd)))).toEqual(["resting", "", ""]);
     expect(said(top, 40)).toEqual(["working", "saved 40 seconds ago"]);
     expect(said(top, 420)).toEqual(["stopped", "saved 7 minutes ago"]);
+    expect(said(top.replace("Z\n", "Z\nFailed: yellow: no answer\n"), 40)[0]).toBe("stopped");
     expect(said(`${top}- WAYPOINT MADE, y\n`, 7200)).toEqual(["resting", "saved 2 hours ago"]);
   });
   it("turns yellow at 30 minutes and red at 45, and never after a call that closed in time", () => {
@@ -105,7 +106,7 @@ describe("the progress bar", () => {
     const note = "Doing: B-Gemma, Checks every save\nBox: Groq, H: fixes\nBox: Nobody, E\nSingle: S\nSingle: T\nNow: 1 of 4, A\nNow: 1 of 4, S\nNow: 0 of 4 hold, T\nNow: 0 of 4 hold, E\nNow: 4 of 4, D";
     const said = lanes(note, "Next: 2 of 4 yes, H: fixes").map(({ ai, doing, tracks, backed }) => [ai, doing, tracks.map(({ label, job }) => `${label} ${job.name}`), backed.map(({ label, jobs }) => `${label} ${jobs.map(({ name }) => name).join("+")}`)]);
     expect(said).toEqual([
-      ["Claude", "", ["Single track S", "Track 1 A"], ["Single track, backed up T", "Multiple tracks, backed up E"]],
+      ["Claude", "", ["Single track S", "Track 1 A"], []],
       ["B-Gemma", "Checks every save", [], []], ["L-Gemma", "", [], []], ["Groq", "", [], ["Backed up H: fixes"]],
     ]);
     expect(lanes("Now: 1 of 4, A")[0].tracks.map(({ label }) => label)).toEqual(["Single track"]);

@@ -105,9 +105,8 @@ export function lanes(note: string, short = "", now = Date.now()): Lane[] {
     // "the top line would be a single track, and all the bundle tracks underneath it going at the same time" (Darren, Dec 31, 2026). One job alone is a single.
     const alone = mine.length === 1 ? mine : mine.filter(({ single }) => single), many = mine.filter(job => !alone.includes(job));
     const waiting = rest.filter(job => (boxes.get(job.name) ?? owner(job)) === ai);
-    const groups = ai === AIS[0]
-      ? [{ label: "Single track, backed up", jobs: waiting.filter(({ single }) => single) }, { label: "Multiple tracks, backed up", jobs: waiting.filter(({ single }) => !single) }]
-      : [{ label: "Backed up", jobs: waiting }];
+    // Claude's are only in the lists at the bottom ("clear the backlog to Claude.", "There's one that's backed up builds down below that's correct." Darren, Dec 31, 2026).
+    const groups = ai === AIS[0] ? [] : [{ label: "Backed up", jobs: waiting }];
     return { ai, doing: doing.get(ai) ?? "", tracks: [...alone.map(job => ({ label: SINGLE_TRACK, job })), ...many.map((job, index) => ({ label: `Track ${index + 1}`, job }))], backed: groups.filter(({ jobs }) => jobs.length) };
   });
 }
@@ -124,20 +123,22 @@ export function ago(moved: number | undefined, now = Date.now()): string {
 export const ROLLING_NOTE = "Workspace/Rolling Save.md";
 /** Green while it's running, and red once it stops, with no yellow (yes from Darren, Dec 31, 2026). It's stopped when nothing got saved for seven minutes, the same as every lane, and the call wasn't closed with a waypoint. */
 export const ROLLING_MS = STALLED_MS;
-export interface Saved { at: number; /** The last line is the waypoint, so the call ended the right way. */ closed: boolean; /** When the call's first timer hits, at 30 minutes. */ timer?: number }
+export interface Saved { at: number; /** The last line is the waypoint, so the call ended the right way. */ closed: boolean; /** When the call's first timer hits, at 30 minutes. */ timer?: number; /** A hard save didn't go through, and none has since. */ failed?: boolean }
 /** When it last saved, from the "Saved:" line in its own note. */
 export function readSaved(note: string): Saved | undefined {
   const at = Date.parse(/^Saved:[ \t]*(\S+)[ \t]*$/m.exec(note)?.[1] ?? "");
   const timer = Date.parse(/^Timer:[ \t]*(\S+)[ \t]*$/m.exec(note)?.[1] ?? "");
-  return Number.isNaN(at) ? undefined : { at, ...(!Number.isNaN(timer) && { timer }), closed: /\n- WAYPOINT MADE[^\n]*$/.test(note.trimEnd()) };
+  return Number.isNaN(at) ? undefined : { at, ...(!Number.isNaN(timer) && { timer }), ...(/^Failed:[ \t]*\S/m.test(note) && { failed: true }), closed: /\n- WAYPOINT MADE[^\n]*$/.test(note.trimEnd()) };
 }
 /** Everything is saved, so he can hang up right then (yes from Darren, Dec 31, 2026). */
+/** A failed save turns the light red, so it never fails quietly ("Yes, do it." Darren, Dec 31, 2026). */
+export const FAILED_SAVE = "Failed to save";
 export const STOPPING = "Stopping Point", END_CALL = "You should end the call";
 /** What its line says. After the waypoint it rests, and that isn't trouble. "late" is the call's timer: "At 30 minutes, Rolling Save goes yellow as a heads-up. At 45, it goes red and says Stopping Point, a hard stop." (yes from Darren, Dec 31, 2026). The words show once the last save lands. A call that closed in time never changes color later. */
 export const HARD_STOP_MS = 15 * 60_000;
 export type Late = "" | "yellow" | "red";
 export function rolling(saved: Saved | undefined, now = Date.now()): { state: "working" | "resting" | "stopped"; when: string; late: Late } {
-  const state = !saved || saved.closed ? "resting" : now - saved.at < ROLLING_MS ? "working" : "stopped";
+  const state = saved?.failed ? "stopped" : !saved || saved.closed ? "resting" : now - saved.at < ROLLING_MS ? "working" : "stopped";
   const over = saved?.timer === undefined ? -1 : (saved.closed ? saved.at : now) - saved.timer;
   const late: Late = over >= HARD_STOP_MS ? "red" : over >= 0 && !saved?.closed ? "yellow" : "";
   return { state, when: ago(saved?.at, now).replace("updated", "saved"), late };
