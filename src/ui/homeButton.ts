@@ -19,6 +19,7 @@ import { addFreshChat } from "./freshChat";
 import { YELLOW } from "./versionLine";
 import { ALL_SETS, buttonName, isPicture } from "./buttonSymbols";
 import { registerWorkbench } from "./workbench";
+import { registerLoadBars } from "./loadBars";
 import { registerTable } from "./tableScreen";
 import { registerThumbDot } from "./thumbDot";
 import { registerTouchPad } from "./touchPad";
@@ -326,6 +327,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   let showNumber = () => { /* no house yet */ };
   const table = registerTable(plugin), tests = registerRooms(plugin);
   registerWorkbench(plugin);
+  registerLoadBars(plugin);
   // A room test is worth nothing until Claude can read it, so it goes out right away instead of waiting its turn.
   let sending: number | undefined;
   const send = (file: { path: string }) => {

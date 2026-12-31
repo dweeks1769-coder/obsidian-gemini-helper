@@ -6,6 +6,17 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.180
+The load bars go on the table too, on a card of their own. They're the Dashboard's same bars, with QUEUE under them, and they move by themselves. The Dashboard doesn't change.
+
+Asked: "Could you also put the load bars in the work table as well, so I can see that, so I can just work from the work table for now on rather than go into the dashboard?" (from Darren, Thursday, Dec 31, 2026, 5:49 AM, on a call)
+- file src/ui/homeButton.ts
+- file src/ui/loadBars.ts
+- new No jobs on the list right now.
+- new The load bars couldn't be read. Tell Claude.
+- new Couldn't read the load bars
+- new Apply List.md
+
 ## 0.1.179
 Camera, then Photo: after he picks a picture, one button copies it and opens the Claude app, on the chat he had open. He pastes it there and sends. The picture still goes to his vault too, like before. From Claude: the Claude widget does this without a paste, but no link into the Claude app was found that takes a picture, so the paste is the one extra step.
 
