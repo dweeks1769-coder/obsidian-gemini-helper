@@ -1,4 +1,4 @@
-import { filled, heading, lists, moving, NOTHING, rows, sentence, status, stopped, working, WORKING, type Job } from "./metersCore";
+import { filled, heading, lists, moving, NOTHING, place, rows, sentence, status, stopped, working, WORKING, type Job } from "./metersCore";
 
 /** One job, one line: "Car test, in progress, updated 30 seconds ago" (Darren, Dec 31, 2026). Only what it's doing gets a color: green moves, yellow waits, purple needs his yes, red is trouble. */
 export function drawLine(box: HTMLElement, job: Job, number: string): void {
@@ -13,11 +13,11 @@ export function drawLine(box: HTMLElement, job: Job, number: string): void {
   if (when) line.appendText(`, ${when}`);
 }
 
-/** The Bundle and the Single track: how many jobs are on each, then "Bundle 1", "Bundle 2" and so on. Used on the Dashboard and the table. */
+/** The Bundle and the Single track: how many jobs are on each, then "Lane 1", "Lane 2" and so on. Used on the Dashboard and the table. */
 export function drawTracks(box: HTMLElement, jobs: Job[]): void {
   for (const track of rows(jobs)) {
     box.createDiv({ cls: "gemini-helper-thin-label", text: heading(track) });
-    track.jobs.forEach((job, index) => { drawLine(box, job, `${track.label} ${index + 1}`); });
+    track.jobs.forEach((job, index) => { drawLine(box, job, place(track.label, index)); });
   }
 }
 

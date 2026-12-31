@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, filled, going, heading, lists, moving, projectPercent, readJobs, rows, sentence, status, summary, working } from "../metersCore";
+import { ago, filled, going, heading, lists, moving, place, projectPercent, readJobs, rows, sentence, status, summary, working } from "../metersCore";
 
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `Now: ${i % 3} of 2, Job ${i}`).join("\n");
 
@@ -44,8 +44,8 @@ describe("the progress bar", () => {
     expect(shown("")).toEqual([]);
     expect(shown("Now: 3 of 4 hold, A\nNow: 0 of 4 yes, B")).toEqual([["", "A"]]);
     expect(shown("Now: 3 of 4 hold, A\nNow: 1 of 4, C")).toEqual([["Single", "C"]]);
-    expect(shown("Now: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4, C")).toEqual([["Bundle", "A"], ["Bundle", "B"], ["Bundle", "C"]]);
-    expect(shown("Single: B\nNow: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4, C\nNow: 0 of 4, D\nNow: 0 of 4, E")).toEqual([["Bundle", "A"], ["Bundle", "C"], ["Bundle", "D"], ["Single", "B"]]);
+    expect(shown("Now: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4, C")).toEqual([["Lanes", "A"], ["Lanes", "B"], ["Lanes", "C"]]);
+    expect(shown("Single: B\nNow: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4, C\nNow: 0 of 4, D\nNow: 0 of 4, E")).toEqual([["Lanes", "A"], ["Lanes", "C"], ["Lanes", "D"], ["Single", "B"]]);
     expect(going(readJobs("Now: 1 of 4, A\nNow: 3 of 4, B")).map(({ jobs }) => summary(jobs).right)).toEqual(["25%", "75%"]);
   });
   it("turns a bar red by itself after seven minutes, and keeps it on the bars", () => {
@@ -67,15 +67,16 @@ describe("the progress bar", () => {
   });
   it("counts what's loaded on each track, and always shows both", () => {
     const shown = (note: string, now?: number) => rows(readJobs(note, now)).map(track => [heading(track), ...track.jobs.map(({ name }) => name)]);
-    expect(shown("Now: 4 of 4, A\nNow: 3 of 4 hold, B\nNow: 0 of 4 yes, C")).toEqual([["Bundle: Nothing right now"], ["Single: Nothing right now"]]);
-    expect(shown("Single: S\nNow: 0 of 4 hold, A\nNow: 1 of 4, B\nNow: 2 of 4 needs attention, C\nNow: 2 of 4 hold, S\nNow: 4 of 4, D")).toEqual([["Bundle: 3 jobs", "B", "C", "A"], ["Single: 1 job", "S"]]);
+    expect(shown("Now: 4 of 4, A\nNow: 3 of 4 hold, B\nNow: 0 of 4 yes, C")).toEqual([["Lanes: Nothing right now"], ["Single: Nothing right now"]]);
+    expect(shown("Single: S\nNow: 0 of 4 hold, A\nNow: 1 of 4, B\nNow: 2 of 4 needs attention, C\nNow: 2 of 4 hold, S\nNow: 4 of 4, D")).toEqual([["Lanes: 3 jobs", "B", "C", "A"], ["Single: 1 job", "S"]]);
+    expect([place("Lanes", 0), place("Lanes", 2), place("Single", 0)]).toEqual(["Lane 1", "Lane 3", "Single 1"]);
     const start = Date.parse("2026-12-31T16:00:00Z");
-    expect(shown("Single: S\nMoved: 2026-12-31T16:00:00Z, S\nNow: 1 of 4, S", start + 8 * 60_000)).toEqual([["Bundle: Nothing right now"], ["Single: 1 job", "S"]]);
+    expect(shown("Single: S\nMoved: 2026-12-31T16:00:00Z, S\nNow: 1 of 4, S", start + 8 * 60_000)).toEqual([["Lanes: Nothing right now"], ["Single: 1 job", "S"]]);
   });
   it("gives the bundle, the single track and Darren a list each", () => {
     const shown = (note: string) => lists(readJobs(note)).map(({ label, jobs }) => [label, ...jobs.map(({ name }) => name)]);
-    expect(shown("Single: B\nNow: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4 hold, C\nNow: 3 of 4 hold, D\nNow: 2 of 4 yes, E\nNow: 0 of 4 needs attention, F\nNow: 4 of 4, G")).toEqual([["Bundle", "A", "C", "G"], ["Single", "B"], ["Your QE", "D", "E", "F"]]);
-    expect(shown("Now: 1 of 4, A\nNow: 0 of 4 yes, B")).toEqual([["Bundle", "A"], ["Single"], ["Your QE", "B"]]);
+    expect(shown("Single: B\nNow: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4 hold, C\nNow: 3 of 4 hold, D\nNow: 2 of 4 yes, E\nNow: 0 of 4 needs attention, F\nNow: 4 of 4, G")).toEqual([["Lanes", "A", "C", "G"], ["Single", "B"], ["Your QE", "D", "E", "F"]]);
+    expect(shown("Now: 1 of 4, A\nNow: 0 of 4 yes, B")).toEqual([["Lanes", "A"], ["Single"], ["Your QE", "B"]]);
   });
   it("reads the whole project's number off the Roadmap", () => {
     expect(projectPercent("**BIG PICTURE: about 20%** (3 of the 13 main jobs)\n\n**SMALL AND MEDIUM JOBS: about 60%** (12 of 20)")).toBe("20%");

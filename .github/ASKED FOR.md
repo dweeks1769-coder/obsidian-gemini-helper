@@ -6,6 +6,16 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.186
+On the table and the Dashboard, Bundle is now called Lanes: "Lanes: 3 jobs", then "Lane 1", "Lane 2", "Lane 3". Single stays Single.
+
+Asked: "Yes, yes, excellent, excellent. Do that." to "how about Lanes? Lane one, lane two, lane three, all moving side by side. Single stays Single." (from Darren, Thursday, Dec 31, 2026, 8:19 AM, on a call), and "It should be lane one. A single, and then it should be lane one, lane two, lane three." (from Darren, Thursday, Dec 31, 2026, 8:31 AM, on the same call)
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- gone Bundle
+- new Lanes
+- new Lane
+
 ## 0.1.185
 When a card on the table shrinks to a square, it checks whether another square is already in its old place. If one is, it takes the next free place instead of hiding under it.
 
