@@ -101,12 +101,17 @@ describe("the progress bar", () => {
     expect(shown("Lane: Groq, C\nSingle: B\nNow: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4 hold, C\nNow: 3 of 4 hold, D\nNow: 2 of 4 yes, E\nNow: 0 of 4 needs attention, F\nNow: 4 of 4, G")).toEqual([["Claude", "A", "B", "G"], ["Groq", "C"], ["Your QE", "D", "E", "F"]]);
     expect(shown("Now: 0 of 4 yes, B")).toEqual([["Claude"], ["Your QE", "B"]]);
   });
-  it("counts the backlog off both lists, each job once", () => {
+  it("counts the backlog off both lists, each job once, with the tracks and what's backed up", () => {
     const note = "Now: 1 of 4, A\nNow: 3 of 4 hold, B\nNow: 0 of 4 yes, C\nNow: 4 of 4, D\nNow: 0 of 4 hold, E";
-    expect(backlog(note, "# SHORT\nNext: 3 of 4 hold, F\nNext: 2 of 4 yes, G\nNext: 3 of 4 hold, B\nNext: 4 of 4, H")).toBe("6: 2 to test, 2 need your yes, 2 to build");
-    expect(backlog("Now: 0 of 4 yes, C", "")).toBe("1: 0 to test, 1 needs your yes, 0 to build");
-    expect(backlog("", "")).toBe("0: 0 to test, 0 need your yes, 0 to build");
-    expect(backlog(note, undefined)).toBe("");
+    const short = "# SHORT\nNext: 3 of 4 hold, F\nNext: 2 of 4 yes, G\nNext: 3 of 4 hold, B\nNext: 4 of 4, H";
+    const all = backlog(note, short);
+    expect(all?.count).toBe("6: 2 to test, 2 need your yes, 2 to build");
+    expect(all?.tracks).toEqual([{ label: "Single track", name: "A" }]);
+    expect(all?.waiting.map(({ label, names }) => [label, ...[...names].sort()])).toEqual([["Backed up, to build", "E"], ["Backed up, needs your yes", "C", "G"], ["Backed up, to test", "B", "F"]]);
+    expect(backlog(`Single: A\n${note}\nNow: 1 of 4, I\nNow: 3 of 4, J`, "")?.tracks).toEqual([{ label: "Track 1", name: "I" }, { label: "Track 2", name: "J" }, { label: "Single track", name: "A" }]);
+    expect(backlog("Now: 0 of 4 yes, C", "")).toEqual({ count: "1: 0 to test, 1 needs your yes, 0 to build", tracks: [], waiting: [{ label: "Backed up, needs your yes", names: ["C"] }] });
+    expect(backlog("", "")).toEqual({ count: "0: 0 to test, 0 need your yes, 0 to build", tracks: [], waiting: [] });
+    expect(backlog(note, undefined)).toBeUndefined();
   });
   it("reads the whole project's number off the Roadmap", () => {
     expect(projectPercent("**BIG PICTURE: about 20%** (3 of the 13 main jobs)\n\n**SMALL AND MEDIUM JOBS: about 60%** (12 of 20)")).toBe("20%");

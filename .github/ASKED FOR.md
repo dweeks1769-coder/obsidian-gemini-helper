@@ -6,6 +6,22 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.203
+Under the backlog count: a line for each track that's moving, "Track 1" or "Single track", with its job, and then every job that's backed up, in small letters, by what it's waiting for. Nothing else on the page changes. The three headings use his own word, "backed up", with the three kinds already on the count line.
+
+Asked: "in the backlog count, I want to see where it says track one, you know what I mean? Or track, single track. On the line. And then underneath it, I want to see words of all the other things that are backed up in the track." and "I'm not gonna move on until that gets done. And then once that gets done, pushed up and on my ... screen, then we can get to the AI." (from Darren, Thursday, Dec 31, 2026, 12:40 PM, on a call)
+- file src/ui/applyList.ts
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- gone ${test + yes + build}: ${test} to test, ${yes} ${yes === 1 ? "needs" : "need"} your yes, ${build} to build
+- new Track 1:
+- new Single track
+- new Track ${track += 1}
+- new ${open.length}: ${test.length} to test, ${yes.length} ${yes.length === 1 ? "needs" : "need"} your yes, ${build.length} to build
+- new Backed up, to build
+- new Backed up, needs your yes
+- new Backed up, to test
+
 ## 0.1.202
 One new line on the Dashboard, under the four lanes and over QUEUE: the backlog count, such as "Backlog 27: 17 to test, 1 needs your yes, 9 to build". The phone counts it off the Apply List and the Short Term list by itself. Nothing else on the page changes.
 

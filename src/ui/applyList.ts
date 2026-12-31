@@ -7,7 +7,7 @@ import { freshLine } from "./freshChat";
 import { nameFrontPage } from "./frontPageName";
 import { watchCamera } from "./camera";
 import { drawMeter } from "./meters";
-import { backlog, projectPercent, readJobs, readSaved, ROLLING_NOTE, SHORT_NOTE, type Job as LiveJob, type Saved } from "./metersCore";
+import { backlog, type Backlog, projectPercent, readJobs, readSaved, ROLLING_NOTE, SHORT_NOTE, type Job as LiveJob, type Saved } from "./metersCore";
 import { dueForLook, parseLook, wantsTop } from "./lookNow";
 import { behind, lookAtOthers } from "./others";
 import { wantsScreens } from "./screenWatchCore";
@@ -74,7 +74,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
   /** When the Rolling Save lane last saved. */
   let saved: Saved | undefined;
   /** How many jobs are waiting on both lists. */
-  let count = "";
+  let count: Backlog | undefined;
   /** Today's to-do list, under the bar and over the Roadmap. */
   let today: Today = { day: "", items: [] };
   let tomorrow: Today = { day: "", items: [] };

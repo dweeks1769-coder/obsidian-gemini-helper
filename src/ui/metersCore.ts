@@ -70,17 +70,23 @@ export const EMPTY = "empty";
 
 /** "Maybe I need something that says a backlog count on all these.", then "Build that out right now." (Darren, Dec 31, 2026). Counted fresh off his two lists, so nobody has to keep a number up to date. A job on both lists counts once, and a finished one drops out. Without the second list there's no count, because a wrong number is worse than none. */
 export const SHORT_NOTE = "Short Term.md";
-export function backlog(note: string, short: string | undefined): string {
-  if (short === undefined) return "";
-  const left = new Map([...readJobs(short.replace(/^Next:/gm, "Now:")), ...readJobs(note)].map(job => [job.name, job] as const));
-  let test = 0, yes = 0, build = 0;
-  for (const { step, steps, wait } of left.values()) {
-    if (step === steps) continue;
-    if (wait === "yes") yes += 1;
-    else if (step === steps - 1) test += 1;
-    else build += 1;
-  }
-  return `${test + yes + build}: ${test} to test, ${yes} ${yes === 1 ? "needs" : "need"} your yes, ${build} to build`;
+export interface Backlog { count: string; /** What's moving, by track. */ tracks: Array<{ label: string; name: string }>; /** Everything backed up behind it, by what it's waiting for. */ waiting: Array<{ label: string; names: string[] }> }
+export function backlog(note: string, short: string | undefined, now = Date.now()): Backlog | undefined {
+  if (short === undefined) return undefined;
+  const left = new Map([...readJobs(short.replace(/^Next:/gm, "Now:"), now), ...readJobs(note, now)].map(job => [job.name, job] as const));
+  const open = [...left.values()].filter(({ step, steps }) => step < steps);
+  const yes = open.filter(({ wait }) => wait === "yes"), rest = open.filter(({ wait }) => wait !== "yes");
+  const test = rest.filter(({ step, steps }) => step === steps - 1), build = rest.filter(({ step, steps }) => step < steps - 1);
+  // "I want to see where it says track one ... Or track, single track. On the line. And then underneath it, I want to see words of all the other things that are backed up in the track." (Darren, Dec 31, 2026)
+  let track = 0;
+  const live = going(open.filter(job => moving(job) || stopped(job)));
+  const tracks = live.map(({ label, jobs: [job] }) => ({ label: label === SINGLE ? "Single track" : `Track ${track += 1}`, name: job.name }));
+  const names = (jobs: Job[]) => jobs.map(({ name }) => name).filter(name => !tracks.some(on => on.name === name));
+  return {
+    count: `${open.length}: ${test.length} to test, ${yes.length} ${yes.length === 1 ? "needs" : "need"} your yes, ${build.length} to build`,
+    tracks,
+    waiting: [{ label: "Backed up, to build", names: names(build) }, { label: "Backed up, needs your yes", names: names(yes) }, { label: "Backed up, to test", names: names(test) }].filter(group => group.names.length),
+  };
 }
 
 /** "updated 30 seconds ago". Nothing when there's no time to go by, so it never makes one up. */

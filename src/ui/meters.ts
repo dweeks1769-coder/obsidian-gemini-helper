@@ -1,6 +1,6 @@
 import { cameraNow } from "./camera";
 import { cameraFailed, cameraLight, cameraSays, cameraWhen } from "./cameraCore";
-import { EMPTY, END_CALL, filled, lists, moving, NOTHING, rolling, type Saved, rows, WORK_JOBS, sentence, status, STOPPING, stopped, working, WORKING, type Job } from "./metersCore";
+import { EMPTY, END_CALL, filled, lists, moving, NOTHING, rolling, type Backlog, type Saved, rows, WORK_JOBS, sentence, status, STOPPING, stopped, working, WORKING, type Job } from "./metersCore";
 
 /** One job, one line: "Car test, in progress, updated 30 seconds ago" (Darren, Dec 31, 2026). Only what it's doing gets a color: green moves, yellow waits, purple needs his yes, red is trouble. */
 export function drawLine(box: HTMLElement, job: Job, ai: string): void {
@@ -63,7 +63,7 @@ export function drawTracks(box: HTMLElement, jobs: Job[], saved?: Saved): void {
 }
 
 /** The four lanes, one line of text for each, with every job under QUEUE. The old bars are in the vault's Notes Archive, "Old Load Bars". */
-export function drawMeter(box: HTMLElement): (jobs: Job[], saved?: Saved, count?: string) => void {
+export function drawMeter(box: HTMLElement): (jobs: Job[], saved?: Saved, behind?: Backlog) => void {
   let parts: { lines: HTMLElement; list: HTMLElement } | undefined;
   let open = false;
 
@@ -86,17 +86,28 @@ export function drawMeter(box: HTMLElement): (jobs: Job[], saved?: Saved, count?
     return { lines, list };
   };
 
-  return (jobs, saved, count) => {
+  return (jobs, saved, behind) => {
     if (!jobs.length) { box.empty(); parts = undefined; open = false; return; }
     parts ??= build();
     const { lines, list } = parts;
     const under = lists(jobs), order = under.flatMap(track => track.jobs), active = working(jobs);
     lines.empty();
     drawTracks(lines, jobs, saved);
-    if (count) {
-      const line = lines.createDiv({ cls: "gemini-helper-job-line" });
-      line.createSpan({ cls: "gemini-helper-job-number", text: "Backlog " });
-      line.appendText(count);
+    if (behind) {
+      const row = (label: string, text: string) => {
+        const line = lines.createDiv({ cls: "gemini-helper-job-line" });
+        line.createSpan({ cls: "gemini-helper-job-number", text: label });
+        line.appendText(text);
+        return line;
+      };
+      row("Backlog ", behind.count);
+      for (const { label, name } of behind.tracks) row(`${label}: `, name);
+      if (!behind.tracks.length) row("Track 1: ", NOTHING);
+      // Small letters, one to a line, so all of them fit without crowding the lanes.
+      for (const { label, names } of behind.waiting) {
+        const line = row(label, "");
+        names.forEach((name, index) => { line.createDiv({ cls: "gemini-helper-job-role", text: `${index + 1}. ${name}` }); });
+      }
     }
     list.empty();
     for (const { label, jobs: some } of under) {
