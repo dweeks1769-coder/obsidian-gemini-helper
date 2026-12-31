@@ -5,7 +5,7 @@ describe("the two Gemmas", () => {
   it("each knows her own name, and nobody else gets one", () => {
     expect(["gemma-4-31b-it", "gemma-4-26b-a4b-it", "qwen/qwen3.8-27b", "gemini-helium"].map(gemmaName)).toEqual(["B-Gemma", "L-Gemma", undefined, undefined]);
     expect(whoSheIs("gemma-4-26b-a4b-it")).toContain("Your name is L-Gemma.");
-    expect(whoSheIs("gemma-4-26b-a4b-it")).toContain("L Gemma or LG, he's talking to you. When he says B-Gemma, he means the other one");
+    expect(whoSheIs("gemma-4-26b-a4b-it")).toContain("L Gemma, Little Gemma or LG, he's talking to you. When he says B-Gemma, Big Gemma or BG, he means the other one");
     expect(whoSheIs("qwen/qwen3.8-27b")).toBe("");
   });
   it("only adds to her instructions, never to what he said", () => {

@@ -6,6 +6,33 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.199
+Each Gemma answers to two more names: Big Gemma and BG for the big one, Little Gemma and LG for the little one. Those are instructions to her, not words on his screen.
+
+Asked: "I want their nicknames to be BG and LG." and "I want them to be known by both." and "So yeah, BG is Big Gemma. I get it. Yeah." to "Big Gemma is also BG, and Little Gemma is also LG. Either name works." (from Darren, Thursday, Dec 31, 2026, 10:56 AM, on a call)
+- file src/core/gemmaNames.ts
+- file src/core/steward.ts
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- file src/ui/stewardDesk.ts
+- file styles.source.css
+- gone \n\nYour name is ${name}. There are two Gemmas, B-Gemma and L-Gemma. When Darren says ${name}, ${letter} Gemma or ${letter}G, he's talking to you. When he says ${other}, he means the other one, so never answer as her. A machine may write Gemma down as Gamma.
+- new there's no key for it yet
+- new Content-Type
+- new the phone couldn't reach it
+- new it answered, but with no words
+- new Big
+- new L-Gemma, Little Gemma or LG
+- new Little
+- new B-Gemma, Big Gemma or BG
+- new \n\nYour name is ${name}. There are two Gemmas, B-Gemma and L-Gemma. When Darren says ${name}, ${letter} Gemma, ${size} Gemma or ${letter}G, he's talking to you. When he says ${other}, he means the other one, so never answer as her. A machine may write Gemma down as Gamma.
+- new Intellect-4
+- new - ${typeof web.title === "string" ? web.title : "a page"}: ${web.uri}
+- new Flash-Lite
+- new Co-pilot
+- new Steward
+- new Handyman
+
 ## 0.1.198
 Under each AI's name on the Dashboard and the table, its job shows in smaller letters: Co-pilot, Steward and Handyman. The names stay the size they are, and no character's name goes in.
 
