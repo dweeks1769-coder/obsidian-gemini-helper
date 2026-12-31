@@ -56,16 +56,25 @@ export function going(jobs: Job[]): Track[] {
   return [...bundle.map(job => ({ label: BUNDLE, jobs: [job] })), ...single.map(job => ({ label: SINGLE, jobs: [job] }))];
 }
 
+/** A job about saving. It lives under Rolling Save's own arrow and nowhere else ("Rolling saves should not be in the regular QE. It should be in the rolling save QE track." Darren, Dec 31, 2026). The name decides, so nobody has to mark it. */
+export const isSave = ({ name }: Job): boolean => /^(?:Rolling Save|The (?:full|hard) save)\b/i.test(name);
+/** Everything open under Rolling Save's arrow, off both lists, each job once. */
+export function saveJobs(note: string, short = "", now = Date.now()): Job[] {
+  const all = new Map([...readJobs(short.replace(/^Next:/gm, "Now:"), now), ...readJobs(note, now)].map(job => [job.name, job] as const));
+  return [...all.values()].filter(job => isSave(job) && job.step < job.steps);
+}
+
 /** What's under QUEUE: every job under the AI it belongs to, and Darren's own, with only what needs him: his yes, his try, or trouble (yes from Darren, Dec 30, 2026). An AI with no jobs isn't listed, except Claude. */
 export const HIS = "Your QE";
-export function lists(jobs: Job[]): Track[] {
+export function lists(all: Job[]): Track[] {
+  const jobs = all.filter(job => !isSave(job));
   const his = (job: Job) => job.step < job.steps && !!job.wait && (job.wait !== "hold" || job.step === job.steps - 1);
   return [...AIS, HIS].map(label => ({ label, jobs: jobs.filter(job => (his(job) ? HIS : owner(job)) === label) }))
     .filter(({ label, jobs: some }) => some.length || label === AIS[0] || label === HIS);
 }
 
 /** The four lanes: only what each AI is working on right now. Parked, finished and waiting ones stay under QUEUE ("everything is on hold right now. Lane one, lane two, and they represent wrong things.", Darren, Dec 31, 2026). A red one keeps its place. */
-export const rows = (jobs: Job[]): Track[] => AIS.map(label => ({ label, jobs: jobs.filter(job => owner(job) === label && (moving(job) || stopped(job))) }));
+export const rows = (jobs: Job[]): Track[] => AIS.map(label => ({ label, jobs: jobs.filter(job => owner(job) === label && !isSave(job) && (moving(job) || stopped(job))) }));
 export const EMPTY = "empty";
 
 /** "Maybe I need something that says a backlog count on all these.", then "Build that out right now." (Darren, Dec 31, 2026). Counted fresh off his two lists, so nobody has to keep a number up to date. A job on both lists counts once, and a finished one drops out. Without the second list there's no count, because a wrong number is worse than none. */
@@ -74,7 +83,7 @@ export interface Backlog { count: string; /** What's moving, by track. */ tracks
 export function backlog(note: string, short: string | undefined, now = Date.now()): Backlog | undefined {
   if (short === undefined) return undefined;
   const left = new Map([...readJobs(short.replace(/^Next:/gm, "Now:"), now), ...readJobs(note, now)].map(job => [job.name, job] as const));
-  const open = [...left.values()].filter(({ step, steps }) => step < steps);
+  const open = [...left.values()].filter(job => job.step < job.steps && !isSave(job));
   const yes = open.filter(({ wait }) => wait === "yes"), rest = open.filter(({ wait }) => wait !== "yes");
   const test = rest.filter(({ step, steps }) => step === steps - 1), build = rest.filter(({ step, steps }) => step < steps - 1);
   // "I want to see where it says track one ... Or track, single track. On the line. And then underneath it, I want to see words of all the other things that are backed up in the track." (Darren, Dec 31, 2026)
@@ -98,7 +107,7 @@ export function lanes(note: string, short = "", now = Date.now()): Lane[] {
   // Whose box a waiting job sits in, from "Box: Groq, The job" lines. Nobody named means Claude, so no job ever vanishes.
   const boxes = new Map(Array.from(note.matchAll(/^Box:[ \t]*([^,\n]+),[ \t]*(\S.*)$/gm), ([, ai, name]) => [name.trim(), ai.trim()] as const).filter(([, ai]) => AIS.includes(ai)));
   const all = new Map([...readJobs(short.replace(/^Next:/gm, "Now:"), now), ...readJobs(note, now)].map(job => [job.name, job] as const));
-  const open = [...all.values()].filter(({ step, steps }) => step < steps);
+  const open = [...all.values()].filter(job => job.step < job.steps && !isSave(job));
   const live = open.filter(job => moving(job) || stopped(job)), rest = open.filter(job => !live.includes(job));
   return AIS.map(ai => {
     const mine = live.filter(job => owner(job) === ai);

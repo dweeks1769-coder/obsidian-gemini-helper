@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, backlog, filled, going, lanes, lists, moving, projectPercent, readJobs, readSaved, rolling, rows, sentence, status, summary, testing, WORK_JOBS, working } from "../metersCore";
+import { isSave, saveJobs, ago, backlog, filled, going, lanes, lists, moving, projectPercent, readJobs, readSaved, rolling, rows, sentence, status, summary, testing, WORK_JOBS, working } from "../metersCore";
 
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `Now: ${i % 3} of 2, Job ${i}`).join("\n");
 
@@ -134,6 +134,16 @@ describe("the progress bar", () => {
     expect(backlog("Now: 0 of 4 yes, C", "")).toEqual({ count: "1: 0 to test, 1 needs your yes, 0 to build", tracks: [], waiting: [{ label: "Backed up, needs your yes", names: ["C"] }] });
     expect(backlog("", "")).toEqual({ count: "0: 0 to test, 0 need your yes, 0 to build", tracks: [], waiting: [] });
     expect(backlog(note, undefined)).toBeUndefined();
+  });
+  it("keeps save jobs under Rolling Save and out of the regular queue, and never loses one", () => {
+    const note = "Now: 1 of 4, A\nNow: 1 of 4, Rolling Save keeps its mark\nNow: 3 of 4 hold, The full save is quick\nNow: 4 of 4, Rolling Save is red", short = "Next: 0 of 4 yes, Rolling Save: next one\nNext: 0 of 4 hold, B";
+    const saves = saveJobs(note, short).map(({ name }) => name);
+    expect(saves.sort()).toEqual(["Rolling Save keeps its mark", "Rolling Save: next one", "The full save is quick"]);
+    expect(isSave({ name: "The librarian saves", step: 0, steps: 4 })).toBe(false);
+    const elsewhere = JSON.stringify([lists(readJobs(note)), lanes(note, short), rows(readJobs(note)), backlog(note, short)]);
+    for (const name of saves) expect(elsewhere).not.toContain(name);
+    expect(lanes(note, short)[0].tracks.map(({ job }) => job.name)).toEqual(["A"]);
+    expect(backlog(note, short)?.count).toBe("2: 0 to test, 0 need your yes, 2 to build");
   });
   it("reads the whole project's number off the Roadmap", () => {
     expect(projectPercent("**BIG PICTURE: about 20%** (3 of the 13 main jobs)\n\n**SMALL AND MEDIUM JOBS: about 60%** (12 of 20)")).toBe("20%");

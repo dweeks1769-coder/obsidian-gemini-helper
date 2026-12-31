@@ -16,7 +16,7 @@ export function drawLine(box: HTMLElement, job: Job, ai: string): void {
 }
 
 /** The Rolling Save lane, with a steady green light while it's working, and a flashing red one when it stopped ("Some light, something.", Darren, Dec 31, 2026). */
-function drawRolling(box: HTMLElement, saved: Saved | undefined): void {
+function drawRolling(box: HTMLElement, saved: Saved | undefined): HTMLElement {
   const { state, when, late: timer } = rolling(saved);
   // "When the save is complete, it should go red." (Darren, Dec 31, 2026). It was white before.
   const late = state === "resting" && saved?.closed ? "red" : timer;
@@ -33,6 +33,40 @@ function drawRolling(box: HTMLElement, saved: Saved | undefined): void {
   if (when) line.appendText(`, ${when}`);
   // "and then under that says you should end the call" (Darren, Dec 31, 2026).
   if (late === "red" && state === "resting") line.createDiv({ cls: "gemini-helper-job-state", text: END_CALL });
+  return line;
+}
+
+/** Rolling Save with its own backlog under an arrow. With nothing waiting it's only the line. */
+function drawSaves(box: HTMLElement, saved: Saved | undefined, saves: Job[]): void {
+  if (!saves.length) { drawRolling(box, saved); return; }
+  const isOpen = opened.has(SAVES);
+  const row = box.createDiv({ attr: { role: "button", tabindex: "0", "aria-expanded": String(isOpen) } });
+  row.setCssStyles({ display: "flex", gap: "8px", cursor: "pointer" });
+  const words = row.createDiv();
+  words.setCssStyles({ flex: "1 1 0", minWidth: "0" });
+  drawRolling(words, saved);
+  const arrow = row.createDiv({ cls: "gemini-helper-job-line", text: isOpen ? "▲" : "▼" });
+  arrow.setCssStyles({ flex: "none", minWidth: "36px", textAlign: "right" });
+  const under = box.createDiv();
+  under.setCssStyles({ paddingLeft: "14px", display: isOpen ? "block" : "none" });
+  saves.forEach((job, index) => { drawLine(under, job, String(index + 1)); });
+  makeFlip(row, arrow, under, SAVES);
+}
+
+/** A tap opens or closes one box. */
+function makeFlip(row: HTMLElement, arrow: HTMLElement, under: HTMLElement, name: string): void {
+  const flip = (event: Event) => {
+    // Only this box. Without it the tap would open QUEUE too.
+    event.stopPropagation();
+    const now = !opened.has(name);
+    if (now) opened.add(name);
+    else opened.delete(name);
+    under.setCssStyles({ display: now ? "block" : "none" });
+    arrow.setText(now ? "▲" : "▼");
+    row.setAttribute("aria-expanded", String(now));
+  };
+  row.addEventListener("click", flip);
+  row.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); flip(event); } });
 }
 
 /** The Camera lane, on top of Rolling Save ("Make another right above rolling save is the camera thing.", Darren, Dec 31, 2026). It turns red only when a picture really failed. */
@@ -61,6 +95,7 @@ function drawTesting(box: HTMLElement, saved: Saved | undefined): void {
 }
 
 /** The boxes he has open. The lines get drawn again every few seconds, so they're remembered here and stay open. */
+const SAVES = "Rolling Save";
 const opened = new Set<string>([AIS[0]]);
 
 /** What's backed up for one AI, numbered, with the short name and its description under it. */
@@ -82,9 +117,9 @@ function drawBox(box: HTMLElement, { ai, backed, tracks }: Lane): void {
 }
 
 /** The Camera lane, the Rolling Save lane, then the four lanes by name, each with what that AI is doing right now and an arrow for its backlog. Used on the Dashboard and the table. */
-export function drawTracks(box: HTMLElement, some: Lane[], saved?: Saved): void {
+export function drawTracks(box: HTMLElement, some: Lane[], saved?: Saved, saves: Job[] = []): void {
   drawCamera(box);
-  drawRolling(box, saved);
+  drawSaves(box, saved, saves);
   drawTesting(box, saved);
   for (const lane of some) {
     const { ai, doing, tracks } = lane, isOpen = opened.has(ai);
@@ -107,23 +142,12 @@ export function drawTracks(box: HTMLElement, some: Lane[], saved?: Saved): void 
     const under = box.createDiv();
     under.setCssStyles({ paddingLeft: "14px", display: isOpen ? "block" : "none" });
     drawBox(under, lane);
-    const flip = (event: Event) => {
-      // Only this box. Without it the tap would open QUEUE too.
-      event.stopPropagation();
-      const now = !opened.has(ai);
-      if (now) opened.add(ai);
-      else opened.delete(ai);
-      under.setCssStyles({ display: now ? "block" : "none" });
-      arrow.setText(now ? "▲" : "▼");
-      row.setAttribute("aria-expanded", String(now));
-    };
-    row.addEventListener("click", flip);
-    row.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); flip(event); } });
+    makeFlip(row, arrow, under, ai);
   }
 }
 
 /** The four lanes, one line of text for each, with every job under QUEUE. The old bars are in the vault's Notes Archive, "Old Load Bars". */
-export function drawMeter(box: HTMLElement): (jobs: Job[], some: Lane[], saved?: Saved, behind?: Backlog) => void {
+export function drawMeter(box: HTMLElement): (jobs: Job[], some: Lane[], saved?: Saved, behind?: Backlog, saves?: Job[]) => void {
   let parts: { lines: HTMLElement; list: HTMLElement } | undefined;
   let open = false;
 
@@ -146,13 +170,13 @@ export function drawMeter(box: HTMLElement): (jobs: Job[], some: Lane[], saved?:
     return { lines, list };
   };
 
-  return (jobs, some, saved, behind) => {
+  return (jobs, some, saved, behind, saves) => {
     if (!jobs.length) { box.empty(); parts = undefined; open = false; return; }
     parts ??= build();
     const { lines, list } = parts;
-    const under = lists(jobs), order = under.flatMap(track => track.jobs), active = working(jobs);
+    const under = lists(jobs), order = under.flatMap(track => track.jobs), active = working(order);
     lines.empty();
-    drawTracks(lines, some, saved);
+    drawTracks(lines, some, saved, saves);
     if (behind) {
       const row = (label: string, text: string) => {
         const line = lines.createDiv({ cls: "gemini-helper-job-line" });

@@ -6,6 +6,19 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.209
+Jobs about saving, the full save too, are under Rolling Save's own arrow with their own backlog. They're out of the regular QE, the backlog count and Claude's lane.
+
+Asked: "Rolling saves should not be in the regular QE. It should be in the rolling save QE track." and "It's already there under rolling saves. Can't you just meld it into that?" and "Do those two things." (from Darren, Thursday, Dec 31, 2026, 3:08 and 3:20 PM, on calls)
+- file src/ui/applyList.ts
+- file src/ui/loadBars.ts
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- new Rolling Save
+- new ▲
+- new ▼
+- new Now:
+
 ## 0.1.208
 The testing track is now called Test and Launch, in the same place, right under Rolling Save and right above Claude. The line says testing while it tests, and launching while an update is going out to the phone.
 
