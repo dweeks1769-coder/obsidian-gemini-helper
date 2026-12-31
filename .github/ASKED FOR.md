@@ -6,6 +6,13 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.169
+When Google's busy, the Steward asks Gemma two more times, 10 seconds and then 30 seconds later, before Qwen takes over. Nothing new shows on his screen.
+
+Asked: "Yes." (from Darren, Wednesday, Dec 30, 2026, 5:07 PM, on a call), to the line "When Google's busy, the Steward tries Gemma two more times before Qwen takes over."
+- file src/core/steward.ts
+- file src/ui/stewardDesk.ts
+
 ## 0.1.168
 From the Workshop, tapping Tweaker Vault brings the Tweaker up to date first, and then opens it. It goes one way only. The Tweaker keeps its own settings, nothing in it gets deleted, and if an update writes over something changed in the Tweaker, the old one is kept in a folder there named "Before the update". The Steward doesn't work inside the Tweaker.
 

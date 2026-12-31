@@ -47,7 +47,7 @@ export function registerSteward(plugin: Plugin, sync: () => boolean): void {
     const notes = await Promise.all(slip.reads.map(async path => ({ path, text: await note(path) ?? "This note isn't on the phone." })));
     lane.lastAsk = Date.now();
     if (onGroq(lane.who)) app.saveLocalStorage(COUNT_KEY, { day: day(), count: today() + 1 });
-    const { answer, misses } = await askFor(slip.who, groq, openRouter, id => app.secretStorage.getSecret(id) ?? "", talking ? linesForTalk(rules, slip) : linesFor(rules, slip, `${plugin.manifest.name} ${plugin.manifest.version}`, notes), post);
+    const { answer, misses } = await askFor(slip.who, groq, openRouter, id => app.secretStorage.getSecret(id) ?? "", talking ? linesForTalk(rules, slip) : linesFor(rules, slip, `${plugin.manifest.name} ${plugin.manifest.version}`, notes), post, ms => new Promise(done => { window.setTimeout(done, ms); }));
     const missed = misses.map(({ door, why }) => `${door}: ${why}`).join("; ");
     if (answer) {
       await write(slip.id, missed ? `${answer.door} (${missed})` : answer.door, answer.text);

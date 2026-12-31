@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { answered, costsNothing, DOORS, readAnswer } from "src/core/companions";
-import { answeredIds, askDecision, askFor, dueForSteward, GAP_MS, gapAfter, hideKeys, linesFor, linesForTalk, LONGEST, mayRead, MOST_A_DAY, readDecision, readRules, readSheet, readSlips, stewardDoors, talks, writeAnswer } from "src/core/steward";
+import { answeredIds, askDecision, askFor, dueForSteward, GAP_MS, GEMMA_WAITS, gapAfter, hideKeys, linesFor, linesForTalk, LONGEST, mayRead, MOST_A_DAY, readDecision, readRules, readSheet, readSlips, stewardDoors, talks, writeAnswer } from "src/core/steward";
 
 const note = "# SLIPS\n\n````rules\nCheck Claude.\n````\n\n````slip\nid: one\nreads: Apply List.md, ../secret.md, .obsidian/x.md\nASKED: \"Fix it.\"\n````\n\n````slip\nid: two\nwho: backup\nSame job.\n````\n\n````slip\nid: one\nA copy.\n````\n";
 
@@ -42,9 +42,27 @@ describe("the Steward", () => {
       seen.push(`${new URL(url).hostname} ${String((JSON.parse(body) as { model: string }).model)}`);
       return Promise.resolve({ status: 200, text: JSON.stringify({ choices: [{ message: { content: "VERDICT: GOOD" } }] }) });
     };
-    for (const who of ["glm", "helium", "gemma"] as const) expect((await askFor(who, groq, openRouter, () => "key", [], post)).answer?.text).toBe("VERDICT: GOOD");
+    for (const who of ["glm", "helium", "gemma"] as const) expect((await askFor(who, groq, openRouter, () => "key", [], post, () => Promise.resolve())).answer?.text).toBe("VERDICT: GOOD");
     expect(seen).toEqual(["openrouter.ai z-ai/glm-5.3:free", "generativelanguage.googleapis.com gemini-helium", "generativelanguage.googleapis.com gemma-4-31b-it"]);
     expect(gapAfter("helium")).toBeLessThan(gapAfter("backup"));
+  });
+
+  it("asks Gemma two more times when Google's busy, and only then Qwen", async () => {
+    const [groq, openRouter] = DOORS;
+    const run = async (who: "steward" | "gemma", statuses: number[]) => {
+      const seen: string[] = [], waited: number[] = [];
+      const post = (_: string, __: Record<string, string>, body: string) => {
+        seen.push((JSON.parse(body) as { model: string }).model.split("-")[0]);
+        return Promise.resolve({ status: statuses.shift() ?? 200, text: JSON.stringify({ choices: [{ message: { content: "VERDICT: GOOD" } }] }) });
+      };
+      const { answer, misses } = await askFor(who, groq, openRouter, () => "key", [], post, ms => { waited.push(ms); return Promise.resolve(); });
+      return { seen, waited, door: answer?.door, misses: misses.length };
+    };
+    expect(await run("steward", [])).toEqual({ seen: ["gemma"], waited: [], door: "Gemma", misses: 0 });
+    expect(await run("steward", [503, 429])).toEqual({ seen: ["gemma", "gemma", "gemma"], waited: GEMMA_WAITS, door: "Gemma", misses: 2 });
+    expect(await run("steward", [503, 503, 503])).toEqual({ seen: ["gemma", "gemma", "gemma", "qwen/qwen3.8"], waited: GEMMA_WAITS, door: "Qwen", misses: 3 });
+    expect(await run("steward", [401])).toEqual({ seen: ["gemma", "qwen/qwen3.8"], waited: [], door: "Qwen", misses: 1 });
+    expect((await run("gemma", [503])).seen).toEqual(["gemma"]);
   });
 
   it("leaves Gemma's thinking out of her answer", () => {

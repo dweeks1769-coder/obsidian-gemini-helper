@@ -21,6 +21,10 @@ export const gapAfter = (who: Who): number => onGroq(who) ? GAP_MS : SHORT_GAP_M
 /** Groq's free plan has 100 a day for each model. The rest are left for talking to her. */
 export const MOST_A_DAY = 60;
 export const MOST_TRIES = 3;
+/** "When Google's busy, the Steward tries Gemma two more times before Qwen takes over." (yes from Darren, Dec 30, 2026, 5:07 PM). How long she waits before each one. */
+export const GEMMA_WAITS = [10_000, 30_000];
+/** Too many asks at once, or trouble on their end. A bad key or a missing model won't fix itself in a minute. */
+export const isBusy = ({ status }: Miss): boolean => status === 429 || (status !== undefined && status >= 500);
 /** About 4,500 tokens for everything she's shown. */
 export const LONGEST = 16_000;
 
@@ -105,14 +109,20 @@ export async function askDecision(key: string, lines: Line[], post: Post): Promi
 }
 
 /** Hands one slip to whoever it's for. The next door only gets asked when the one before it can't answer. */
-export async function askFor(who: Who, groq: Door, openRouter: Door, keyFor: (secretId: string) => string, lines: Line[], post: Post): Promise<{ answer?: Answer; misses: Miss[] }> {
+export async function askFor(who: Who, groq: Door, openRouter: Door, keyFor: (secretId: string) => string, lines: Line[], post: Post, wait: (ms: number) => Promise<void>): Promise<{ answer?: Answer; misses: Miss[] }> {
   const misses: Miss[] = [];
   const asks = who === "decision" ? [() => askDecision(keyFor(GOOGLE_KEY), lines, post)]
     : stewardDoors(groq, openRouter, who).map(door => () => askDoor(door, keyFor(door.secretId), lines, post));
-  for (const ask of asks) {
-    const result = await ask();
-    if (answered(result)) return { answer: result, misses };
-    misses.push(result);
+  for (const [place, ask] of asks.entries()) {
+    const waits = who === "steward" && place === 0 ? [...GEMMA_WAITS] : [];
+    for (;;) {
+      const result = await ask();
+      if (answered(result)) return { answer: result, misses };
+      misses.push(result);
+      const next = waits.shift();
+      if (next === undefined || !isBusy(result)) break;
+      await wait(next);
+    }
   }
   return { misses };
 }
