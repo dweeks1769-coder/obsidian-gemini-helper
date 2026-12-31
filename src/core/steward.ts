@@ -110,11 +110,16 @@ export async function askDecision(key: string, lines: Line[], post: Post): Promi
 
 /** Hands one slip to whoever it's for. The next door only gets asked when the one before it can't answer. */
 export async function askFor(who: Who, groq: Door, openRouter: Door, keyFor: (secretId: string) => string, lines: Line[], post: Post, wait: (ms: number) => Promise<void>): Promise<{ answer?: Answer; misses: Miss[] }> {
-  const misses: Miss[] = [];
   const asks = who === "decision" ? [() => askDecision(keyFor(GOOGLE_KEY), lines, post)]
     : stewardDoors(groq, openRouter, who).map(door => () => askDoor(door, keyFor(door.secretId), lines, post));
+  return askEach(asks, who === "steward" ? GEMMA_WAITS : [], wait);
+}
+
+/** Asks each one in turn until one answers. Only the first gets asked again when it's busy, after each of these waits. */
+export async function askEach(asks: (() => Promise<Answer | Miss>)[], again: number[], wait: (ms: number) => Promise<void>): Promise<{ answer?: Answer; misses: Miss[] }> {
+  const misses: Miss[] = [];
   for (const [place, ask] of asks.entries()) {
-    const waits = who === "steward" && place === 0 ? [...GEMMA_WAITS] : [];
+    const waits = place === 0 ? [...again] : [];
     for (;;) {
       const result = await ask();
       if (answered(result)) return { answer: result, misses };
