@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ASK_MS, AWAY_MS, CAMERA_QUESTION, cameraSays, cameraWhen, makeCameraListener, parseAsk } from "../cameraCore";
+import { ASK_MS, AWAY_MS, CAMERA_QUESTION, cameraFailed, cameraLight, cameraSays, cameraWhen, makeCameraListener, parseAsk, whatFailed } from "../cameraCore";
 import { parseBell } from "../bell";
 
 const A = "a".repeat(40), B = "b".repeat(40), C = "c".repeat(40);
@@ -30,8 +30,13 @@ describe("the Camera lane", () => {
     mark = C;
     expect(await heard(back + ASK_MS)).toBe(true);
   });
-  it("says Ready, and stopped only when a picture failed", () => {
-    expect([cameraSays("ready"), cameraSays("working"), cameraSays("stopped")]).toEqual(["Ready", "Ready", "stopped"]);
+  it("says Ready, or which half failed, in red", async () => {
+    const states = ["ready", "working", "noTake", "noSend"] as const;
+    expect(states.map(cameraSays)).toEqual(["Ready", "Ready", "Failed to take", "Failed to send"]);
+    expect(states.map(cameraFailed)).toEqual([false, false, true, true]);
+    expect(states.map(cameraLight)).toEqual(["🟢", "🟢", "🔴", "🔴"]);
+    expect(await whatFailed([Promise.resolve(1)])).toBe("noSend");
+    expect(await whatFailed([Promise.resolve(1), Promise.reject(new Error("x"))])).toBe("noTake");
   });
   it("says how long ago the last picture was", () => {
     expect(cameraWhen(1000, 21_000)).toBe("last picture 20 seconds ago");

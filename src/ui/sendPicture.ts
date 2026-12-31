@@ -1,6 +1,7 @@
 import { normalizePath, Notice, TFile, type App } from "obsidian";
 import { dueWhileScrolling, holdFor, isExtra, NUDGE, PAUSE_MS, placeOf, SETTLE_MS, toTop } from "./lookNow";
 import { cameraIs } from "./camera";
+import { whatFailed } from "./cameraCore";
 import { claudeFolder } from "./phoneMap";
 import { snapshot } from "./snapshot";
 
@@ -44,15 +45,16 @@ async function redraw(doc: Document, file: File, type: string): Promise<Blob> {
 async function shrink(doc: Document, file: File): Promise<ArrayBuffer> { return (await redraw(doc, file, "image/jpeg")).arrayBuffer(); }
 
 /** Puts finished pictures in the folder Claude looks in, and sends them. Quiet: says nothing when they went, only when they still need a tap. */
-async function deliver(app: App, pictures: (() => Promise<ArrayBuffer>)[], sync: () => boolean, one: string, quiet = false): Promise<void> {
+async function deliver(app: App, pictures: (() => Promise<ArrayBuffer>)[], sync: () => boolean, one: string, quiet = false): Promise<boolean> {
   const folder = normalizePath(`${claudeFolder(app)}/${FOLDER}`);
   if (!await app.vault.adapter.exists(folder)) await app.vault.createFolder(folder);
   const when = new Date();
   for (const [index, picture] of pictures.entries()) await app.vault.createBinary(`${folder}/${pictureName(when, index)}`, await picture());
   const what = pictures.length === 1 ? `Your ${one} is` : `${pictures.length} pictures are`;
   const sent = sync();
-  if (sent && quiet) return;
+  if (sent && quiet) return true;
   new Notice(sent ? `✅ ${what} on the way to Claude. Tell Claude: I sent a ${one}.` : `✅ ${what} saved. Tap Sync and update to send.`, 10_000);
+  return sent;
 }
 
 let snapping = false;
@@ -65,8 +67,8 @@ export function sendSnapshot(app: App, doc: Document, sync: () => boolean): void
     const taken = snapshot(doc);
     taken.then(() => { new Notice("📸 Snapshot taken. Sending it…"); }, () => { /* said below */ });
     deliver(app, [() => taken], sync, "snapshot")
-      .then(() => { cameraIs(app, "ready"); })
-      .catch((error: unknown) => { cameraIs(app, "stopped"); new Notice(`❌ That snapshot didn't work: ${error instanceof Error ? error.message : String(error)}`, 15_000); })
+      .then(sent => { cameraIs(app, sent ? "ready" : "noSend"); })
+      .catch(async (error: unknown) => { cameraIs(app, await whatFailed([taken])); new Notice(`❌ That snapshot didn't work: ${error instanceof Error ? error.message : String(error)}`, 15_000); })
       .finally(() => { snapping = false; });
   }, 200);
 }
@@ -76,16 +78,16 @@ export async function sendShot(app: App, doc: Document, sync: () => boolean): Pr
   if (snapping) return false;
   snapping = true;
   cameraIs(app, "working");
+  const picture = snapshot(doc);
   try {
-    const picture = snapshot(doc), folder = normalizePath(`${claudeFolder(app)}/${FOLDER}`);
+    const folder = normalizePath(`${claudeFolder(app)}/${FOLDER}`);
     if (!await app.vault.adapter.exists(folder)) await app.vault.createFolder(folder);
     const when = new Date();
     await app.vault.createBinary(`${folder}/${pictureName(when, 0)}`, await picture);
-    sync();
-    cameraIs(app, "ready");
+    cameraIs(app, sync() ? "ready" : "noSend");
   } catch (error) {
     console.error("Couldn't take the picture Claude asked for", error);
-    cameraIs(app, "stopped");
+    cameraIs(app, await whatFailed([picture]));
   } finally { snapping = false; }
   return true;
 }
@@ -96,17 +98,17 @@ const SCREEN = "screen-now.jpg";
 export function sendScreen(app: App, doc: Document, sync: () => boolean): boolean {
   if (snapping) return false;
   snapping = true;
+  const taken = snapshot(doc);
   const save = async () => {
-    const picture = await snapshot(doc);
+    const picture = await taken;
     const folder = normalizePath(`${claudeFolder(app)}/${FOLDER}`);
     if (!await app.vault.adapter.exists(folder)) await app.vault.createFolder(folder);
     const old = app.vault.getAbstractFileByPath(`${folder}/${SCREEN}`);
     if (old instanceof TFile) await app.vault.modifyBinary(old, picture);
     else await app.vault.createBinary(`${folder}/${SCREEN}`, picture);
-    sync();
-    cameraIs(app, "ready");
+    cameraIs(app, sync() ? "ready" : "noSend");
   };
-  save().catch((error: unknown) => { console.error("Couldn't send the new screen", error); cameraIs(app, "stopped"); }).finally(() => { snapping = false; });
+  save().catch(async (error: unknown) => { console.error("Couldn't send the new screen", error); cameraIs(app, await whatFailed([taken])); }).finally(() => { snapping = false; });
   return true;
 }
 
@@ -130,8 +132,8 @@ export function sendLook(app: App, doc: Document, sync: () => boolean, top = fal
     doc.removeEventListener("scroll", scrolled, true);
     win.clearTimeout(pause);
     deliver(app, taken.map(picture => () => picture), sync, "snapshot", true)
-      .then(() => { cameraIs(app, "ready"); })
-      .catch((error: unknown) => { cameraIs(app, "stopped"); new Notice(`❌ That snapshot didn't work: ${error instanceof Error ? error.message : String(error)}`, 15_000); })
+      .then(sent => { cameraIs(app, sent ? "ready" : "noSend"); })
+      .catch(async (error: unknown) => { cameraIs(app, await whatFailed(taken)); new Notice(`❌ That snapshot didn't work: ${error instanceof Error ? error.message : String(error)}`, 15_000); })
       .finally(() => { snapping = false; });
   };
   const wait = () => {

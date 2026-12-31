@@ -1,5 +1,5 @@
 import { cameraNow } from "./camera";
-import { cameraSays, cameraWhen, LIGHTS } from "./cameraCore";
+import { cameraFailed, cameraLight, cameraSays, cameraWhen } from "./cameraCore";
 import { EMPTY, filled, lists, moving, NOTHING, rolling, type Saved, rows, sentence, status, stopped, working, WORKING, type Job } from "./metersCore";
 
 /** One job, one line: "Car test, in progress, updated 30 seconds ago" (Darren, Dec 31, 2026). Only what it's doing gets a color: green moves, yellow waits, purple needs his yes, red is trouble. */
@@ -31,10 +31,10 @@ function drawRolling(box: HTMLElement, saved: Saved | undefined): void {
 
 /** The Camera lane, on top of Rolling Save ("Make another right above rolling save is the camera thing.", Darren, Dec 31, 2026). It turns red only when a picture really failed. */
 function drawCamera(box: HTMLElement): void {
-  const { state, last } = cameraNow(), when = cameraWhen(last);
+  const { state, last } = cameraNow(), when = cameraWhen(last), failed = cameraFailed(state);
   const line = box.createDiv({ cls: "gemini-helper-job-line" });
-  line.toggleClass("is-stopped", state === "stopped");
-  line.createSpan({ cls: "gemini-helper-job-number", text: "Camera " }).createSpan({ cls: state === "stopped" ? "gemini-helper-moving" : "", text: LIGHTS[state] });
+  line.toggleClass("is-stopped", failed);
+  line.createSpan({ cls: "gemini-helper-job-number", text: "Camera " }).createSpan({ cls: failed ? "gemini-helper-moving" : "", text: cameraLight(state) });
   line.appendText(" ");
   line.createSpan({ cls: "gemini-helper-job-state", text: cameraSays(state) });
   if (when) line.appendText(`, ${when}`);

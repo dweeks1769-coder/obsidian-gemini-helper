@@ -23,9 +23,12 @@ export function makeCameraListener(hear: () => Promise<string>): (now: number) =
   };
 }
 
-export type CameraState = "ready" | "working" | "stopped";
-export const LIGHTS: Record<CameraState, string> = { ready: "🟢", working: "🟢", stopped: "🔴" };
-/** What the lane says: Ready, or the old "stopped" when a picture failed ("But the done part needs to be taken off." "Yes" Darren, Dec 31, 2026). */
-export const cameraSays = (state: CameraState): string => state === "stopped" ? "stopped" : "Ready";
+export type CameraState = "ready" | "working" | "noTake" | "noSend";
+/** What the lane says: Ready, or what went wrong with the last picture ("I want it to say fails to take or fails to send." "Yep. Yep." Darren, Dec 31, 2026). */
+export const cameraSays = (state: CameraState): string => state === "noTake" ? "Failed to take" : state === "noSend" ? "Failed to send" : "Ready";
+export const cameraFailed = (state: CameraState): boolean => state === "noTake" || state === "noSend";
+export const cameraLight = (state: CameraState): string => ({ ready: "🟢", working: "🟢" } as Partial<Record<CameraState, string>>)[state] ?? "🔴";
+/** Which half went wrong: the picture never got made, or it was made and didn't go out. */
+export const whatFailed = (pictures: Promise<unknown>[]): Promise<CameraState> => Promise.all(pictures).then(() => "noSend", () => "noTake");
 /** "20 seconds ago" for the last picture, or nothing when there hasn't been one. */
 export const cameraWhen = (at: number | undefined, now = Date.now()): string => ago(at, now).replace("updated", "last picture");
