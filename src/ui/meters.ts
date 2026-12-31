@@ -63,7 +63,7 @@ export function drawTracks(box: HTMLElement, jobs: Job[], saved?: Saved): void {
 }
 
 /** The four lanes, one line of text for each, with every job under QUEUE. The old bars are in the vault's Notes Archive, "Old Load Bars". */
-export function drawMeter(box: HTMLElement): (jobs: Job[], saved?: Saved) => void {
+export function drawMeter(box: HTMLElement): (jobs: Job[], saved?: Saved, count?: string) => void {
   let parts: { lines: HTMLElement; list: HTMLElement } | undefined;
   let open = false;
 
@@ -86,13 +86,18 @@ export function drawMeter(box: HTMLElement): (jobs: Job[], saved?: Saved) => voi
     return { lines, list };
   };
 
-  return (jobs, saved) => {
+  return (jobs, saved, count) => {
     if (!jobs.length) { box.empty(); parts = undefined; open = false; return; }
     parts ??= build();
     const { lines, list } = parts;
     const under = lists(jobs), order = under.flatMap(track => track.jobs), active = working(jobs);
     lines.empty();
     drawTracks(lines, jobs, saved);
+    if (count) {
+      const line = lines.createDiv({ cls: "gemini-helper-job-line" });
+      line.createSpan({ cls: "gemini-helper-job-number", text: "Backlog " });
+      line.appendText(count);
+    }
     list.empty();
     for (const { label, jobs: some } of under) {
       // "bundle one and bundle two should be in line with number three", then "change the your QE over" (Darren, Dec 30, 2026): all three headings line up with the jobs' numbers.

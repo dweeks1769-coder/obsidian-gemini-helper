@@ -6,6 +6,20 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.202
+One new line on the Dashboard, under the four lanes and over QUEUE: the backlog count, such as "Backlog 27: 17 to test, 1 needs your yes, 9 to build". The phone counts it off the Apply List and the Short Term list by itself. Nothing else on the page changes.
+
+Asked: "Maybe I need something that says a backlog count on all these." and "Okay, bring that up to the forefront. Do that right now. Build that out right now." (from Darren, Thursday, Dec 31, 2026, 12:28 and 12:37 PM, on a call)
+
+Asked: "Yes. Make that a priority. Make it out right now." The net had held it for the new words. He'd been told out loud what the line says: how many need testing, how many need his yes, and how many still need building. "Short Term.md" and "Now:" are only in the code and never show (from Darren, Thursday, Dec 31, 2026, 12:39 PM, on a call)
+- file src/ui/applyList.ts
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- new Backlog
+- new Short Term.md
+- new Now:
+- new ${test + yes + build}: ${test} to test, ${yes} ${yes === 1 ? "needs" : "need"} your yes, ${build} to build
+
 ## 0.1.201
 A tryout for the librarian: Keenable searches the web, Nemotron on Kilo reads the pages, and Intellect-4 reads them if she can't. No new key. Only the question and public web pages get sent. Nothing on his screen changes.
 

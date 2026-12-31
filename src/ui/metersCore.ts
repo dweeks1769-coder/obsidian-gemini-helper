@@ -68,6 +68,21 @@ export function lists(jobs: Job[]): Track[] {
 export const rows = (jobs: Job[]): Track[] => AIS.map(label => ({ label, jobs: jobs.filter(job => owner(job) === label && (moving(job) || stopped(job))) }));
 export const EMPTY = "empty";
 
+/** "Maybe I need something that says a backlog count on all these.", then "Build that out right now." (Darren, Dec 31, 2026). Counted fresh off his two lists, so nobody has to keep a number up to date. A job on both lists counts once, and a finished one drops out. Without the second list there's no count, because a wrong number is worse than none. */
+export const SHORT_NOTE = "Short Term.md";
+export function backlog(note: string, short: string | undefined): string {
+  if (short === undefined) return "";
+  const left = new Map([...readJobs(short.replace(/^Next:/gm, "Now:")), ...readJobs(note)].map(job => [job.name, job] as const));
+  let test = 0, yes = 0, build = 0;
+  for (const { step, steps, wait } of left.values()) {
+    if (step === steps) continue;
+    if (wait === "yes") yes += 1;
+    else if (step === steps - 1) test += 1;
+    else build += 1;
+  }
+  return `${test + yes + build}: ${test} to test, ${yes} ${yes === 1 ? "needs" : "need"} your yes, ${build} to build`;
+}
+
 /** "updated 30 seconds ago". Nothing when there's no time to go by, so it never makes one up. */
 export function ago(moved: number | undefined, now = Date.now()): string {
   if (moved === undefined || Number.isNaN(moved)) return "";
