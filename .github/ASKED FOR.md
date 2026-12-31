@@ -6,6 +6,13 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.194
+When a picture Claude asked for fails, or the quiet picture of a new screen fails, the Camera tries once more by itself a second and a half later. It turns red only when the second try fails too.
+
+Asked: "Is there should be a protocol if it fails to take another picture?" and "Yeah. Yes." to "If a picture fails, the Camera tries again by itself, and only turns red if the second try fails too." (from Darren, Thursday, Dec 31, 2026, 9:55 AM, on a call)
+- file src/ui/cameraCore.ts
+- file src/ui/sendPicture.ts
+
 ## 0.1.193
 When a picture fails, the Camera lane turns red and says "Failed to take" when the picture never got made, or "Failed to send" when it was made and didn't go out. Before, it said "stopped". It goes back to "Ready" with the next picture that works.
 

@@ -30,5 +30,13 @@ export const cameraFailed = (state: CameraState): boolean => state === "noTake" 
 export const cameraLight = (state: CameraState): string => ({ ready: "🟢", working: "🟢" } as Partial<Record<CameraState, string>>)[state] ?? "🔴";
 /** Which half went wrong: the picture never got made, or it was made and didn't go out. */
 export const whatFailed = (pictures: Promise<unknown>[]): Promise<CameraState> => Promise.all(pictures).then(() => "noSend", () => "noTake");
+export const RETRY_MS = 1500;
+/** "If a picture fails, the Camera tries again by itself, and only turns red if the second try fails too." ("Yeah. Yes." Darren, Dec 31, 2026) */
+export async function twice(go: () => Promise<CameraState>, wait = () => new Promise<void>(done => { window.setTimeout(done, RETRY_MS); })): Promise<CameraState> {
+  const first = await go();
+  if (!cameraFailed(first)) return first;
+  await wait();
+  return go();
+}
 /** "20 seconds ago" for the last picture, or nothing when there hasn't been one. */
 export const cameraWhen = (at: number | undefined, now = Date.now()): string => ago(at, now).replace("updated", "last picture");

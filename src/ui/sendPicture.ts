@@ -1,7 +1,7 @@
 import { normalizePath, Notice, TFile, type App } from "obsidian";
 import { dueWhileScrolling, holdFor, isExtra, NUDGE, PAUSE_MS, placeOf, SETTLE_MS, toTop } from "./lookNow";
 import { cameraIs } from "./camera";
-import { whatFailed } from "./cameraCore";
+import { twice, whatFailed } from "./cameraCore";
 import { claudeFolder } from "./phoneMap";
 import { snapshot } from "./snapshot";
 
@@ -78,16 +78,20 @@ export async function sendShot(app: App, doc: Document, sync: () => boolean): Pr
   if (snapping) return false;
   snapping = true;
   cameraIs(app, "working");
-  const picture = snapshot(doc);
   try {
-    const folder = normalizePath(`${claudeFolder(app)}/${FOLDER}`);
-    if (!await app.vault.adapter.exists(folder)) await app.vault.createFolder(folder);
-    const when = new Date();
-    await app.vault.createBinary(`${folder}/${pictureName(when, 0)}`, await picture);
-    cameraIs(app, sync() ? "ready" : "noSend");
-  } catch (error) {
-    console.error("Couldn't take the picture Claude asked for", error);
-    cameraIs(app, await whatFailed([picture]));
+    cameraIs(app, await twice(async () => {
+      const picture = snapshot(doc);
+      try {
+        const folder = normalizePath(`${claudeFolder(app)}/${FOLDER}`);
+        if (!await app.vault.adapter.exists(folder)) await app.vault.createFolder(folder);
+        const when = new Date();
+        await app.vault.createBinary(`${folder}/${pictureName(when, 0)}`, await picture);
+        return sync() ? "ready" : "noSend";
+      } catch (error) {
+        console.error("Couldn't take the picture Claude asked for", error);
+        return whatFailed([picture]);
+      }
+    }));
   } finally { snapping = false; }
   return true;
 }
@@ -98,17 +102,21 @@ const SCREEN = "screen-now.jpg";
 export function sendScreen(app: App, doc: Document, sync: () => boolean): boolean {
   if (snapping) return false;
   snapping = true;
-  const taken = snapshot(doc);
-  const save = async () => {
-    const picture = await taken;
-    const folder = normalizePath(`${claudeFolder(app)}/${FOLDER}`);
-    if (!await app.vault.adapter.exists(folder)) await app.vault.createFolder(folder);
-    const old = app.vault.getAbstractFileByPath(`${folder}/${SCREEN}`);
-    if (old instanceof TFile) await app.vault.modifyBinary(old, picture);
-    else await app.vault.createBinary(`${folder}/${SCREEN}`, picture);
-    cameraIs(app, sync() ? "ready" : "noSend");
-  };
-  save().catch(async (error: unknown) => { console.error("Couldn't send the new screen", error); cameraIs(app, await whatFailed([taken])); }).finally(() => { snapping = false; });
+  void twice(async () => {
+    const taken = snapshot(doc);
+    try {
+      const picture = await taken;
+      const folder = normalizePath(`${claudeFolder(app)}/${FOLDER}`);
+      if (!await app.vault.adapter.exists(folder)) await app.vault.createFolder(folder);
+      const old = app.vault.getAbstractFileByPath(`${folder}/${SCREEN}`);
+      if (old instanceof TFile) await app.vault.modifyBinary(old, picture);
+      else await app.vault.createBinary(`${folder}/${SCREEN}`, picture);
+      return sync() ? "ready" : "noSend";
+    } catch (error) {
+      console.error("Couldn't send the new screen", error);
+      return whatFailed([taken]);
+    }
+  }).then(state => { cameraIs(app, state); }).finally(() => { snapping = false; });
   return true;
 }
 
