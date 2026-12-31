@@ -1,5 +1,5 @@
 import { gemmaName, withName } from "./gemmaNames";
-import { answered, askDoor, explain, type Answer, type Door, type Line, type Miss, type Post } from "./companions";
+import { answered, askDoor, explain, KILO, type Answer, type Door, type Line, type Miss, type Post } from "./companions";
 
 /**
  * The Steward, the second AI. Claude writes job slips in a note, she checks them, and her answers go in another note.
@@ -7,7 +7,7 @@ import { answered, askDoor, explain, type Answer, type Door, type Line, type Mis
  * No Obsidian imports here, so every rule can be tested without a phone or a key.
  */
 /** Who a slip is for. "steward" is the real order: Gemma, then Qwen. */
-export const WHO = ["steward", "backup", "nemotron", "glm", "helium", "decision", "gemma", "talk26", "talk31", "copilot", "flashlite", "intellect"] as const;
+export const WHO = ["steward", "backup", "nemotron", "glm", "helium", "decision", "gemma", "talk26", "talk31", "copilot", "flashlite", "intellect", "librarian"] as const;
 export type Who = typeof WHO[number];
 export interface Slip { id: string; /** Notes to show her the way they are on the phone right now. */ reads: string[]; /** Only this one answers, to compare them. */ who: Who; body: string }
 
@@ -19,8 +19,8 @@ export const SHORT_GAP_MS = 15_000;
 export const talks = (who: Who): boolean => who === "talk26" || who === "talk31";
 export const onGroq = (who: Who): boolean => who === "steward" || who === "backup";
 export const gapAfter = (who: Who): number => onGroq(who) ? GAP_MS : SHORT_GAP_MS;
-/** The two trying out for the librarian. They look things up and check nothing. */
-export const looksUp = (who: Who): boolean => who === "flashlite" || who === "intellect";
+/** The ones trying out for the librarian. They look things up and check nothing. */
+export const looksUp = (who: Who): boolean => who === "flashlite" || who === "intellect" || who === "librarian";
 /** Whose page of instructions goes with the slip. The co-pilot and the librarians each have their own in the slips note. */
 export const pageFor = (who: Who): string => talks(who) ? "sheet" : who === "copilot" ? "copilot" : looksUp(who) ? "librarian" : "rules";
 /** Groq's free plan has 100 a day for each model. The rest are left for talking to her. */
@@ -34,6 +34,8 @@ export const isBusy = ({ status }: Miss): boolean => status === 429 || (status !
 export const LONGEST = 16_000;
 
 const QWEN = "qwen/qwen3.8-27b", BACKUP = "openai/gpt-oss-120b", NEMOTRON = "nvidia/nemotron-3.5-super-vl:free", GLM = "z-ai/glm-5.3:free", HELIUM = "gemini-helium", DECISION = "gemini-decision-2", GEMMA = "gemma-4-31b-it", GEMMA_26 = "gemma-4-26b-a4b-it", FLASH_LITE = "gemini-2.5-flash-lite", INTELLECT = "prime-intellect/intellect-4:free";
+const KILO_NEMOTRONS = [NEMOTRON, "nvidia/nemotron-3.5-lightning:free"];
+const KEENABLE = "https://api.keenable.ai/v1/search/public";
 const GOOGLE = "https://generativelanguage.googleapis.com/v1beta/";
 const GOOGLE_KEY = "gemini-helper-google-api-key";
 
@@ -57,6 +59,8 @@ export function stewardDoors(groq: Door, openRouter: Door, who: Who): Door[] {
   // The co-pilot is B-Gemma and nobody else. If she can't answer, it says so.
   if (who === "copilot") return [{ ...gemma, name: "B-Gemma" }];
   if (who === "intellect") return [{ ...openRouter, name: "Intellect-4", models: [INTELLECT], extra: { reasoning: { effort: "low", exclude: true }, max_tokens: 4000 } }];
+  // Two free Nemotrons on Kilo, then Intellect-4 on another company. A short limit on Kilo gives blank answers.
+  if (who === "librarian") return [{ id: "kilo", name: "Nemotron on Kilo", url: KILO, models: KILO_NEMOTRONS, extra: { reasoning: { exclude: true }, max_tokens: 6000 }, secretId: "", keyless: true }, ...stewardDoors(groq, openRouter, "intellect")];
   return who === "backup" ? [gpt] : [gemma, qwen];
 }
 
@@ -149,8 +153,42 @@ export async function askLookup(key: string, lines: Line[], post: Post): Promise
   }
 }
 
+/** The pages Keenable found, the way the librarian is shown them. Nothing comes back if the reply isn't what we expect. */
+export function readSearch(text: string): { shown: string; urls: string[] } | undefined {
+  let results: unknown;
+  try {
+    results = (JSON.parse(text) as { results?: unknown } | null)?.results;
+  } catch {
+    return undefined;
+  }
+  if (!Array.isArray(results)) return undefined;
+  const pages = (results as { title?: unknown; url?: unknown; snippet?: unknown; published_at?: unknown }[]).filter(page => typeof page?.url === "string").slice(0, 5);
+  const word = (value: unknown, other: string) => typeof value === "string" && value.trim() ? value.trim() : other;
+  return { shown: pages.map(page => `PAGE ${word(page.url, "")} (${word(page.published_at, "no date given")}): ${word(page.title, "")}. ${word(page.snippet, "")}`.slice(0, 2_500)).join("\n"), urls: pages.map(page => word(page.url, "")) };
+}
+
+/** The librarian: Keenable finds the pages, then Nemotron reads them, or Intellect-4 when she can't. With no search, nobody gets asked to answer from memory. */
+export async function askLibrarian(groq: Door, openRouter: Door, keyFor: (secretId: string) => string, lines: Line[], post: Post): Promise<{ answer?: Answer; misses: Miss[] }> {
+  const door = "Keenable";
+  const query = lines.filter(line => line.role === "user").map(line => line.content).join("\n").replace(/^THE QUESTION:\s*/, "").trim().slice(0, 500);
+  let found: ReturnType<typeof readSearch>;
+  try {
+    const reply = await post(KEENABLE, { "X-Keenable-Title": "RPG Engine", "Content-Type": "application/json" }, JSON.stringify({ query, max_results: 5, snippet_max_length: 2000 }));
+    if (reply.status !== 200) return { misses: [{ door, why: explain(reply.status), status: reply.status }] };
+    found = readSearch(reply.text);
+  } catch {
+    return { misses: [{ door, why: "the phone couldn't reach it" }] };
+  }
+  if (!found) return { misses: [{ door, why: "it answered, but with no words" }] };
+  const { shown, urls } = found;
+  const asked: Line[] = [...lines, { role: "user", content: shown || "The search found no pages." }];
+  const { answer, misses } = await askEach(stewardDoors(groq, openRouter, "librarian").map(one => () => askDoor(one, keyFor(one.secretId), asked, post)), [], () => Promise.resolve());
+  return { ...(answer && { answer: { ...answer, text: `${answer.text}\n\nREAD BY: ${answer.model}\nPAGES: ${urls.length ? `\n${urls.map(url => `- ${url}`).join("\n")}` : "none"}` } }), misses };
+}
+
 /** Hands one slip to whoever it's for. The next door only gets asked when the one before it can't answer. */
 export async function askFor(who: Who, groq: Door, openRouter: Door, keyFor: (secretId: string) => string, lines: Line[], post: Post, wait: (ms: number) => Promise<void>): Promise<{ answer?: Answer; misses: Miss[] }> {
+  if (who === "librarian") return askLibrarian(groq, openRouter, keyFor, lines, post);
   const asks = who === "flashlite" ? [() => askLookup(keyFor(GOOGLE_KEY), lines, post)]
     : who === "decision" ? [() => askDecision(keyFor(GOOGLE_KEY), lines, post)]
     : stewardDoors(groq, openRouter, who).map(door => () => askDoor(door, keyFor(door.secretId), who === "copilot" && gemmaName(door.models[0]) ? withName(lines, door.models[0]) : lines, post));
@@ -192,7 +230,7 @@ export function readSlips(note: string): Slip[] {
     if (!id || slips.some(slip => slip.id === id)) continue;
     const reads = (/^reads:[ \t]*(.+)$/m.exec(block)?.[1] ?? "").split(",").map(path => path.trim()).filter(mayRead);
     const body = block.replace(/^(?:id|reads|who):.*\n?/gm, "").trim();
-    const who = (/^who:[ \t]*(backup|nemotron|glm|helium|decision|gemma|talk26|talk31|copilot|flashlite|intellect)[ \t]*$/m.exec(block)?.[1] ?? "steward") as Who;
+    const who = (/^who:[ \t]*(backup|nemotron|glm|helium|decision|gemma|talk26|talk31|copilot|flashlite|intellect|librarian)[ \t]*$/m.exec(block)?.[1] ?? "steward") as Who;
     if (body) slips.push({ id, reads, who, body });
   }
   return slips;

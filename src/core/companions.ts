@@ -12,6 +12,8 @@ export interface Door {
   extra: Record<string, unknown>;
   /** The key this door opens with. Two doors can share one. */
   secretId: string;
+  /** This company lets its free ones in without a key. */
+  keyless?: true;
 }
 
 export const COMPANION_SECRETS = [
@@ -20,6 +22,7 @@ export const COMPANION_SECRETS = [
 ] as const;
 
 const OPENROUTER = "https://openrouter.ai/api/v1/chat/completions";
+export const KILO = "https://ai-gateway.kilo.ai/api/v1/chat/completions";
 
 export const DOORS: Door[] = [
   {
@@ -48,8 +51,9 @@ export const DOORS: Door[] = [
   },
 ];
 
-/** OpenRouter also sells paid models. Nothing here may ever spend money, so only its free ones get through. */
+/** OpenRouter and Kilo also sell paid models. Nothing here may ever spend money, so only their free ones get through. */
 export function costsNothing(door: Pick<Door, "url">, model: string): boolean {
+  if (door.url === KILO) return model.endsWith(":free");
   return door.url !== OPENROUTER || model.endsWith(":free") || model === "openrouter/free";
 }
 
@@ -85,7 +89,7 @@ export function readAnswer(text: string): string {
 
 /** Asks one door, moving through its models until one answers. */
 export async function askDoor(door: Door, key: string, lines: Line[], post: Post): Promise<Answer | Miss> {
-  if (!key.trim()) return { door: door.name, why: "there's no key for it yet" };
+  if (!door.keyless && !key.trim()) return { door: door.name, why: "there's no key for it yet" };
   let why = "no AI was picked for it";
   let status: number | undefined;
   for (const model of door.models) {
@@ -97,7 +101,7 @@ export async function askDoor(door: Door, key: string, lines: Line[], post: Post
     try {
       reply = await post(
         door.url,
-        { "Authorization": `Bearer ${key.trim()}`, "Content-Type": "application/json" },
+        { ...(!door.keyless && { "Authorization": `Bearer ${key.trim()}` }), "Content-Type": "application/json" },
         JSON.stringify({ model, messages: lines, max_tokens: 1000, ...door.extra }),
       );
     } catch {

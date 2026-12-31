@@ -6,6 +6,24 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.201
+A tryout for the librarian: Keenable searches the web, Nemotron on Kilo reads the pages, and Intellect-4 reads them if she can't. No new key. Only the question and public web pages get sent. Nothing on his screen changes.
+
+Asked: "Yes, do that." to "Nemotron on Kilo gets tested as the librarian, with Keenable as her search. Intellect-4 is her backup." (from Darren, Thursday, Dec 31, 2026, 11:57 AM, on a call)
+
+Asked: "Yes. Yes. Make it, you know what I mean, as we're build her out now" and "Okay, sure." to adding these 11 changes to this list and sending RPG Engine 0.1.201 to his phone (from Darren, Thursday, Dec 31, 2026, 12:02 and 12:03 PM, on a call)
+- file src/core/companions.ts
+- file src/core/steward.ts
+- new Content-Type
+- new the phone couldn't reach it
+- new it answered, but with no words
+- new Nemotron on Kilo
+- new PAGE ${word(page.url, "")} (${word(page.published_at, "no date given")}): ${word(page.title, "")}. ${word(page.snippet, "")}
+- new Keenable
+- new RPG Engine
+- new The search found no pages.
+- new ${answer.text}\n\nREAD BY: ${answer.model}\nPAGES: ${urls.length ?
+
 ## 0.1.200
 Once the waypoint is saved, Rolling Save goes red and says Stopping Point, with You should end the call under it. It was white before.
 

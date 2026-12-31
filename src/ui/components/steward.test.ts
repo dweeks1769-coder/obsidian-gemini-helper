@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { answered, costsNothing, DOORS, readAnswer } from "src/core/companions";
-import { answeredIds, askDecision, askFor, dueForSteward, GAP_MS, GEMMA_WAITS, gapAfter, hideKeys, linesFor, linesForTalk, LONGEST, mayRead, MOST_A_DAY, askLookup, pageFor, readDecision, readLookup, readPage, readRules, readSheet, readSlips, stewardDoors, talks, writeAnswer } from "src/core/steward";
+import { answeredIds, askDecision, askFor, dueForSteward, GAP_MS, GEMMA_WAITS, gapAfter, hideKeys, linesFor, linesForTalk, LONGEST, mayRead, MOST_A_DAY, askLookup, pageFor, readDecision, readLookup, readPage, readRules, readSheet, readSearch, readSlips, stewardDoors, talks, writeAnswer } from "src/core/steward";
 
 const note = "# SLIPS\n\n````rules\nCheck Claude.\n````\n\n````slip\nid: one\nreads: Apply List.md, ../secret.md, .obsidian/x.md\nASKED: \"Fix it.\"\n````\n\n````slip\nid: two\nwho: backup\nSame job.\n````\n\n````slip\nid: one\nA copy.\n````\n";
 
@@ -137,6 +137,35 @@ describe("the Steward", () => {
     expect(sent).toContain("gemini-2.5-flash-lite:generateContent");
     expect(sent).toContain('"google_search":{}');
     expect(["", "nope", "null", "{}", '{"candidates":[]}'].map(readLookup)).toEqual(["", "", "", "", ""]);
+  });
+
+  it("has the librarian search first, then read, with Intellect-4 behind her", async () => {
+    const [groq, openRouter] = DOORS;
+    const page = JSON.stringify({ query: "q", mode: "pro", results: [{ title: "T", url: "https://x.test", snippet: "It is 5.", published_at: "2026-12-01" }, { title: "no address" }] });
+    const words = JSON.stringify({ choices: [{ message: { content: "ANSWER: 5" } }] });
+    const run = async (search: number, kilo: number) => {
+      const sent: { url: string; headers: Record<string, string>; body: string }[] = [];
+      const post = (url: string, headers: Record<string, string>, body: string) => {
+        sent.push({ url, headers, body });
+        return Promise.resolve(url.includes("keenable") ? { status: search, text: page } : { status: url.includes("kilo") ? kilo : 200, text: words });
+      };
+      return { sent, ...await askFor("librarian", groq, openRouter, id => id ? "secret" : "", [{ role: "system", content: "Look it up." }, { role: "user", content: "THE QUESTION: What is it?" }], post, () => Promise.resolve()) };
+    };
+    const good = await run(200, 200);
+    expect(good.sent.map(one => new URL(one.url).hostname)).toEqual(["api.keenable.ai", "ai-gateway.kilo.ai"]);
+    expect(good.sent[0].body).toContain('"query":"What is it?"');
+    expect(good.sent.every(one => !("Authorization" in one.headers))).toBe(true);
+    expect(good.sent[1].body).toContain("PAGE https://x.test (2026-12-01): T. It is 5.");
+    expect(good.answer?.text).toBe("ANSWER: 5\n\nREAD BY: nvidia/nemotron-3.5-super-vl:free\nPAGES: \n- https://x.test");
+    const backup = await run(200, 503);
+    expect([backup.answer?.door, backup.misses.map(miss => miss.door)]).toEqual(["Intellect-4", ["Nemotron on Kilo"]]);
+    const noSearch = await run(500, 200);
+    expect([noSearch.answer, noSearch.sent.length, noSearch.misses[0].door]).toEqual([undefined, 1, "Keenable"]);
+    expect(["", "nope", "null", "{}"].map(readSearch)).toEqual([undefined, undefined, undefined, undefined]);
+    expect(stewardDoors(groq, openRouter, "librarian").every(door => door.models.every(model => costsNothing(door, model)))).toBe(true);
+    expect(costsNothing({ url: "https://ai-gateway.kilo.ai/api/v1/chat/completions" }, "nvidia/nemotron")).toBe(false);
+    expect(readSlips("````slip\nid: x\nwho: librarian\nTHE QUESTION: Hm?\n````\n")[0].who).toBe("librarian");
+    expect(pageFor("librarian")).toBe("librarian");
   });
 
   it("only uses the free Intellect-4", () => {
