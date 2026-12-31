@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, filled, going, lists, moving, projectPercent, readJobs, rows, sentence, status, summary, working } from "../metersCore";
+import { ago, filled, going, lists, moving, projectPercent, readJobs, readSaved, rolling, rows, sentence, status, summary, working } from "../metersCore";
 
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `Now: ${i % 3} of 2, Job ${i}`).join("\n");
 
@@ -67,12 +67,20 @@ describe("the progress bar", () => {
   });
   it("shows four lanes by name, with only what's being worked on", () => {
     const shown = (note: string, now?: number) => rows(readJobs(note, now)).map(({ label, jobs }) => [label, ...jobs.map(({ name }) => name)]);
-    const none = [["Claude"], ["Big Gemma"], ["Small Gemma"], ["Groq"]];
+    const none = [["Claude"], ["B-Gemma"], ["S-Gemma"], ["Groq"]];
     expect(shown("")).toEqual(none);
     expect(shown("Now: 4 of 4, A\nNow: 0 of 4 hold, B\nNow: 0 of 4 yes, C\nNow: 3 of 4 hold, D")).toEqual(none);
-    expect(shown("Single: S\nLane: Big Gemma, B, with a comma\nLane: Groq, C\nLane: Nobody, D\nNow: 1 of 4, S\nNow: 1 of 4, B, with a comma\nNow: 0 of 4 hold, C\nNow: 0 of 4, D")).toEqual([["Claude", "S", "D"], ["Big Gemma", "B, with a comma"], ["Small Gemma"], ["Groq"]]);
+    expect(shown("Single: S\nLane: B-Gemma, B, with a comma\nLane: Groq, C\nLane: Nobody, D\nNow: 1 of 4, S\nNow: 1 of 4, B, with a comma\nNow: 0 of 4 hold, C\nNow: 0 of 4, D")).toEqual([["Claude", "S", "D"], ["B-Gemma", "B, with a comma"], ["S-Gemma"], ["Groq"]]);
     const start = Date.parse("2026-12-31T16:00:00Z");
-    expect(shown("Lane: Small Gemma, S\nMoved: 2026-12-31T16:00:00Z, S\nNow: 1 of 4, S", start + 8 * 60_000)).toEqual([["Claude"], ["Big Gemma"], ["Small Gemma", "S"], ["Groq"]]);
+    expect(shown("Lane: S-Gemma, S\nMoved: 2026-12-31T16:00:00Z, S\nNow: 1 of 4, S", start + 8 * 60_000)).toEqual([["Claude"], ["B-Gemma"], ["S-Gemma", "S"], ["Groq"]]);
+  });
+  it("lights up the Rolling Save lane while it's saving, and rests after ten minutes", () => {
+    const at = Date.parse("2026-12-31T17:11:58Z"), later = (seconds: number) => Object.values(rolling(at, at + seconds * 1000));
+    expect(readSaved("# ROLLING SAVE\n\nSaved: 2026-12-31T17:11:58Z\n- a line")).toBe(at);
+    for (const odd of ["", "Saved: never", "Saved:"]) expect(readSaved(odd)).toBeUndefined();
+    expect(later(40)).toEqual([true, "working", "saved 40 seconds ago"]);
+    expect(later(600)).toEqual([false, "resting", "saved 10 minutes ago"]);
+    expect(Object.values(rolling(undefined))).toEqual([false, "resting", ""]);
   });
   it("puts parked jobs under QUEUE, by AI, and gives Darren a list of his own", () => {
     const shown = (note: string) => lists(readJobs(note)).map(({ label, jobs }) => [label, ...jobs.map(({ name }) => name)]);

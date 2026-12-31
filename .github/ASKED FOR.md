@@ -6,6 +6,26 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.188
+On the table and the Dashboard, a new lane sits on top: "Rolling Save", with a light. The light is green and flashes, and the line says "working", for ten minutes after a save. Between calls it's white and says "resting". The line says how long ago it saved. Under it: Claude, B-Gemma, S-Gemma, Groq. "Big Gemma" is now "B-Gemma" and "Small Gemma" is now "S-Gemma".
+
+Asked: "Yes. Yes." to "A permanent lane called Saver. Its only job is saving and waypoints, and it never waits behind other work.", "Call it a rolling save lane.", "And put it on the tasks thing so I can see that it's in progress. And that's working. Some light, something.", "And that should be maybe above you.", "Saver, then Claude, then Gemma, then small Gemma." and "Yes, S hyphen Gemma B hyphen Gemma." (from Darren, Thursday, Dec 31, 2026, 9:09 to 9:12 AM, on a call)
+- file src/ui/applyList.ts
+- file src/ui/loadBars.ts
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- file styles.source.css
+- gone Big Gemma
+- gone Small Gemma
+- new B-Gemma
+- new S-Gemma
+- new Rolling Save
+- new Workspace/Rolling Save.md
+- new 🟢
+- new ⚪
+- new ${ROLLING}:
+- new Couldn't read the Rolling Save note
+
 ## 0.1.187
 On the table and the Dashboard, there are four lanes by name with no numbers: "Claude", "Big Gemma", "Small Gemma" and "Groq". Each shows only what that AI is working on right now, or "empty". Parked jobs stay under QUEUE, listed by AI, with Your QE last. "Lanes: 3 jobs", "Lane 1", "Single: 1 job" and "Single 1" are gone from both screens.
 

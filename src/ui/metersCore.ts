@@ -1,6 +1,6 @@
 /** Why a job isn't moving: "yes" waits for Darren's yes, "hold" waits its turn or for a test, and "needs attention" is stopped, because something broke, got missed, has to be talked over or has to go first. */
 export type Wait = "yes" | "hold" | "needs attention";
-export interface Job { name: string; step: number; steps: number; wait?: Wait; /** It touches the same files as another job, so it takes turns. */ single?: boolean; /** Whose lane it is in, from a "Lane: Big Gemma, The job" line. Nobody named means Claude. */ ai?: string; /** When it last took a step, from Claude's "Moved:" line. */ moved?: number }
+export interface Job { name: string; step: number; steps: number; wait?: Wait; /** It touches the same files as another job, so it takes turns. */ single?: boolean; /** Whose lane it is in, from a "Lane: B-Gemma, The job" line. Nobody named means Claude. */ ai?: string; /** When it last took a step, from Claude's "Moved:" line. */ moved?: number }
 
 /** The words over each section (Darren, Dec 30, 2026), so a look tells what's moving and what's waiting. */
 export function status(job: Job): string {
@@ -25,7 +25,7 @@ export const STALLED_MS = 7 * 60_000;
 export const stopped = ({ step, steps, wait }: Job): boolean => step < steps && wait === "needs attention";
 
 /** The four lanes, by name, with no numbers ("Instead of saying lane one, how about just say Claude lane", Darren, Dec 31, 2026). Each one keeps its place on the screen. */
-export const AIS = ["Claude", "Big Gemma", "Small Gemma", "Groq"];
+export const AIS = ["Claude", "B-Gemma", "S-Gemma", "Groq"];
 export const owner = ({ ai }: Job): string => ai ?? AIS[0];
 
 /** Every job going on, from lines such as "Now: 2 of 4, The progress bar" or "Now: 3 of 4 hold, The table" in Claude's note. The one moving is on the bar, and all of them are in the queue. */
@@ -72,6 +72,21 @@ export function ago(moved: number | undefined, now = Date.now()): string {
   const seconds = Math.max(0, Math.round((now - moved) / 1000));
   const [count, unit] = seconds < 60 ? [seconds, "second"] : seconds < 3600 ? [Math.floor(seconds / 60), "minute"] : seconds < 86400 ? [Math.floor(seconds / 3600), "hour"] : [Math.floor(seconds / 86400), "day"];
   return `updated ${count} ${unit}${count === 1 ? "" : "s"} ago`;
+}
+
+/** The lane that only saves, on top ("Saver, then Claude, then Gemma, then small Gemma.", Darren, Dec 31, 2026). */
+export const ROLLING = "Rolling Save", ROLLING_NOTE = "Workspace/Rolling Save.md";
+/** Its light is on for ten minutes after a save. Claude can't build longer than that without one. */
+export const ROLLING_MS = 10 * 60_000;
+/** When it last saved, from the "Saved:" line in its own note. */
+export function readSaved(note: string): number | undefined {
+  const at = Date.parse(/^Saved:[ \t]*(\S+)[ \t]*$/m.exec(note)?.[1] ?? "");
+  return Number.isNaN(at) ? undefined : at;
+}
+/** What its line says, and whether its light is on. Between calls it rests, and that isn't trouble. */
+export function rolling(saved: number | undefined, now = Date.now()): { on: boolean; state: string; when: string } {
+  const on = saved !== undefined && now - saved < ROLLING_MS;
+  return { on, state: on ? "working" : "resting", when: ago(saved, now).replace("updated", "saved") };
 }
 
 /** One job as one line of text: what it is, what it's doing, and how long since it last moved ("each job is one line", Darren, Dec 31, 2026). */

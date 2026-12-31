@@ -6,7 +6,7 @@ import { openChoices, splitLine } from "./choiceSheet";
 import { freshLine } from "./freshChat";
 import { nameFrontPage } from "./frontPageName";
 import { drawMeter } from "./meters";
-import { projectPercent, readJobs, type Job as LiveJob } from "./metersCore";
+import { projectPercent, readJobs, readSaved, ROLLING_NOTE, type Job as LiveJob } from "./metersCore";
 import { dueForLook, parseLook, wantsTop } from "./lookNow";
 import { behind, lookAtOthers } from "./others";
 import { wantsScreens } from "./screenWatchCore";
@@ -70,6 +70,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
   /** The jobs going on now, for the bar on the front page. */
   let live: LiveJob[] = [];
   let liveText = "";
+  /** When the Rolling Save lane last saved. */
+  let saved: number | undefined;
   /** Today's to-do list, under the bar and over the Roadmap. */
   let today: Today = { day: "", items: [] };
   let tomorrow: Today = { day: "", items: [] };
@@ -93,12 +95,21 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
     changed();
   };
   const notePath = () => normalizePath(`${claudeFolder(app)}/${NOTE}`);
+  const readRolling = async () => {
+    try {
+      const file = app.vault.getAbstractFileByPath(normalizePath(`${claudeFolder(app)}/${ROLLING_NOTE}`));
+      saved = file instanceof TFile ? readSaved(await app.vault.read(file)) : undefined;
+    } catch (error) {
+      console.error("Couldn't read the Rolling Save note", error);
+    }
+  };
   const left = () => waiting(jobs, app.loadLocalStorage(DONE_KEY));
 
   const read = async () => {
     // Lets the house finish being built first, since it shows the number.
     await Promise.resolve();
     problem = "";
+    await readRolling();
     try {
       const file = app.vault.getAbstractFileByPath(notePath());
       const text = file instanceof TFile ? await app.vault.read(file) : "";
@@ -357,7 +368,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
     const after = createDiv({ cls: "gemini-helper-today" });
     list.after(after);
     const fillTomorrow = drawToday(after, { title: "TOMORROW", isFolded: () => app.loadLocalStorage(TOMORROW_KEY) !== "1", fold: value => { app.saveLocalStorage(TOMORROW_KEY, value ? null : "1"); } });
-    const showMeter = () => { fillCheats(); fill(live); fillToday(today); fillTomorrow(tomorrow); };
+    const showMeter = () => { fillCheats(); fill(live, saved); fillToday(today); fillTomorrow(tomorrow); };
     const line = createDiv({ cls: "gemini-helper-front-version" });
     spot.after(line);
     const showVersion = () => {
@@ -374,7 +385,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
     top.registerEvent(app.vault.on("modify", file => { if (file.path === findRoadmap(app, ctx.sourcePath)?.path) showVersion(); }));
     // Links are only known once Obsidian has read the notes, which can be after the page is drawn.
     top.registerEvent(app.metadataCache.on("resolved", showVersion));
-    const tick = () => { fill(live); };
+    const tick = () => { fill(live, saved); };
     top.onunload = () => { cards.delete(showMeter); cards.delete(showState); ticks.delete(tick); };
     ticks.add(tick);
     cards.add(showMeter);
@@ -415,7 +426,10 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
     for (const { view } of app.workspace.getLeavesOfType("markdown")) {
       if (view instanceof MarkdownView && view.file?.path === homePath()) view.previewMode.rerender(true);
     }
-    const look = (file: { path: string }) => { if (file.path.endsWith(`/${NOTE}`)) void read().then(lookOutside); };
+    const look = (file: { path: string }) => { if (file.path.endsWith(`/${NOTE}`)) void read().then(lookOutside);
+      // Only its own line changes, so the rest of the page stays put.
+      if (file.path.endsWith(`/${ROLLING_NOTE}`)) void readRolling().then(() => { for (const tick of ticks) tick(); });
+    };
     plugin.registerEvent(app.vault.on("modify", look));
     plugin.registerEvent(app.vault.on("create", look));
     plugin.registerEvent(app.vault.on("delete", look));

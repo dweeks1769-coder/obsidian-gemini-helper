@@ -9535,6 +9535,7 @@ button.gemini-helper-fork-btn {
 .gemini-helper-job-line.is-hold { --job: #f2dc00; }
 .gemini-helper-job-line.is-yes { --job: #b266ff; }
 .gemini-helper-job-line.is-stopped { --job: #ff3b3b; }
+.gemini-helper-job-line.is-resting { --job: var(--text-muted); }
 .gemini-helper-job-number { font-weight: 700; }
 .gemini-helper-job-state { color: var(--job) !important; font-weight: 700; }
 .gemini-helper-thin { display: flex; flex-direction: column; gap: 4px; }
