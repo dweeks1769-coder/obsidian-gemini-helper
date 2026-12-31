@@ -1,6 +1,6 @@
 /** Why a job isn't moving: "yes" waits for Darren's yes, "hold" waits its turn or for a test, and "needs attention" is stopped, because something broke, got missed, has to be talked over or has to go first. */
 export type Wait = "yes" | "hold" | "needs attention";
-export interface Job { name: string; step: number; steps: number; wait?: Wait }
+export interface Job { name: string; step: number; steps: number; wait?: Wait; /** It touches the same files as another job, so it takes turns. */ single?: boolean }
 
 /** The words over each section (Darren, Dec 30, 2026), so a look tells what's moving and what's waiting. */
 export function status({ step, steps, wait }: Job): string {
@@ -20,13 +20,24 @@ export const moving = ({ step, steps, wait }: Job): boolean => step < steps && !
 
 /** Every job going on, from lines such as "Now: 2 of 4, The progress bar" or "Now: 3 of 4 hold, The table" in Claude's note. The one moving is on the bar, and all of them are in the queue. */
 export function readJobs(note: string): Job[] {
-  return Array.from(note.matchAll(/^Now:[ \t]*(\d+) of (\d+)(?:[ \t]+(yes|hold|needs attention))?,[ \t]*(\S.*)$/gm), ([, step, steps, wait, name]) => ({ name: name.trim(), step: Math.min(Number(step), Number(steps)), steps: Number(steps), wait: wait as Wait | undefined }))
+  const singles = Array.from(note.matchAll(/^Single:[ \t]*(\S.*)$/gm), ([, name]) => name.trim());
+  return Array.from(note.matchAll(/^Now:[ \t]*(\d+) of (\d+)(?:[ \t]+(yes|hold|needs attention))?,[ \t]*(\S.*)$/gm), ([, step, steps, wait, name]) => ({ name: name.trim(), step: Math.min(Number(step), Number(steps)), steps: Number(steps), wait: wait as Wait | undefined, single: singles.includes(name.trim()) || undefined }))
     .filter(({ steps }) => steps > 0);
 }
 
-/** "if there's only one going at one time, only one load bar. But if two or three go, load bars pop up as needed" (Darren, Dec 30, 2026). With nothing moving, it's the first in the queue, so the queue stays in reach. */
-export const MOST_BARS = 3;
-export const going = (jobs: Job[]): Job[] => jobs.some(moving) ? jobs.filter(moving).slice(0, MOST_BARS) : jobs.slice(0, 1);
+/** "I want number one is bundle and number two is single." (Darren, Dec 30, 2026). The bundle is every job that doesn't touch the others, going together. The single track is for the ones that do, taking turns. */
+export interface Track { label: string; jobs: Job[] }
+export const BUNDLE = "1 Bundle", SINGLE = "2 Single";
+/** "I want to see two, three, or four tracks going at the same time" (Darren, Dec 30, 2026). */
+export const MOST_TRACKS = 4;
+/** What gets a bar: the bundle, the single track, or both. One job alone is a single. With nothing moving, it's the first in the queue, so the queue stays in reach. */
+export function going(jobs: Job[]): Track[] {
+  const now = jobs.filter(moving);
+  if (!now.length) return jobs.slice(0, 1).map(job => ({ label: "", jobs: [job] }));
+  if (now.length === 1) return [{ label: SINGLE, jobs: now }];
+  const single = now.filter(job => job.single).slice(0, 1), bundle = now.filter(job => !job.single).slice(0, MOST_TRACKS - single.length);
+  return [{ label: BUNDLE, jobs: bundle }, { label: SINGLE, jobs: single }].filter(track => track.jobs.length);
+}
 
 export const filled = ({ step, steps }: Job): number => Math.round(step / steps * 100);
 

@@ -9539,7 +9539,7 @@ button.gemini-helper-fork-btn {
 /* White with a dark edge, so it reads on an empty piece and a full one */
 .gemini-helper-meter-piece > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 6px; color: #fff; font-size: 13px; font-weight: 700; line-height: 1; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
 /* The job's number in the queue. The same green as the numbers in the queue, in a small dark box, so it reads on every color */
-.gemini-helper-meter-piece > span.gemini-helper-meter-number { inset: 3px auto 3px 50%; justify-content: center; min-width: 24px; padding: 0 8px; border-radius: 4px; background: #0a0d0b; color: var(--text-muted) !important; font-size: 24px; font-weight: 900; text-shadow: none; transform: translateX(-50%); }
+.gemini-helper-meter-piece > span.gemini-helper-meter-number { inset: 3px auto 3px 50%; justify-content: center; min-width: 24px; padding: 0 8px; border-radius: 4px; background: #0a0d0b; color: var(--text-muted) !important; font-size: 24px; font-weight: 900; text-shadow: none; white-space: nowrap; transform: translateX(-50%); }
 .gemini-helper-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; }
 .gemini-helper-meter-state { display: flex; align-items: flex-start; gap: 4px; min-height: 18px; }
 .gemini-helper-meter-state > .gemini-helper-meter-words { flex: none; }

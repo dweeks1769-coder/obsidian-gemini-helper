@@ -1,6 +1,6 @@
-import { filled, going, moving, status, summary, working, WORKING, type Job } from "./metersCore";
+import { going, filled, moving, status, summary, working, WORKING, type Job } from "./metersCore";
 
-/** A plain bar for each job going, up to three, one under the other. All of them are under QUEUE. Pieces keep their place, so a change slides instead of blinking. */
+/** One bar for the bundle and one for the single track, one under the other. All of them are under QUEUE. Pieces keep their place, so a change slides instead of blinking. */
 export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
   let parts: { bar: HTMLElement; list: HTMLElement } | undefined;
   let open = false;
@@ -30,36 +30,39 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
     if (!jobs.length) { box.empty(); parts = undefined; open = false; pieces.clear(); return; }
     parts ??= build();
     const { bar, list } = parts;
-    const now = going(jobs), said = summary(now), active = working(jobs);
+    const now = going(jobs), said = summary(now.flatMap(track => track.jobs)), active = working(jobs);
     bar.setAttribute("aria-label", `${said.left}, ${said.right}. Tap for the list`);
-    for (const [name, { column }] of pieces) if (!now.some(job => job.name === name)) { column.remove(); pieces.delete(name); }
+    for (const [name, { column }] of pieces) if (!now.some(track => track.label === name)) { column.remove(); pieces.delete(name); }
     list.empty();
-    now.forEach((job, index) => {
-      let shown = pieces.get(job.name);
+    now.forEach((track, index) => {
+      const [job] = track.jobs, sum = summary(track.jobs);
+      let shown = pieces.get(track.label);
       if (!shown) {
         const column = createDiv({ cls: "gemini-helper-meter-column" });
         const state = column.createDiv({ cls: "gemini-helper-meter-state" }), piece = column.createDiv({ cls: "gemini-helper-meter-piece" });
         shown = { column, state, piece, fill: piece.createDiv(), percent: piece.createSpan(), number: piece.createSpan({ cls: "gemini-helper-meter-number" }) };
-        pieces.set(job.name, shown);
+        pieces.set(track.label, shown);
       }
       if (bar.children[index] !== shown.column) bar.insertBefore(shown.column, bar.children[index] ?? null);
       // The number this job has in the queue, big and in the middle, instead of its name (Darren, Dec 30, 2026).
-      shown.number.setText(String(jobs.indexOf(job) + 1));
+      // A track says which one it is instead ("in the progression bar itself", Darren, Dec 30, 2026), and the numbers go with the names.
+      shown.number.setText(track.label || String(jobs.indexOf(job) + 1));
       // Every section says how far along it is (Darren, Dec 30, 2026).
-      shown.percent.setText(`${filled(job)}%`);
+      shown.percent.setText(sum.right);
       const waits = job.step < job.steps ? job.wait : undefined;
       const [mark, ...words] = status(job).split(" "), flash = moving(job) ? " gemini-helper-moving" : "";
       shown.state.empty();
-      shown.state.createSpan({ cls: waits === "yes" ? "gemini-helper-mark gemini-helper-ask" : `gemini-helper-mark${flash}`, text: job === active ? WORKING : mark });
+      shown.state.createSpan({ cls: waits === "yes" ? "gemini-helper-mark gemini-helper-ask" : `gemini-helper-mark${flash}`, text: job === active || track.label ? WORKING : mark });
       shown.state.createSpan({ cls: "gemini-helper-meter-words", text: words.join(" ") });
       // What the job is, in blue, to the right of "In progress" (Darren, Dec 30, 2026).
-      shown.state.createSpan({ cls: "gemini-helper-meter-name", text: job.name });
+      const names = shown.state.createSpan({ cls: "gemini-helper-meter-name" });
+      for (const one of track.jobs) names.createDiv({ text: track.label ? `${jobs.indexOf(one) + 1}. ${one.name}` : one.name });
       // Green moves, yellow is on hold or waits for his yes, red is stopped. Only the question mark is purple (Darren, Dec 30, 2026).
       shown.column.toggleClass("is-yes", waits === "yes");
       shown.column.toggleClass("is-hold", waits === "hold");
       shown.column.toggleClass("is-stopped", waits === "needs attention");
       shown.piece.toggleClass("is-done", job.step === job.steps);
-      shown.fill.setCssStyles({ width: `${filled(job)}%` });
+      shown.fill.setCssStyles({ width: sum.right });
     });
     jobs.forEach((job, index) => {
       // The symbol has a place of its own on the left, so no words ever run under it.

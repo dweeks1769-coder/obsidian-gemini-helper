@@ -6,6 +6,16 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.173
+Two load bars. Number one says "1 Bundle", for the jobs that don't touch each other, all going together. Number two says "2 Single", for the ones that do touch, taking turns. The words are in the box on the bar, and every job's name shows in blue above it, with its number from the queue. Up to four jobs move at once. One job alone shows as the single. With nothing moving, the bar looks the same as before. (0.1.172 was only for the Tweaker.)
+
+Asked: "One progression bar is going to be the bundled one, and then the other one is going to be the single track one, right?" "Well, why don't you write that in? Is one going to be single or bundle?" "I want number one is bundle and number two is single." "And I want to end the progression bar itself. Just say, you know, put it and do it now. Push it forward." (from Darren, Wednesday, Dec 30, 2026, about 5:20 PM, on a call). "And if they don't collide, I want to see two, three, or four tracks going at the same time. Yes?" (same call)
+- file src/ui/metersCore.ts
+- file src/ui/meters.ts
+- file styles.source.css
+- new 1 Bundle
+- new 2 Single
+
 ## 0.1.171
 The Tweaker's door. Claude can send a test build straight into the Tweaker Vault, and the Workshop never gets it. It comes from the engine's public page, only while the Tweaker is open on his screen, and it uses no key. Nothing goes back out. Bringing the Tweaker up to date from the Workshop leaves a newer test build alone. Nothing new shows on his screen.
 
