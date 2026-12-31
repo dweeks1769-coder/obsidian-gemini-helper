@@ -3,6 +3,7 @@ import { DOORS } from "src/core/companions";
 import { answeredIds, askFor, dueForSteward, gapAfter, linesFor, linesForTalk, MOST_TRIES, onGroq, readRules, readSheet, readSlips, talks, WHO, writeAnswer, type Who } from "src/core/steward";
 import { claudeFolder } from "./phoneMap";
 import { post } from "./settings/companionSettings";
+import { isTweaker } from "./vaultBoxes";
 
 const SLIPS = "Workspace/Steward Slips.md";
 const ANSWERS = "Workspace/Steward Answers.md";
@@ -11,6 +12,8 @@ const COUNT_KEY = "rpg-engine-steward-count";
 /** Hands out the job slips, one at a time for each AI and all of the AIs side by side ("do all of them side by side", Darren, Dec 30, 2026), while Obsidian is on his screen, and writes down what she says. Nothing shows on the screen. */
 export function registerSteward(plugin: Plugin, sync: () => boolean): void {
   const { app } = plugin;
+  // "Claude works in the Tweaker Vault, and the Steward stays out of it." (yes from Darren, Dec 30, 2026, 4:11 PM)
+  if (isTweaker(app.vault.getName())) return;
   const doc = app.workspace.containerEl.ownerDocument;
   const groq = DOORS.find(door => door.id === "groq");
   const openRouter = DOORS.find(door => door.id === "openrouter");

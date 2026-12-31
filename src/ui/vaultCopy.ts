@@ -4,10 +4,10 @@ import { packCopy, proveCopy } from "./vaultCopyCore";
 import { besideThis, saveBeside, type PhoneFiles } from "./vaultSaveCore";
 
 /** Any name works. The file doesn't have to be there. */
-const PROBE = "where.md";
+export const PROBE = "where.md";
 
 /** Obsidian's own files on the phone, and where this vault sits in them. */
-function phoneFiles(app: App): { phone: PhoneFiles; full: string } {
+export function phoneFiles(app: App): { phone: PhoneFiles; full: string } {
   const adapter = app.vault.adapter as typeof app.vault.adapter & { fs?: Partial<PhoneFiles>; getFullPath?: (path: string) => string };
   const { fs } = adapter;
   const parts = ["exists", "mkdir", "writeBinary", "readBinary", "rename"] as const;

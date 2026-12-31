@@ -1,5 +1,6 @@
 import { addIcon, Menu, Notice, type App } from "obsidian";
 import { openVaultCopy } from "./vaultCopy";
+import { updateThenOpen } from "./vaultPush";
 
 /** `name` is what he calls it, and `folder` is what Obsidian calls it. */
 export interface Vault { name: string; folder: string; made: boolean }
@@ -16,6 +17,9 @@ export function parseVaults(note: string): Vault[] {
 
 /** Obsidian's own link for opening another vault. */
 export const vaultLink = (name: string) => `obsidian://open?vault=${encodeURIComponent(name)}`;
+
+/** The one vault Claude can wreck. */
+export const isTweaker = (folder: string) => folder.toLowerCase() === "tweaker";
 
 /** Long enough to open the menu again. */
 const ASK_MS = 15_000;
@@ -56,6 +60,8 @@ export function openVaultMenu(app: App, vaults: Vault[], at: { x: number; y: num
     menu.addItem(entry => entry.setTitle(current ? `${name} (you're here)` : made ? name : `${name} (not made yet)`)
       .setIcon(current ? "check" : null).onClick(() => {
         if (current) new Notice(`You're in ${name} now.`);
+        // From the Workshop, the Tweaker gets the newest of everything first. Never the other way (Darren, Dec 30, 2026).
+        else if (made && isTweaker(folder)) void updateThenOpen(app, folder, () => { window.open(vaultLink(folder)); });
         else if (made) window.open(vaultLink(folder));
         // This one starts as a copy of the vault he's in, with the syncing left out (Darren, Dec 30, 2026).
         else if (name.toLowerCase() === "tweaker") openVaultCopy(app, name);
