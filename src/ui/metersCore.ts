@@ -39,6 +39,15 @@ export function going(jobs: Job[]): Track[] {
   return [...bundle.map(job => ({ label: BUNDLE, jobs: [job] })), ...single.map(job => ({ label: SINGLE, jobs: [job] }))];
 }
 
+/** What's under QUEUE: a list for the bundle, one for the single track, and Darren's own, with only what needs him: his yes, his try, or trouble (yes from Darren, Dec 30, 2026). */
+export const HIS = "Your QE";
+export function lists(jobs: Job[]): Track[] {
+  const alone = going(jobs).filter(({ label }) => label === SINGLE).flatMap(track => track.jobs);
+  const his = (job: Job) => job.step < job.steps && !!job.wait && (job.wait !== "hold" || job.step === job.steps - 1);
+  const place = (job: Job) => his(job) ? HIS : job.single || alone.includes(job) ? SINGLE : BUNDLE;
+  return [BUNDLE, SINGLE, HIS].map(label => ({ label, jobs: jobs.filter(job => place(job) === label) }));
+}
+
 export const filled = ({ step, steps }: Job): number => Math.round(step / steps * 100);
 
 /** The words over the bar: the job's name when there's one, and a count when there are more. The whole bar's percent goes to the right of them. */

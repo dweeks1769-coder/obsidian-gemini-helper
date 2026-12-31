@@ -6,6 +6,16 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.176
+Under QUEUE there are three lists now: 1 Bundle, 2 Single, and Your QE. Your QE has only what needs him: his yes, his try, or trouble. The numbers follow the lists. The bars don't change.
+
+Asked: "Yes." (from Darren, Wednesday, Dec 30, 2026, 6:06 PM, on a call), to the line "The Bundle and the Single track each get their own list on the Dashboard, and Darren's QE keeps only what needs him." Before that: "No, I mean they have separate QEs. You know what I mean?" (5:58 PM, same call).
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- file styles.source.css
+- new Your QE
+- new Nothing right now
+
 ## 0.1.175
 Every job in the bundle gets its own load bar, with its own name and its own percent, one under the other. Each of those says "1 Bundle" in the box. The single track keeps its one bar, "2 Single", at the bottom. Before this, the bundle had one bar for all its jobs.
 

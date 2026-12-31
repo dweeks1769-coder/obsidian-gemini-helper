@@ -9546,6 +9546,7 @@ button.gemini-helper-fork-btn {
 /* The job's whole name, in blue, right of "In progress". A long one goes onto another line, so none of it gets cut off. */
 .gemini-helper-meter-state > .gemini-helper-meter-name { flex: 1 1 0; min-width: 0; margin-left: 4px; color: #4da6ff !important; white-space: normal; overflow-wrap: anywhere; }
 .gemini-helper-meter-line { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; }
+.gemini-helper-meter-head { margin-top: 10px; color: var(--interactive-accent); font-size: 14px; font-weight: 700; }
 .gemini-helper-meter-line > .gemini-helper-mark { width: 22px; height: 1.5em; }
 .gemini-helper-meter-arrow { height: 32px; color: var(--interactive-accent); font-size: 22px; line-height: 32px; text-align: center; cursor: pointer; }
 .gemini-helper-meter > .gemini-helper-meter-arrow { display: flex; align-items: center; justify-content: center; gap: 8px; }

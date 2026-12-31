@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filled, going, moving, projectPercent, readJobs, status, summary, working } from "../metersCore";
+import { filled, going, lists, moving, projectPercent, readJobs, status, summary, working } from "../metersCore";
 
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `Now: ${i % 3} of 2, Job ${i}`).join("\n");
 
@@ -47,6 +47,11 @@ describe("the progress bar", () => {
     expect(shown("Now: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4, C")).toEqual([["1 Bundle", "A"], ["1 Bundle", "B"], ["1 Bundle", "C"]]);
     expect(shown("Single: B\nNow: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4, C\nNow: 0 of 4, D\nNow: 0 of 4, E")).toEqual([["1 Bundle", "A"], ["1 Bundle", "C"], ["1 Bundle", "D"], ["2 Single", "B"]]);
     expect(going(readJobs("Now: 1 of 4, A\nNow: 3 of 4, B")).map(({ jobs }) => summary(jobs).right)).toEqual(["25%", "75%"]);
+  });
+  it("gives the bundle, the single track and Darren a list each", () => {
+    const shown = (note: string) => lists(readJobs(note)).map(({ label, jobs }) => [label, ...jobs.map(({ name }) => name)]);
+    expect(shown("Single: B\nNow: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4 hold, C\nNow: 3 of 4 hold, D\nNow: 2 of 4 yes, E\nNow: 0 of 4 needs attention, F\nNow: 4 of 4, G")).toEqual([["1 Bundle", "A", "C", "G"], ["2 Single", "B"], ["Your QE", "D", "E", "F"]]);
+    expect(shown("Now: 1 of 4, A\nNow: 0 of 4 yes, B")).toEqual([["1 Bundle"], ["2 Single", "A"], ["Your QE", "B"]]);
   });
   it("reads the whole project's number off the Roadmap", () => {
     expect(projectPercent("**BIG PICTURE: about 20%** (3 of the 13 main jobs)\n\n**SMALL AND MEDIUM JOBS: about 60%** (12 of 20)")).toBe("20%");
