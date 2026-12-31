@@ -10,6 +10,17 @@ The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a sy
 From the Workshop, tapping Tweaker Vault brings the Tweaker up to date first, and then opens it. It goes one way only. The Tweaker keeps its own settings, nothing in it gets deleted, and if an update writes over something changed in the Tweaker, the old one is kept in a folder there named "Before the update". The Steward doesn't work inside the Tweaker.
 
 Asked: "The tweaker vault meaning being updates are only one way from my real vault to the tweaker vault, not backwards." (from Darren, Wednesday, Dec 30, 2026, about 2:31 PM, on a call). "Yes." (4:08 PM, same day), to the line "Updates go one way only, from the Workshop Vault to the Tweaker Vault. Nothing ever gets copied back." "Yeah, yes." (4:11 PM), to the line "Claude works in the Tweaker Vault, and the Steward stays out of it."
+- file src/ui/stewardDesk.ts
+- file src/ui/vaultBoxes.ts
+- file src/ui/vaultCopy.ts
+- file src/ui/vaultPush.ts
+- file src/ui/vaultPushCore.ts
+- new Bringing the Tweaker up to date...
+- new The Tweaker didn't get all the way up to date. ${error instanceof Error ? error.message : String(error)}
+- new Before the update
+- new It isn't on this iPhone.
+- new A file didn't get saved.
+- new Something would land outside the vault.
 
 ## 0.1.167
 The Steward runs on Gemma 31B now, on the Google key that's already saved. Qwen answers when Google can't. Nothing new shows on his screen: her answers land in the answers note, the same as before.
