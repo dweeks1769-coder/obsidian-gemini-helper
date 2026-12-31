@@ -57,7 +57,7 @@ describe("the Steward", () => {
 
   it("lets each Gemma play a character, with the sheet and never the checking rules", () => {
     const [groq, openRouter] = DOORS;
-    const play = `${note}\n````sheet\nYou are June.\n````\n\n````slip\nid: j1\nwho: talk26\nPLAYER: Hi.\n````\n`;
+    const play = note + "\n````sheet\nYou are June.\n````\n\n````slip\nid: j1\nwho: talk26\nPLAYER: Hi.\n````\n";
     const slip = readSlips(play).find(({ id }) => id === "j1")!;
     expect(slip.who).toBe("talk26");
     expect(readSheet(note)).toBe("");
