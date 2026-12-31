@@ -6,6 +6,18 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.187
+On the table and the Dashboard, there are four lanes by name with no numbers: "Claude", "Big Gemma", "Small Gemma" and "Groq". Each shows only what that AI is working on right now, or "empty". Parked jobs stay under QUEUE, listed by AI, with Your QE last. "Lanes: 3 jobs", "Lane 1", "Single: 1 job" and "Single 1" are gone from both screens.
+
+Asked: "Because everything is on hold right now. Lane one, lane two, and they represent wrong things." (from Darren, Thursday, Dec 31, 2026, 8:57 AM, on a call), and "Sounds good. Do that. Good call." to "How about no numbers at all? Each lane just shows the name. Claude, Big Gemma, Small Gemma, Groq." and "And push it to my dashboard and my work table." (from Darren, Thursday, Dec 31, 2026, 9:02 AM, on the same call)
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- gone Lane
+- new Claude
+- new Big Gemma
+- new Small Gemma
+- new Groq
+
 ## 0.1.186
 On the table and the Dashboard, Bundle is now called Lanes: "Lanes: 3 jobs", then "Lane 1", "Lane 2", "Lane 3". Single stays Single.
 

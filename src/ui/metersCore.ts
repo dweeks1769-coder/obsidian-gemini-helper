@@ -1,6 +1,6 @@
 /** Why a job isn't moving: "yes" waits for Darren's yes, "hold" waits its turn or for a test, and "needs attention" is stopped, because something broke, got missed, has to be talked over or has to go first. */
 export type Wait = "yes" | "hold" | "needs attention";
-export interface Job { name: string; step: number; steps: number; wait?: Wait; /** It touches the same files as another job, so it takes turns. */ single?: boolean; /** When it last took a step, from Claude's "Moved:" line. */ moved?: number }
+export interface Job { name: string; step: number; steps: number; wait?: Wait; /** It touches the same files as another job, so it takes turns. */ single?: boolean; /** Whose lane it is in, from a "Lane: Big Gemma, The job" line. Nobody named means Claude. */ ai?: string; /** When it last took a step, from Claude's "Moved:" line. */ moved?: number }
 
 /** The words over each section (Darren, Dec 30, 2026), so a look tells what's moving and what's waiting. */
 export function status(job: Job): string {
@@ -24,21 +24,24 @@ export const STALLED_MS = 7 * 60_000;
 /** Red: it was going, and it stopped. */
 export const stopped = ({ step, steps, wait }: Job): boolean => step < steps && wait === "needs attention";
 
+/** The four lanes, by name, with no numbers ("Instead of saying lane one, how about just say Claude lane", Darren, Dec 31, 2026). Each one keeps its place on the screen. */
+export const AIS = ["Claude", "Big Gemma", "Small Gemma", "Groq"];
+export const owner = ({ ai }: Job): string => ai ?? AIS[0];
+
 /** Every job going on, from lines such as "Now: 2 of 4, The progress bar" or "Now: 3 of 4 hold, The table" in Claude's note. The one moving is on the bar, and all of them are in the queue. */
 export function readJobs(note: string, now = Date.now()): Job[] {
   const moved = new Map(Array.from(note.matchAll(/^Moved:[ \t]*(\S+), (\S.*)$/gm), ([, at, name]) => [name.trim(), Date.parse(at)] as const));
   const singles = Array.from(note.matchAll(/^Single:[ \t]*(\S.*)$/gm), ([, name]) => name.trim());
-  return Array.from(note.matchAll(/^Now:[ \t]*(\d+) of (\d+)(?:[ \t]+(yes|hold|needs attention))?,[ \t]*(\S.*)$/gm), ([, step, steps, wait, name]) => ({ name: name.trim(), step: Math.min(Number(step), Number(steps)), steps: Number(steps), wait: wait as Wait | undefined, single: singles.includes(name.trim()) || undefined, ...(moved.has(name.trim()) && { moved: moved.get(name.trim()) }) }))
+  // A name that isn't one of the four is left out, so the job shows under Claude and never vanishes.
+  const lanes = new Map(Array.from(note.matchAll(/^Lane:[ \t]*([^,\n]+),[ \t]*(\S.*)$/gm), ([, ai, name]) => [name.trim(), ai.trim()] as const).filter(([, ai]) => AIS.includes(ai)));
+  return Array.from(note.matchAll(/^Now:[ \t]*(\d+) of (\d+)(?:[ \t]+(yes|hold|needs attention))?,[ \t]*(\S.*)$/gm), ([, step, steps, wait, name]) => ({ name: name.trim(), step: Math.min(Number(step), Number(steps)), steps: Number(steps), wait: wait as Wait | undefined, single: singles.includes(name.trim()) || undefined, ...(lanes.has(name.trim()) && { ai: lanes.get(name.trim()) }), ...(moved.has(name.trim()) && { moved: moved.get(name.trim()) }) }))
     .filter(({ steps }) => steps > 0)
     .map(job => moving(job) && now - (moved.get(job.name) ?? now) > STALLED_MS ? { ...job, wait: "needs attention" as const } : job);
 }
 
 /** "I want number one is bundle and number two is single." (Darren, Dec 30, 2026). The bundle is every job that doesn't touch the others, going together. The single track is for the ones that do, taking turns. */
 export interface Track { label: string; jobs: Job[] }
-/** The bundle is called Lanes on his screen ("It should be lane one ... lane two, lane three.", Darren, Dec 31, 2026). Single stays Single. */
 export const BUNDLE = "Lanes", SINGLE = "Single";
-/** "Lane 1", "Lane 2", "Single 1". */
-export const place = (label: string, index: number): string => `${label === BUNDLE ? "Lane" : label} ${index + 1}`;
 /** "I want to see two, three, or four tracks going at the same time" (Darren, Dec 30, 2026). */
 export const MOST_TRACKS = 4;
 /** What gets a bar: every job in the bundle has its own ("up to four at once, each with its own bar", yes from Darren, Dec 30, 2026), and the single track has one. One job alone is a single. With nothing moving, it's the first in the queue, so the queue stays in reach. */
@@ -51,23 +54,17 @@ export function going(jobs: Job[]): Track[] {
   return [...bundle.map(job => ({ label: BUNDLE, jobs: [job] })), ...single.map(job => ({ label: SINGLE, jobs: [job] }))];
 }
 
-/** What's under QUEUE: a list for the bundle, one for the single track, and Darren's own, with only what needs him: his yes, his try, or trouble (yes from Darren, Dec 30, 2026). */
+/** What's under QUEUE: every job under the AI it belongs to, and Darren's own, with only what needs him: his yes, his try, or trouble (yes from Darren, Dec 30, 2026). An AI with no jobs isn't listed, except Claude. */
 export const HIS = "Your QE";
 export function lists(jobs: Job[]): Track[] {
   const his = (job: Job) => job.step < job.steps && !!job.wait && (job.wait !== "hold" || job.step === job.steps - 1);
-  const where = (job: Job) => his(job) ? HIS : job.single ? SINGLE : BUNDLE;
-  return [BUNDLE, SINGLE, HIS].map(label => ({ label, jobs: jobs.filter(job => where(job) === label) }));
+  return [...AIS, HIS].map(label => ({ label, jobs: jobs.filter(job => (his(job) ? HIS : owner(job)) === label) }))
+    .filter(({ label, jobs: some }) => some.length || label === AIS[0] || label === HIS);
 }
 
-/** Every job loaded on the Bundle and on the Single track, what's moving first: the number he sees is how many are in the QE ("I want as many is in the QE of single loaded up. That's the number reflected." "Like bundle one, bundle two, bundle three.", Darren, Dec 31, 2026). Finished ones, and ones waiting on him, aren't on a track. A red one keeps its place. */
-export function rows(jobs: Job[]): Track[] {
-  const his = new Set(lists(jobs).filter(({ label }) => label === HIS).flatMap(track => track.jobs));
-  const loaded = jobs.filter(job => job.step < job.steps && (stopped(job) || !his.has(job)));
-  const first = [...loaded.filter(job => job.wait !== "hold"), ...loaded.filter(job => job.wait === "hold")];
-  return [BUNDLE, SINGLE].map(label => ({ label, jobs: first.filter(job => (job.single ? SINGLE : BUNDLE) === label) }));
-}
-/** "Lanes: 3 jobs". */
-export const heading = ({ label, jobs }: Track): string => `${label}: ${jobs.length ? `${jobs.length} job${jobs.length === 1 ? "" : "s"}` : NOTHING}`;
+/** The four lanes: only what each AI is working on right now. Parked, finished and waiting ones stay under QUEUE ("everything is on hold right now. Lane one, lane two, and they represent wrong things.", Darren, Dec 31, 2026). A red one keeps its place. */
+export const rows = (jobs: Job[]): Track[] => AIS.map(label => ({ label, jobs: jobs.filter(job => owner(job) === label && (moving(job) || stopped(job))) }));
+export const EMPTY = "empty";
 
 /** "updated 30 seconds ago". Nothing when there's no time to go by, so it never makes one up. */
 export function ago(moved: number | undefined, now = Date.now()): string {
