@@ -15,6 +15,9 @@ Asked: "All right, so do it. Let's reformulate the table and my dashboard. Do it
 - file src/ui/meters.ts
 - file src/ui/metersCore.ts
 - file styles.source.css
+- gone ${said.left}, ${said.right}. Tap for the list
+- gone gemini-helper-mark gemini-helper-ask
+- gone needs attention
 
 ## 0.1.182
 The small load bars on the table always show the Bundle and the Single track, each with its name, even with nothing on it. A bar that sits for seven minutes turns red on the phone by itself, with no save, and a red bar keeps its place instead of dropping off. Red ones on the Dashboard stay on the bars too.
