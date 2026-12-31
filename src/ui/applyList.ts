@@ -6,7 +6,7 @@ import { openChoices, splitLine } from "./choiceSheet";
 import { freshLine } from "./freshChat";
 import { nameFrontPage } from "./frontPageName";
 import { drawMeter } from "./meters";
-import { projectPercent, readJobs, readSaved, ROLLING_NOTE, type Job as LiveJob } from "./metersCore";
+import { projectPercent, readJobs, readSaved, ROLLING_NOTE, type Job as LiveJob, type Saved } from "./metersCore";
 import { dueForLook, parseLook, wantsTop } from "./lookNow";
 import { behind, lookAtOthers } from "./others";
 import { wantsScreens } from "./screenWatchCore";
@@ -71,7 +71,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
   let live: LiveJob[] = [];
   let liveText = "";
   /** When the Rolling Save lane last saved. */
-  let saved: number | undefined;
+  let saved: Saved | undefined;
   /** Today's to-do list, under the bar and over the Roadmap. */
   let today: Today = { day: "", items: [] };
   let tomorrow: Today = { day: "", items: [] };

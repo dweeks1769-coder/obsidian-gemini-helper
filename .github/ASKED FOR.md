@@ -6,6 +6,19 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.189
+The Rolling Save lane has no yellow. Its light is green and steady while it's running. It turns red, flashes and says "stopped" when nothing got saved for seven minutes. After the waypoint at the end of a call it's white and says "resting". The light sits in front of "Save", so "Rolling" lines up with the names under it.
+
+Asked: "It's getting kind of annoying, that blinking light.", "Yeah. Yeah." to steady green, "No, just in front of save. So rolling is parallel with Claude and B and S and G." and "Yep. Do it. Yes, do that." to "So for Rolling Save, I'd skip yellow: green when it's running, red the moment it stops. Want that?" (from Darren, Thursday, Dec 31, 2026, 9:17 and 9:18 AM, on a call)
+- file src/ui/applyList.ts
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- new 🔴
+- gone Rolling Save
+- gone ${ROLLING}:
+- new Rolling
+- new Save:
+
 ## 0.1.188
 On the table and the Dashboard, a new lane sits on top: "Rolling Save", with a light. The light is green and flashes, and the line says "working", for ten minutes after a save. Between calls it's white and says "resting". The line says how long ago it saved. Under it: Claude, B-Gemma, S-Gemma, Groq. "Big Gemma" is now "B-Gemma" and "Small Gemma" is now "S-Gemma".
 

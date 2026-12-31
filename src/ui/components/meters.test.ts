@@ -74,13 +74,13 @@ describe("the progress bar", () => {
     const start = Date.parse("2026-12-31T16:00:00Z");
     expect(shown("Lane: S-Gemma, S\nMoved: 2026-12-31T16:00:00Z, S\nNow: 1 of 4, S", start + 8 * 60_000)).toEqual([["Claude"], ["B-Gemma"], ["S-Gemma", "S"], ["Groq"]]);
   });
-  it("lights up the Rolling Save lane while it's saving, and rests after ten minutes", () => {
-    const at = Date.parse("2026-12-31T17:11:58Z"), later = (seconds: number) => Object.values(rolling(at, at + seconds * 1000));
-    expect(readSaved("# ROLLING SAVE\n\nSaved: 2026-12-31T17:11:58Z\n- a line")).toBe(at);
-    for (const odd of ["", "Saved: never", "Saved:"]) expect(readSaved(odd)).toBeUndefined();
-    expect(later(40)).toEqual([true, "working", "saved 40 seconds ago"]);
-    expect(later(600)).toEqual([false, "resting", "saved 10 minutes ago"]);
-    expect(Object.values(rolling(undefined))).toEqual([false, "resting", ""]);
+  it("turns the Rolling Save lane red when it stops, and rests it after the waypoint", () => {
+    const at = Date.parse("2026-12-31T17:11:58Z"), top = "# ROLLING SAVE\n\nSaved: 2026-12-31T17:11:58Z\n- WAYPOINT MADE, x\n- a line\n";
+    const said = (note: string, seconds: number) => Object.values(rolling(readSaved(note), at + seconds * 1000));
+    for (const odd of ["", "Saved: never", "Saved:"]) expect(Object.values(rolling(readSaved(odd)))).toEqual(["resting", ""]);
+    expect(said(top, 40)).toEqual(["working", "saved 40 seconds ago"]);
+    expect(said(top, 420)).toEqual(["stopped", "saved 7 minutes ago"]);
+    expect(said(`${top}- WAYPOINT MADE, y\n`, 7200)).toEqual(["resting", "saved 2 hours ago"]);
   });
   it("puts parked jobs under QUEUE, by AI, and gives Darren a list of his own", () => {
     const shown = (note: string) => lists(readJobs(note)).map(({ label, jobs }) => [label, ...jobs.map(({ name }) => name)]);
