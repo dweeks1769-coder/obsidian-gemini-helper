@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filled, going, lists, moving, projectPercent, readJobs, rows, status, summary, working } from "../metersCore";
+import { ago, filled, going, lists, moving, projectPercent, readJobs, rows, sentence, status, summary, working } from "../metersCore";
 
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `Now: ${i % 3} of 2, Job ${i}`).join("\n");
 
@@ -54,6 +54,16 @@ describe("the progress bar", () => {
     expect(waits(6.9)).toEqual([undefined, undefined, "hold"]);
     expect(waits(7.1)).toEqual(["needs attention", undefined, "hold"]);
     expect(going(readJobs(note, start + 8 * 60_000)).map(({ jobs }) => jobs[0].name)).toEqual(["A, with a comma", "B"]);
+  });
+  it("says each job in one line, with a time only when there is one", () => {
+    const start = Date.parse("2026-12-31T16:00:00Z");
+    const said = (note: string, seconds: number) => readJobs(note, start + seconds * 1000).map(job => Object.values(sentence(job, start + seconds * 1000)).filter(Boolean).join(", "));
+    const note = "Moved: 2026-12-31T16:00:00Z, Car test\nNow: 1 of 4, Car test";
+    expect(said(note, 30)).toEqual(["Car test, in progress, updated 30 seconds ago"]);
+    expect(said(note, 8 * 60)).toEqual(["Car test, needs attention, updated 8 minutes ago"]);
+    expect(said("Moved: 2026-12-31T16:00:00Z, A\nNow: 3 of 4 hold, A\nNow: 0 of 4 yes, B\nNow: 0 of 4, C", 30)).toEqual(["A, on hold", "B, needs your yes", "C, in progress"]);
+    expect([0, 1, 59, 60, 3599, 3600, 90000, -5].map(seconds => ago(start, start + seconds * 1000))).toEqual(["updated 0 seconds ago", "updated 1 second ago", "updated 59 seconds ago", "updated 1 minute ago", "updated 59 minutes ago", "updated 1 hour ago", "updated 1 day ago", "updated 0 seconds ago"]);
+    expect([ago(undefined), ago(Number.NaN)]).toEqual(["", ""]);
   });
   it("always shows the bundle and the single track on the table", () => {
     const shown = (note: string) => rows(readJobs(note)).map(({ label, jobs }) => [label, ...jobs.map(({ name }) => name)]);

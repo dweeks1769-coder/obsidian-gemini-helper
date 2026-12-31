@@ -6,6 +6,16 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.183
+The load bars become lines of text, on the table and the Dashboard: each job is one line, what it's doing and how long since it last moved, like "Car test, in progress, updated 30 seconds ago". The time keeps up by itself. Green is moving, yellow waits, purple needs his yes, red is trouble. QUEUE stays. The old bars are kept whole in the vault's Notes Archive, "Old Load Bars".
+
+Asked: "All right, so do it. Let's reformulate the table and my dashboard. Do it now." "strip all the stuff out. We'll do it that way. But don't erase it." (from Darren, Thursday, Dec 31, 2026, 6:39 AM, on a call) and "And then we're gonna build the car out" (from Darren, Thursday, Dec 31, 2026, 8:01 AM, on a call)
+- file src/ui/applyList.ts
+- file src/ui/loadBars.ts
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- file styles.source.css
+
 ## 0.1.182
 The small load bars on the table always show the Bundle and the Single track, each with its name, even with nothing on it. A bar that sits for seven minutes turns red on the phone by itself, with no save, and a red bar keeps its place instead of dropping off. Red ones on the Dashboard stay on the bars too.
 

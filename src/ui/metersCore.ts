@@ -1,6 +1,6 @@
 /** Why a job isn't moving: "yes" waits for Darren's yes, "hold" waits its turn or for a test, and "needs attention" is stopped, because something broke, got missed, has to be talked over or has to go first. */
 export type Wait = "yes" | "hold" | "needs attention";
-export interface Job { name: string; step: number; steps: number; wait?: Wait; /** It touches the same files as another job, so it takes turns. */ single?: boolean }
+export interface Job { name: string; step: number; steps: number; wait?: Wait; /** It touches the same files as another job, so it takes turns. */ single?: boolean; /** When it last took a step, from Claude's "Moved:" line. */ moved?: number }
 
 /** The words over each section (Darren, Dec 30, 2026), so a look tells what's moving and what's waiting. */
 export function status(job: Job): string {
@@ -28,7 +28,7 @@ export const stopped = ({ step, steps, wait }: Job): boolean => step < steps && 
 export function readJobs(note: string, now = Date.now()): Job[] {
   const moved = new Map(Array.from(note.matchAll(/^Moved:[ \t]*(\S+), (\S.*)$/gm), ([, at, name]) => [name.trim(), Date.parse(at)] as const));
   const singles = Array.from(note.matchAll(/^Single:[ \t]*(\S.*)$/gm), ([, name]) => name.trim());
-  return Array.from(note.matchAll(/^Now:[ \t]*(\d+) of (\d+)(?:[ \t]+(yes|hold|needs attention))?,[ \t]*(\S.*)$/gm), ([, step, steps, wait, name]) => ({ name: name.trim(), step: Math.min(Number(step), Number(steps)), steps: Number(steps), wait: wait as Wait | undefined, single: singles.includes(name.trim()) || undefined }))
+  return Array.from(note.matchAll(/^Now:[ \t]*(\d+) of (\d+)(?:[ \t]+(yes|hold|needs attention))?,[ \t]*(\S.*)$/gm), ([, step, steps, wait, name]) => ({ name: name.trim(), step: Math.min(Number(step), Number(steps)), steps: Number(steps), wait: wait as Wait | undefined, single: singles.includes(name.trim()) || undefined, ...(moved.has(name.trim()) && { moved: moved.get(name.trim()) }) }))
     .filter(({ steps }) => steps > 0)
     .map(job => moving(job) && now - (moved.get(job.name) ?? now) > STALLED_MS ? { ...job, wait: "needs attention" as const } : job);
 }
@@ -62,6 +62,20 @@ export function rows(jobs: Job[]): Track[] {
   const tracks = going(jobs);
   return [BUNDLE, SINGLE].map(label => ({ label, jobs: tracks.filter(track => track.label === label).flatMap(track => track.jobs) }));
 }
+/** "updated 30 seconds ago". Nothing when there's no time to go by, so it never makes one up. */
+export function ago(moved: number | undefined, now = Date.now()): string {
+  if (moved === undefined || Number.isNaN(moved)) return "";
+  const seconds = Math.max(0, Math.round((now - moved) / 1000));
+  const [count, unit] = seconds < 60 ? [seconds, "second"] : seconds < 3600 ? [Math.floor(seconds / 60), "minute"] : seconds < 86400 ? [Math.floor(seconds / 3600), "hour"] : [Math.floor(seconds / 86400), "day"];
+  return `updated ${count} ${unit}${count === 1 ? "" : "s"} ago`;
+}
+
+/** One job as one line of text: what it is, what it's doing, and how long since it last moved ("each job is one line", Darren, Dec 31, 2026). */
+export function sentence(job: Job, now = Date.now()): { name: string; state: string; when: string } {
+  const live = moving(job) || stopped(job);
+  return { name: job.name, state: status(job).split(" ").slice(1).join(" ").toLowerCase(), when: live ? ago(job.moved, now) : "" };
+}
+
 export const NOTHING = "Nothing right now";
 
 export const filled = ({ step, steps }: Job): number => Math.round(step / steps * 100);

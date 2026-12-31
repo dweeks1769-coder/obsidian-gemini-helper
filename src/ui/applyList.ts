@@ -61,6 +61,8 @@ function findRoadmap(app: App, page: string): TFile | null {
 export function registerApplyList(plugin: Plugin, { homePath, sync, changed, look: takePicture, screens, wants }: Tools): { open: () => void; count: () => number; fresh: () => string; safeJobs: Toggle; vaults: () => Vault[] } {
   const { app } = plugin;
   const cards = new Set<() => void>();
+  /** Only the job lines, so "updated 2 minutes ago" keeps up without drawing the whole page again. */
+  const ticks = new Set<() => void>();
   let jobs: Job[] = [];
   let problem = "";
   let buffer = "";
@@ -372,7 +374,9 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
     top.registerEvent(app.vault.on("modify", file => { if (file.path === findRoadmap(app, ctx.sourcePath)?.path) showVersion(); }));
     // Links are only known once Obsidian has read the notes, which can be after the page is drawn.
     top.registerEvent(app.metadataCache.on("resolved", showVersion));
-    top.onunload = () => { cards.delete(showMeter); cards.delete(showState); };
+    const tick = () => { fill(live); };
+    top.onunload = () => { cards.delete(showMeter); cards.delete(showState); ticks.delete(tick); };
+    ticks.add(tick);
     cards.add(showMeter);
     showMeter();
     cards.add(showState);
@@ -400,10 +404,10 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
   app.workspace.onLayoutReady(() => {
     void read().then(lookOutside);
     plugin.registerInterval(window.setInterval(lookOutside, 30 * 60_000));
-    // A bar that sits turns red by itself. It only draws again when one did.
+    // A job that sits turns red by itself. The rest of the page only draws again when one did.
     plugin.registerInterval(window.setInterval(() => {
       const next = readJobs(liveText);
-      if (JSON.stringify(next) === JSON.stringify(live)) return;
+      if (JSON.stringify(next) === JSON.stringify(live)) { for (const tick of ticks) tick(); return; }
       live = next;
       redraw();
     }, 20_000));

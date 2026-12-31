@@ -2931,40 +2931,16 @@
 .gemini-helper-home-fresh::after { content: attr(data-words); position: absolute; inset: 0; padding: 12px; background: var(--flash); color: #000 !important; animation: gemini-helper-home-flash 1s steps(1) infinite; }
 @keyframes gemini-helper-home-flash { 0% { opacity: 1; } 60% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .gemini-helper-home-fresh::after, .gemini-helper-ask, .gemini-helper-moving { animation: none; } }
-/* One bar on the front page for everything going on, with a piece for each job */
+/* What's going on, on the front page */
 .gemini-helper-meter { margin: 8px 0 12px; }
 .gemini-helper-meter:empty { display: none; }
-.gemini-helper-meter-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .gemini-helper-meter-bar { flex: 1 1 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; cursor: pointer; }
-.gemini-helper-meter-column { flex: none; min-width: 0; }
-.gemini-helper-meter-state { margin-bottom: 3px; color: var(--text-normal); font-family: -apple-system, system-ui, sans-serif !important; font-size: 11px; font-weight: 600; letter-spacing: 0; line-height: 1.3; white-space: nowrap; overflow: hidden; }
-/* Green is moving, yellow is on hold, red is stopped. Real colors, because his theme turns every named one green. */
-.gemini-helper-meter-column { --meter: #2ee66b; }
-.gemini-helper-meter-column.is-hold { --meter: #f2dc00; }
-.gemini-helper-meter-column.is-yes { --meter: #f2dc00; }
 /* The purple question mark: something waits for his yes. Only the mark flashes. */
 .gemini-helper-ask { color: #b266ff !important; font-size: 1.25em; font-weight: 900; line-height: 1; animation: gemini-helper-home-flash 1s steps(1) infinite; }
 .gemini-helper-ask.is-doubt { color: #ff3b3b !important; }
 /* The screwdriver and the hammer and wrench flash on what's moving right now */
 .gemini-helper-moving { animation: gemini-helper-home-flash 1s steps(1) infinite; }
-.gemini-helper-meter-column.is-stopped { --meter: #ff3b3b; }
-.gemini-helper-meter-column > .gemini-helper-meter-state { color: var(--meter) !important; }
-.gemini-helper-meter-column > .gemini-helper-meter-piece { border-color: var(--meter) !important; }
-.gemini-helper-meter-column > .gemini-helper-meter-piece > div { background: var(--meter) !important; }
-.gemini-helper-meter-piece { position: relative; height: 36px; border: 1px solid var(--interactive-accent); border-radius: 3px; background: var(--background-secondary); overflow: hidden; }
-.gemini-helper-meter-piece > div { height: 100%; background: var(--interactive-accent); opacity: 0.6; transition: width 0.9s ease-out, opacity 0.9s; }
-.gemini-helper-meter-piece.is-done > div { opacity: 1; }
-/* See-through yellow over black is mustard, so yellow goes on at full strength */
-:is(.is-hold, .is-yes) > .gemini-helper-meter-piece > div { opacity: 1; }
-/* White with a dark edge, so it reads on an empty piece and a full one */
-.gemini-helper-meter-piece > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 6px; color: #fff; font-size: 13px; font-weight: 700; line-height: 1; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
-/* The job's number in the queue. The same green as the numbers in the queue, in a small dark box, so it reads on every color */
-.gemini-helper-meter-piece > span.gemini-helper-meter-number { inset: 3px auto 3px 50%; justify-content: center; min-width: 24px; padding: 0 8px; border-radius: 4px; background: #0a0d0b; color: var(--text-muted) !important; font-size: 24px; font-weight: 900; text-shadow: none; white-space: nowrap; transform: translateX(-50%); }
 .gemini-helper-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; }
-.gemini-helper-meter-state { display: flex; align-items: flex-start; gap: 4px; min-height: 18px; }
-.gemini-helper-meter-state > .gemini-helper-meter-words { flex: none; }
-/* The job's whole name, in blue, right of "In progress". A long one goes onto another line, so none of it gets cut off. */
-.gemini-helper-meter-state > .gemini-helper-meter-name { flex: 1 1 0; min-width: 0; margin-left: 4px; color: #4da6ff !important; white-space: normal; overflow-wrap: anywhere; }
 .gemini-helper-meter-line { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; }
 .gemini-helper-meter-head { margin-top: 10px; color: var(--interactive-accent); font-size: 14px; font-weight: 700; }
 .gemini-helper-meter-line > .gemini-helper-mark { width: 22px; height: 1.5em; }
@@ -2974,17 +2950,14 @@
 .gemini-helper-meter > .gemini-helper-meter-arrow > span:first-child { font-size: 14px; font-weight: 700; }
 .gemini-helper-meter-list { display: none; margin-top: 2px; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
 .gemini-helper-meter-list.is-open { display: block; }
-@media (prefers-reduced-motion: reduce) { .gemini-helper-meter-piece > div { transition: none; } }
-/* The small load bars on the table (Darren, Dec 31, 2026). */
+/* One line of text for each job, on the Dashboard and the table (Darren, Dec 31, 2026). Real colors, because his theme turns every named one green. */
+.gemini-helper-job-line { --job: #2ee66b; padding: 3px 0; color: var(--text-normal); font-family: -apple-system, system-ui, sans-serif; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.gemini-helper-job-line.is-hold { --job: #f2dc00; }
+.gemini-helper-job-line.is-yes { --job: #b266ff; }
+.gemini-helper-job-line.is-stopped { --job: #ff3b3b; }
+.gemini-helper-job-state { color: var(--job) !important; font-weight: 700; }
 .gemini-helper-thin { display: flex; flex-direction: column; gap: 4px; }
 .gemini-helper-thin-label { color: var(--text-muted); font-size: 11px; font-weight: 700; line-height: 1.2; }
-.gemini-helper-thin-row { display: flex; flex-wrap: wrap; gap: 4px; }
-.gemini-helper-thin-bar { --meter: #2ee66b; position: relative; display: flex; flex: 1 1 40%; align-items: center; gap: 6px; min-width: 0; height: 24px; padding: 0 6px; border: 1px solid var(--meter); border-radius: 3px; background: #0a0d0b; overflow: hidden; color: #fff; font-family: -apple-system, system-ui, sans-serif; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; }
-.gemini-helper-thin-bar.is-waiting { --meter: #f2dc00; }
-.gemini-helper-thin-bar.is-stopped { --meter: #ff3b3b; }
-.gemini-helper-thin-bar > span { position: relative; color: #fff !important; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
-.gemini-helper-thin-bar > .gemini-helper-thin-name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
-.gemini-helper-thin-fill { position: absolute; inset: 0 auto 0 0; background: var(--meter); opacity: 0.45; }
 /* The small minus and plus for Obsidian's own top and bottom buttons. Sits just over the bottom row, and drops down once that row is away. */
 .gemini-helper-bars { position: fixed; z-index: 20; left: 12px; bottom: calc(max(var(--native-toolbar-clearance, 0px), 76px) + 10px); width: 34px; height: 34px; min-height: 0; margin: 0; padding: 0; border: 1px solid var(--interactive-accent); border-radius: 50%; background: var(--background-primary); box-shadow: none; color: var(--interactive-accent); font-size: 20px; line-height: 1; }
 .gemini-helper-bars::after { content: ""; position: absolute; inset: -6px; }
