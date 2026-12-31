@@ -6,6 +6,13 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.185
+When a card on the table shrinks to a square, it checks whether another square is already in its old place. If one is, it takes the next free place instead of hiding under it.
+
+Asked: "I don't see anything on the thing of load bar." "Nothing's on my table." "Why was it pulled down?" "All right. Well, okay. Would you put it up?" "Yeah, the job lines. Yeah." (from Darren, Thursday, Dec 31, 2026, 8:22 AM, on a call)
+- file src/ui/tableCore.ts
+- file src/ui/tableScreen.ts
+
 ## 0.1.184
 On the table and the Dashboard, the Bundle and the Single track each say how many jobs are on them in the QE, like "Bundle: 3 jobs", and every job gets its own numbered line: "Bundle 1", "Bundle 2", "Single 1". Parked ones show as on hold. Finished ones and ones waiting on him aren't counted. A job stays on its own track now. Before, one job alone jumped over to Single. The old numbers in front, "1 Bundle" and "2 Single", are gone, since they looked like counts.
 

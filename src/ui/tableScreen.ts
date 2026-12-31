@@ -3,7 +3,7 @@ import { PEOPLE, personFiles } from "../rooms/peopleFiles";
 import { MOVES, openPeopleStage, type MoveId } from "../rooms/peopleStage";
 import { zoomable, type Zoom } from "./cardZoom";
 import { claudeFolder } from "./phoneMap";
-import { flicked, freeTile, listed, parseCards, readSpots, SHOWS, spotFor, tidyAround, TILE, toPixels, writeSpots, type Card, type Spot, type Step } from "./tableCore";
+import { covered, flicked, freeTile, listed, parseCards, readSpots, SHOWS, spotFor, tidyAround, TILE, toPixels, writeSpots, type Card, type Spot, type Step } from "./tableCore";
 import { addTo, archiveTo, cardBlock, takeOut } from "./myCards";
 import { keepPictures } from "./sendPicture";
 import { tapTwice } from "./tapTwice";
@@ -186,7 +186,8 @@ class TableScreen extends Modal {
   }
 
   private size(shown: Shown, small: boolean): void {
-    if (small && shown.spot.tileX === undefined) shown.spot = { ...shown.spot, ...this.freeTile(shown) };
+    // Its old place may be taken by now. A square under another one looks like it's gone (Darren, Dec 31, 2026: "Nothing's on my table.").
+    if (small && (shown.spot.tileX === undefined || this.isCovered(shown))) shown.spot = { ...shown.spot, ...this.freeTile(shown) };
     shown.spot = { ...shown.spot, small };
     if (small) shown.zoom?.reset();
     if (!small) this.fitIn(shown);
@@ -267,10 +268,19 @@ class TableScreen extends Modal {
     if (shown.card.kind === "person") this.fill(shown);
   }
 
-  private freeTile(but?: Shown): { tileX: number; tileY: number } {
+  /** Where the other squares are. */
+  private squares(but?: Shown): { left: number; top: number }[] {
     const table = { width: this.table.clientWidth, height: this.table.clientHeight };
-    const taken = Array.from(this.cards.values()).filter(shown => shown !== but && shown.spot.small && !shown.spot.away).map(({ spot }) => toPixels(spot, table));
-    return freeTile(taken, table);
+    return Array.from(this.cards.values()).filter(shown => shown !== but && shown.spot.small && !shown.spot.away).map(({ spot }) => toPixels(spot, table));
+  }
+
+  private isCovered(shown: Shown): boolean {
+    const table = { width: this.table.clientWidth, height: this.table.clientHeight };
+    return covered(this.squares(shown), toPixels({ ...shown.spot, small: true }, table));
+  }
+
+  private freeTile(but?: Shown): { tileX: number; tileY: number } {
+    return freeTile(this.squares(but), { width: this.table.clientWidth, height: this.table.clientHeight });
   }
 
   /** A card that opens near the bottom moves up, so all of it can be seen. */

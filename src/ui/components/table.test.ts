@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ABOVE, flicked, freeTile, listed, parseCards, readSpots, SHOWS, spotFor, tidyAround, tidyPlaces, TILE, toPixels, writeSpots } from "../tableCore";
+import { ABOVE, covered, flicked, freeTile, listed, parseCards, readSpots, SHOWS, spotFor, tidyAround, tidyPlaces, TILE, toPixels, writeSpots } from "../tableCore";
 
 const note = `# TABLE
 
@@ -132,5 +132,16 @@ describe("the table", () => {
     expect(places).toHaveLength(3);
     expect(new Set(places.map(({ y }) => y)).size).toBe(1);
     expect(places[2].x + places[2].width).toBeLessThanOrEqual(1);
+  });
+  it("never hides one square under another", () => {
+    // Where the two were on his iPhone on Dec 31, 2026: the Load bars square sat right under Art Style.
+    const phone = { width: 375, height: 676 };
+    const at = (tileX: number, tileY: number) => toPixels({ x: 0, y: 0, width: 0.9, tileX, tileY, small: true }, phone);
+    const art = at(0.395, 0.9), others = [art, at(0, 0.9), at(0.197, 0.9)];
+    expect(covered(others, at(0.403, 0.897))).toBe(true);
+    const free = freeTile(others, phone);
+    expect(covered(others, at(free.tileX, free.tileY))).toBe(false);
+    expect(covered([art], at(0.592, 0.9))).toBe(false);
+    expect(covered([], art)).toBe(false);
   });
 });

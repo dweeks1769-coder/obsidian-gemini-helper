@@ -98,6 +98,11 @@ export function listed<T extends { card: Card }>(cards: T[]): { loose: T[]; draw
   return { loose: cards.filter(({ card }) => !card.group), drawers: Array.from(drawers) };
 }
 
+/** True when a square put here would cover another one, or be hidden by it. Two that only touch are fine. */
+export function covered(taken: { left: number; top: number }[], { left, top }: { left: number; top: number }): boolean {
+  return taken.some(tile => Math.abs(tile.left - left) < TILE / 2 && Math.abs(tile.top - top) < TILE / 2);
+}
+
 /** The first free place for a square: along the bottom from the left, then the row above. */
 export function freeTile(taken: { left: number; top: number }[], table: Table): { tileX: number; tileY: number } {
   const step = TILE + GAP, across = Math.max(1, Math.floor((table.width + GAP) / step));
