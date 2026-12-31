@@ -146,12 +146,15 @@ export function rolling(saved: Saved | undefined, now = Date.now()): { state: "w
   return { state, when: ago(saved?.at, now).replace("updated", "saved"), late };
 }
 
-/** "One of Claude's tracks always runs testing, and everything waiting to be tested goes through it nonstop." (yes from Darren, Dec 31, 2026). Red when a test broke, or when it went quiet in the middle of a call. With no call going, there's none, so it never says it's running when it isn't. */
-export const TESTING = "Testing";
-export function testing(saved: Saved | undefined, now = Date.now()): Job | undefined {
-  if (!saved?.testing || rolling(saved, now).state !== "working") return undefined;
-  const { name, at, broke } = saved.testing;
-  return { name, step: 0, steps: 1, moved: at, ...((broke || now - at > STALLED_MS) && { wait: "needs attention" as const }) };
+/** The testing track, a lane of its own right under Rolling Save ("Testing track should be right under rolling save." Darren, Dec 31, 2026). Green is testing, yellow is on hold, red is trouble, and brown is nothing left to test (Darren, Dec 31, 2026). On hold means no call is going, so nothing runs it. */
+export const TESTING = "Testing", NONE_LEFT = "Nothing to test";
+export function testing(saved: Saved | undefined, now = Date.now()): { light: string; name: string; state: string; when: string } {
+  const test = saved?.testing, when = ago(test?.at, now);
+  if (!test || rolling(saved, now).state !== "working") return { light: "🟡", name: "", state: "on hold", when: "" };
+  if (test.broke) return { light: "🔴", name: test.name, state: "broke", when };
+  if (now - test.at > STALLED_MS) return { light: "🔴", name: test.name, state: "stopped", when };
+  if (test.name === NONE_LEFT) return { light: "🟤", name: "", state: NONE_LEFT, when: "" };
+  return { light: "🟢", name: test.name, state: "in progress", when };
 }
 
 /** One job as one line of text: what it is, what it's doing, and how long since it last moved ("each job is one line", Darren, Dec 31, 2026). */

@@ -46,6 +46,20 @@ function drawCamera(box: HTMLElement): void {
   if (when) line.appendText(`, ${when}`);
 }
 
+/** The testing track, right under Rolling Save. */
+function drawTesting(box: HTMLElement, saved: Saved | undefined): void {
+  const { light, name, state, when } = testing(saved), trouble = light === "🔴";
+  const line = box.createDiv({ cls: "gemini-helper-job-line" });
+  line.toggleClass("is-hold", light === "🟡");
+  line.toggleClass("is-stopped", trouble);
+  const head = line.createSpan({ cls: "gemini-helper-job-number", text: `${TESTING} ` });
+  head.createSpan({ cls: trouble ? "gemini-helper-moving" : "", text: light });
+  head.appendText(" ");
+  if (name) line.appendText(`${name}, `);
+  line.createSpan({ cls: "gemini-helper-job-state", text: state });
+  if (when) line.appendText(`, ${when}`);
+}
+
 /** The boxes he has open. The lines get drawn again every few seconds, so they're remembered here and stay open. */
 const opened = new Set<string>([AIS[0]]);
 
@@ -53,7 +67,6 @@ const opened = new Set<string>([AIS[0]]);
 function drawBox(box: HTMLElement, { ai, backed, tracks }: Lane): void {
   // Under Claude: the single track for jobs that touch each other, then the bundle tracks ("the little arrow pops down and everything shows me what it's working on." Darren, Dec 31, 2026).
   if (ai === AIS[0]) {
-    if (!tracks.length) box.createDiv({ cls: "gemini-helper-job-line", text: NOTHING });
     for (const { label, job } of tracks) drawLine(box, job, label);
     return;
   }
@@ -72,20 +85,20 @@ function drawBox(box: HTMLElement, { ai, backed, tracks }: Lane): void {
 export function drawTracks(box: HTMLElement, some: Lane[], saved?: Saved): void {
   drawCamera(box);
   drawRolling(box, saved);
+  drawTesting(box, saved);
   for (const lane of some) {
     const { ai, doing, tracks } = lane, isOpen = opened.has(ai);
     const row = box.createDiv({ attr: { role: "button", tabindex: "0", "aria-expanded": String(isOpen) } });
     row.setCssStyles({ display: "flex", gap: "8px", cursor: "pointer" });
     const words = row.createDiv();
     words.setCssStyles({ flex: "1 1 0", minWidth: "0" });
-    // Claude's own line is always his testing track.
-    const test = ai === AIS[0] ? testing(saved) : undefined;
-    if (test) drawLine(words, test, `${ai}: ${TESTING}`);
-    else if (ai !== AIS[0] && tracks.length) tracks.forEach(({ label, job }, index) => { drawLine(words, job, index ? label : `${ai}: ${label}`); });
+    // Claude's tracks are under his arrow, so his own line is only the name.
+    const own = ai === AIS[0];
+    if (!own && tracks.length) tracks.forEach(({ label, job }, index) => { drawLine(words, job, index ? label : `${ai}: ${label}`); });
     else {
       const line = words.createDiv({ cls: "gemini-helper-job-line" });
-      line.createSpan({ cls: "gemini-helper-job-number", text: ai === AIS[0] ? `${ai}: ${TESTING}: ` : `${ai}: ` });
-      line.appendText(doing || NOTHING);
+      line.createSpan({ cls: "gemini-helper-job-number", text: `${ai}: ` });
+      if (!own || !tracks.length) line.appendText(doing || NOTHING);
     }
     // Once for each AI, under its last line.
     if (WORK_JOBS[ai]) words.lastElementChild?.createDiv({ cls: "gemini-helper-job-role", text: WORK_JOBS[ai] });

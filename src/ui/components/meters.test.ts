@@ -86,14 +86,15 @@ describe("the progress bar", () => {
     expect(said(top.replace("Z\n", "Z\nFailed: yellow: no answer\n"), 40)[0]).toBe("stopped");
     expect(said(`${top}- WAYPOINT MADE, y\n`, 7200)).toEqual(["resting", "saved 2 hours ago"]);
   });
-  it("shows Claude's testing track, red when a test broke or it went quiet, and nothing after the call", () => {
-    const at = Date.parse("2026-12-31T21:00:00Z"), note = (line: string, end = "") => `Saved: 2026-12-31T21:06:00Z\n${line}\n- a\n${end}`;
-    const said = (text: string, minutes: number) => { const job = testing(readSaved(text), at + minutes * 60_000); return job && [job.name, job.wait]; };
-    expect(said(note("Testing: 2026-12-31T21:05:00Z, A, b"), 7)).toEqual(["A, b", undefined]);
-    expect(said(note("Testing: 2026-12-31T21:05:00Z broke, A"), 7)).toEqual(["A", "needs attention"]);
-    expect(said(note("Testing: 2026-12-31T20:55:00Z, A"), 7)).toEqual(["A", "needs attention"]);
-    expect(said(note("Testing: 2026-12-31T21:05:00Z, A", "- WAYPOINT MADE, x\n"), 7)).toBeUndefined();
-    expect(said(note("Timer: x"), 7)).toBeUndefined();
+  it("lights the testing track green, red, brown or yellow", () => {
+    const at = Date.parse("2026-12-31T21:07:00Z"), note = (line: string, end = "") => `Saved: 2026-12-31T21:06:00Z\n${line}\n- a\n${end}`;
+    const said = (text: string) => { const { light, name } = testing(readSaved(text), at); return [light, name]; };
+    expect(said(note("Testing: 2026-12-31T21:05:00Z, A, b"))).toEqual(["🟢", "A, b"]);
+    expect(said(note("Testing: 2026-12-31T21:05:00Z broke, A"))).toEqual(["🔴", "A"]);
+    expect(said(note("Testing: 2026-12-31T20:55:00Z, A"))).toEqual(["🔴", "A"]);
+    expect(said(note("Testing: 2026-12-31T21:05:00Z, Nothing to test"))).toEqual(["🟤", ""]);
+    expect(said(note("Testing: 2026-12-31T21:05:00Z, A", "- WAYPOINT MADE, x\n"))).toEqual(["🟡", ""]);
+    expect(said("")).toEqual(["🟡", ""]);
   });
   it("turns yellow at 30 minutes and red at 45, and never after a call that closed in time", () => {
     const at = Date.parse("2026-12-31T18:00:00Z");

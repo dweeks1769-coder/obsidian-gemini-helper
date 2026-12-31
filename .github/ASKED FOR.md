@@ -6,6 +6,21 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.207
+The testing track is a lane of its own, right under Rolling Save, with a light: green while it's testing, yellow on hold, red when a test broke or it stopped, brown when there's nothing left to test. Claude's line is back to his name, with his tracks under the arrow.
+
+Asked: "Testing track should be right under rolling save." and "Green is green is testing, yellow is bullshit on hold, and red is you fucked up again." and "What brown maybe." for when it's empty (from Darren, Thursday, Dec 31, 2026, 1:09 and 1:10 PM, on a call)
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- new 🟤
+- new 🟡
+- new 🔴
+- new 🟢
+- new on hold
+- new in progress
+- new Nothing to test
+- gone needs attention
+
 ## 0.1.206
 Claude's line is always his testing track, with the job being tested. The arrow at the far right drops down what else he's working on: the single track for jobs that touch each other, then the bundle tracks. It starts open. When a test breaks, the line turns red with the words the other lanes already use, "needs attention".
 
