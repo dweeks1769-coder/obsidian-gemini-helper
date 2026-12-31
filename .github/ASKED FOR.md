@@ -7,6 +7,11 @@ What Darren asked for in each update. The safety net reads this before an update
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
 ## 0.1.167
+The Steward runs on Gemma 31B now, on the Google key that's already saved. Qwen answers when Google can't. Nothing new shows on his screen: her answers land in the answers note, the same as before.
+
+Asked: "Let's do it." then "Let's build it out." (from Darren, Wednesday, Dec 30, 2026, 4:41 PM, on a call), to the line "Next job: build the Steward on Gemma 31B. The characters wait." Before that, 4:39 PM: "Yes, I mean, unless you got a better idea.", to the line "The Steward starts on the Google key we already have, and Requesty waits until we need it."
+- file src/core/steward.ts
+
 The smaller Gemma, 26B, gets tested at playing a character, next to the 31B, on the Google key that's already saved. They only answer lines marked for them, with a made-up character's sheet, and their answers land in the answers note. Nothing new shows on his screen.
 
 Asked: "Excellent. Let's do it. And we don't have to get any more keys. It's done deal." (from Darren, Wednesday, Dec 30, 2026, 4:39 PM, on a call), to the line "Rio runs on Gemma 31B and Veronica on Gemma 26B, on the same Google key, and we test the 26B first."

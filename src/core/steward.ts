@@ -5,7 +5,7 @@ import { answered, askDoor, explain, type Answer, type Door, type Line, type Mis
  * She only reads and answers. Nothing here can change or delete a note, a rule or the queue (Darren, Dec 30, 2026).
  * No Obsidian imports here, so every rule can be tested without a phone or a key.
  */
-/** Who a slip is for. "steward" is the real order: Qwen, then the backup. */
+/** Who a slip is for. "steward" is the real order: Gemma, then Qwen. */
 export const WHO = ["steward", "backup", "nemotron", "glm", "helium", "decision", "gemma", "talk26", "talk31"] as const;
 export type Who = typeof WHO[number];
 export interface Slip { id: string; /** Notes to show her the way they are on the phone right now. */ reads: string[]; /** Only this one answers, to compare them. */ who: Who; body: string }
@@ -45,7 +45,7 @@ export function stewardDoors(groq: Door, openRouter: Door, who: Who): Door[] {
   if (who === "glm") return [glm];
   if (who === "helium") return [helium];
   if (who === "gemma") return [gemma];
-  return who === "backup" ? [gpt] : [qwen, gpt];
+  return who === "backup" ? [gpt] : [gemma, qwen];
 }
 
 /** Google's judging model doesn't write words. It gets the same rules and slip, and picks from these. */

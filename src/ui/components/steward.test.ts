@@ -19,11 +19,11 @@ describe("the Steward", () => {
     for (const bad of ["/etc/x.md", "../x.md", "a/../x.md", "data.json", ".github/ASKED FOR.md", ""]) expect(mayRead(bad)).toBe(false);
   });
 
-  it("asks Qwen first, and the backup alone when Claude compares them", () => {
+  it("asks Gemma first, then Qwen, and GPT-OSS alone when Claude compares them", () => {
     const [groq, openRouter] = DOORS;
-    expect(stewardDoors(groq, openRouter, "steward").map(door => door.name)).toEqual(["Qwen", "GPT-OSS"]);
+    expect(stewardDoors(groq, openRouter, "steward").map(door => door.name)).toEqual(["Gemma", "Qwen"]);
     expect(stewardDoors(groq, openRouter, "backup").map(door => door.name)).toEqual(["GPT-OSS"]);
-    expect(stewardDoors(groq, openRouter, "steward").every(door => door.secretId === groq.secretId)).toBe(true);
+    expect(stewardDoors(groq, openRouter, "steward").map(door => door.models)).toEqual([["gemma-4-31b-it"], ["qwen/qwen3.8-27b"]]);
   });
 
   it("asks Nemotron alone, for free, with OpenRouter's own key", () => {
