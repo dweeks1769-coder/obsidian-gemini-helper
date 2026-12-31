@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, filled, going, lists, moving, projectPercent, readJobs, readSaved, rolling, rows, sentence, status, summary, working } from "../metersCore";
+import { ago, filled, going, lists, moving, projectPercent, readJobs, readSaved, rolling, rows, sentence, status, summary, WORK_JOBS, working } from "../metersCore";
 
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `Now: ${i % 3} of 2, Job ${i}`).join("\n");
 
@@ -73,6 +73,9 @@ describe("the progress bar", () => {
     expect(shown("Single: S\nLane: B-Gemma, B, with a comma\nLane: Groq, C\nLane: Nobody, D\nNow: 1 of 4, S\nNow: 1 of 4, B, with a comma\nNow: 0 of 4 hold, C\nNow: 0 of 4, D")).toEqual([["Claude", "S", "D"], ["B-Gemma", "B, with a comma"], ["L-Gemma"], ["Groq"]]);
     const start = Date.parse("2026-12-31T16:00:00Z");
     expect(shown("Lane: L-Gemma, S\nMoved: 2026-12-31T16:00:00Z, S\nNow: 1 of 4, S", start + 8 * 60_000)).toEqual([["Claude"], ["B-Gemma"], ["L-Gemma", "S"], ["Groq"]]);
+  });
+  it("says each AI's work job, and nothing from a game", () => {
+    expect(rows([]).map(({ label }) => WORK_JOBS[label])).toEqual([undefined, "Co-pilot", "Steward", "Handyman"]);
   });
   it("turns the Rolling Save lane red when it stops, and rests it after the waypoint", () => {
     const at = Date.parse("2026-12-31T17:11:58Z"), top = "# ROLLING SAVE\n\nSaved: 2026-12-31T17:11:58Z\n- WAYPOINT MADE, x\n- a line\n";

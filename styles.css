@@ -9539,6 +9539,7 @@ button.gemini-helper-fork-btn {
 .gemini-helper-job-line.is-late .gemini-helper-job-number { color: var(--job) !important; }
 .gemini-helper-job-line.is-resting { --job: var(--text-muted); }
 .gemini-helper-job-number { font-weight: 700; }
+.gemini-helper-job-role { color: var(--text-muted); font-size: 11px; line-height: 1.2; }
 .gemini-helper-job-state { color: var(--job) !important; font-weight: 700; }
 .gemini-helper-thin { display: flex; flex-direction: column; gap: 4px; }
 .gemini-helper-thin-label { color: var(--text-muted); font-size: 13px; font-weight: 700; line-height: 1.2; }

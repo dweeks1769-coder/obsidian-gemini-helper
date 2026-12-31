@@ -6,6 +6,26 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.198
+Under each AI's name on the Dashboard and the table, its job shows in smaller letters: Co-pilot, Steward and Handyman. The names stay the size they are, and no character's name goes in.
+
+Asked: "I was thinking like B Gemma, and then underneath it, it says Copilot, in small letters underneath." and "No, do it now. I like that, so I can keep it in track." and "We're making an agnostic engine." and "I don't know that we need to make it any bigger. Just the name, their function should be below it in smaller." (from Darren, Thursday, Dec 31, 2026, 10:49 to 10:51 AM, on a call)
+- file src/core/steward.ts
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- file src/ui/stewardDesk.ts
+- file styles.source.css
+- new there's no key for it yet
+- new Content-Type
+- new the phone couldn't reach it
+- new it answered, but with no words
+- new Intellect-4
+- new - ${typeof web.title === "string" ? web.title : "a page"}: ${web.uri}
+- new Flash-Lite
+- new Co-pilot
+- new Steward
+- new Handyman
+
 ## 0.1.197
 The co-pilot, B-Gemma, gets job slips of her own, with her own page of instructions. Only she answers them. The two trying out for the librarian, Gemini 2.5 Flash-Lite with Google's search and the free Intellect-4, can be asked to look things up. Nothing new shows on his screen.
 

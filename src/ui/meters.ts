@@ -1,6 +1,6 @@
 import { cameraNow } from "./camera";
 import { cameraFailed, cameraLight, cameraSays, cameraWhen } from "./cameraCore";
-import { EMPTY, END_CALL, filled, lists, moving, NOTHING, rolling, type Saved, rows, sentence, status, STOPPING, stopped, working, WORKING, type Job } from "./metersCore";
+import { EMPTY, END_CALL, filled, lists, moving, NOTHING, rolling, type Saved, rows, WORK_JOBS, sentence, status, STOPPING, stopped, working, WORKING, type Job } from "./metersCore";
 
 /** One job, one line: "Car test, in progress, updated 30 seconds ago" (Darren, Dec 31, 2026). Only what it's doing gets a color: green moves, yellow waits, purple needs his yes, red is trouble. */
 export function drawLine(box: HTMLElement, job: Job, ai: string): void {
@@ -50,10 +50,13 @@ export function drawTracks(box: HTMLElement, jobs: Job[], saved?: Saved): void {
   drawRolling(box, saved);
   for (const { label, jobs: some } of rows(jobs)) {
     for (const job of some) drawLine(box, job, label);
-    if (some.length) continue;
-    const line = box.createDiv({ cls: "gemini-helper-job-line" });
-    line.createSpan({ cls: "gemini-helper-job-number", text: `${label}: ` });
-    line.appendText(EMPTY);
+    if (!some.length) {
+      const line = box.createDiv({ cls: "gemini-helper-job-line" });
+      line.createSpan({ cls: "gemini-helper-job-number", text: `${label}: ` });
+      line.appendText(EMPTY);
+    }
+    // Once for each AI, under its last line.
+    if (WORK_JOBS[label]) box.lastElementChild?.createDiv({ cls: "gemini-helper-job-role", text: WORK_JOBS[label] });
   }
 }
 

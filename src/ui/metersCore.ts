@@ -26,6 +26,8 @@ export const stopped = ({ step, steps, wait }: Job): boolean => step < steps && 
 
 /** The four lanes, by name, with no numbers ("Instead of saying lane one, how about just say Claude lane", Darren, Dec 31, 2026). Each one keeps its place on the screen. */
 export const AIS = ["Claude", "B-Gemma", "L-Gemma", "Groq"];
+/** What each AI does, in smaller letters under its name ("Just the name, their function should be below it in smaller.", Darren, Dec 31, 2026). Only its work job: this engine is for any game, so no character's name goes here. */
+export const WORK_JOBS: Record<string, string> = { "B-Gemma": "Co-pilot", "L-Gemma": "Steward", Groq: "Handyman" };
 export const owner = ({ ai }: Job): string => ai ?? AIS[0];
 
 /** Every job going on, from lines such as "Now: 2 of 4, The progress bar" or "Now: 3 of 4 hold, The table" in Claude's note. The one moving is on the bar, and all of them are in the queue. */
