@@ -6,7 +6,7 @@ import { answered, askDoor, explain, type Answer, type Door, type Line, type Mis
  * No Obsidian imports here, so every rule can be tested without a phone or a key.
  */
 /** Who a slip is for. "steward" is the real order: Qwen, then the backup. */
-export const WHO = ["steward", "backup", "nemotron", "glm", "helium", "decision", "gemma"] as const;
+export const WHO = ["steward", "backup", "nemotron", "glm", "helium", "decision", "gemma", "talk26", "talk31"] as const;
 export type Who = typeof WHO[number];
 export interface Slip { id: string; /** Notes to show her the way they are on the phone right now. */ reads: string[]; /** Only this one answers, to compare them. */ who: Who; body: string }
 
@@ -14,6 +14,8 @@ export interface Slip { id: string; /** Notes to show her the way they are on th
 export const GAP_MS = 65_000;
 /** Google and OpenRouter allow more, so their slips don't have to wait as long. */
 export const SHORT_GAP_MS = 15_000;
+/** These two play a character instead of checking a job, to see which Gemma a companion can run on. */
+export const talks = (who: Who): boolean => who === "talk26" || who === "talk31";
 export const onGroq = (who: Who): boolean => who === "steward" || who === "backup";
 export const gapAfter = (who: Who): number => onGroq(who) ? GAP_MS : SHORT_GAP_MS;
 /** Groq's free plan has 100 a day for each model. The rest are left for talking to her. */
@@ -22,7 +24,7 @@ export const MOST_TRIES = 3;
 /** About 4,500 tokens for everything she's shown. */
 export const LONGEST = 16_000;
 
-const QWEN = "qwen/qwen3.8-27b", BACKUP = "openai/gpt-oss-120b", NEMOTRON = "nvidia/nemotron-3.5-super-vl:free", GLM = "z-ai/glm-5.3:free", HELIUM = "gemini-helium", DECISION = "gemini-decision-2", GEMMA = "gemma-4-31b-it";
+const QWEN = "qwen/qwen3.8-27b", BACKUP = "openai/gpt-oss-120b", NEMOTRON = "nvidia/nemotron-3.5-super-vl:free", GLM = "z-ai/glm-5.3:free", HELIUM = "gemini-helium", DECISION = "gemini-decision-2", GEMMA = "gemma-4-31b-it", GEMMA_26 = "gemma-4-26b-a4b-it";
 const GOOGLE = "https://generativelanguage.googleapis.com/v1beta/";
 const GOOGLE_KEY = "gemini-helper-google-api-key";
 
@@ -35,6 +37,10 @@ export function stewardDoors(groq: Door, openRouter: Door, who: Who): Door[] {
   const helium: Door = { id: "google", name: "Gemini Helium", url: `${GOOGLE}openai/chat/completions`, models: [HELIUM], extra: { reasoning_effort: "low", max_tokens: 4000 }, secretId: GOOGLE_KEY };
   // Gemma's thinking is only on or off, and "high" is on.
   const gemma: Door = { ...helium, name: "Gemma", models: [GEMMA], extra: { reasoning_effort: "high", max_tokens: 6000 } };
+  // A companion talks with her thinking off. A turn is short, so the answer is too.
+  const talk = (name: string, model: string): Door => ({ ...helium, name, models: [model], extra: { reasoning_effort: "minimal", max_tokens: 600, temperature: 1 } });
+  if (who === "talk26") return [talk("Gemma 26B", GEMMA_26)];
+  if (who === "talk31") return [talk("Gemma 31B", GEMMA)];
   if (who === "nemotron") return [nemotron];
   if (who === "glm") return [glm];
   if (who === "helium") return [helium];
@@ -114,6 +120,8 @@ export async function askFor(who: Who, groq: Door, openRouter: Door, keyFor: (se
 const blocks = (note: string, kind: string) => Array.from(note.matchAll(new RegExp(`^\`\`\`\`${kind}[ \\t]*\\r?\\n([\\s\\S]*?)^\`\`\`\`[ \\t]*\\r?$`, "gm")), ([, inside]) => inside.replace(/\r/g, "").trim());
 
 export const readRules = (note: string): string => blocks(note, "rules")[0] ?? "";
+/** The character sheet for the talking test. */
+export const readSheet = (note: string): string => blocks(note, "sheet")[0] ?? "";
 
 /** Only notes in Claude's folder. */
 export const mayRead = (path: string): boolean => /^[^/\\:][^\\:]*\.md$/.test(path) && !path.split("/").some(part => part.startsWith("."));
@@ -125,7 +133,7 @@ export function readSlips(note: string): Slip[] {
     if (!id || slips.some(slip => slip.id === id)) continue;
     const reads = (/^reads:[ \t]*(.+)$/m.exec(block)?.[1] ?? "").split(",").map(path => path.trim()).filter(mayRead);
     const body = block.replace(/^(?:id|reads|who):.*\n?/gm, "").trim();
-    const who = (/^who:[ \t]*(backup|nemotron|glm|helium|decision|gemma)[ \t]*$/m.exec(block)?.[1] ?? "steward") as Who;
+    const who = (/^who:[ \t]*(backup|nemotron|glm|helium|decision|gemma|talk26|talk31)[ \t]*$/m.exec(block)?.[1] ?? "steward") as Who;
     if (body) slips.push({ id, reads, who, body });
   }
   return slips;
@@ -147,6 +155,9 @@ export function linesFor(rules: string, slip: Slip, phone: string, notes: { path
   const shown = notes.map(({ path, text }) => `\n\nTHE NOTE "${path}", AS IT IS ON THE PHONE${text.length > each ? " (cut short, so don't guess at the rest)" : ""}\n${text.slice(0, each)}`);
   return [{ role: "system", content: hideKeys(rules) }, { role: "user", content: hideKeys(ask + shown.join("")).slice(0, LONGEST) }];
 }
+
+/** One turn of play: her sheet, then the short summary, the last lines and what the player just said. Nothing about jobs or the phone. */
+export const linesForTalk = (sheet: string, slip: Slip): Line[] => [{ role: "system", content: hideKeys(sheet) }, { role: "user", content: hideKeys(slip.body).slice(0, LONGEST) }];
 
 /** Her words are set off from the page, so nothing she writes can pass for another answer. */
 export function writeAnswer(note: string, id: string, who: string, when: string, words: string): string {

@@ -1,6 +1,6 @@
 import { normalizePath, TFile, type Plugin } from "obsidian";
 import { DOORS } from "src/core/companions";
-import { answeredIds, askFor, dueForSteward, gapAfter, linesFor, MOST_TRIES, onGroq, readRules, readSlips, WHO, writeAnswer, type Who } from "src/core/steward";
+import { answeredIds, askFor, dueForSteward, gapAfter, linesFor, linesForTalk, MOST_TRIES, onGroq, readRules, readSheet, readSlips, talks, WHO, writeAnswer, type Who } from "src/core/steward";
 import { claudeFolder } from "./phoneMap";
 import { post } from "./settings/companionSettings";
 
@@ -38,12 +38,13 @@ export function registerSteward(plugin: Plugin, sync: () => boolean): void {
     if (!groq || !openRouter || !slips) return;
     const done = answeredIds(await note(ANSWERS) ?? "");
     const slip = readSlips(slips).find(({ id, who }) => who === lane.who && !done.includes(id));
-    const rules = readRules(slips);
+    const talking = talks(lane.who);
+    const rules = talking ? readSheet(slips) : readRules(slips);
     if (!slip || !rules) return;
     const notes = await Promise.all(slip.reads.map(async path => ({ path, text: await note(path) ?? "This note isn't on the phone." })));
     lane.lastAsk = Date.now();
     if (onGroq(lane.who)) app.saveLocalStorage(COUNT_KEY, { day: day(), count: today() + 1 });
-    const { answer, misses } = await askFor(slip.who, groq, openRouter, id => app.secretStorage.getSecret(id) ?? "", linesFor(rules, slip, `${plugin.manifest.name} ${plugin.manifest.version}`, notes), post);
+    const { answer, misses } = await askFor(slip.who, groq, openRouter, id => app.secretStorage.getSecret(id) ?? "", talking ? linesForTalk(rules, slip) : linesFor(rules, slip, `${plugin.manifest.name} ${plugin.manifest.version}`, notes), post);
     const missed = misses.map(({ door, why }) => `${door}: ${why}`).join("; ");
     if (answer) {
       await write(slip.id, missed ? `${answer.door} (${missed})` : answer.door, answer.text);

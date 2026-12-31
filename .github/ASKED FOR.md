@@ -6,6 +6,15 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.167
+The smaller Gemma, 26B, gets tested at playing a character, next to the 31B, on the Google key that's already saved. They only answer lines marked for them, with a made-up character's sheet, and their answers land in the answers note. Nothing new shows on his screen.
+
+Asked: "Excellent. Let's do it. And we don't have to get any more keys. It's done deal." (from Darren, Wednesday, Dec 30, 2026, 4:39 PM, on a call), to the line "Rio runs on Gemma 31B and Veronica on Gemma 26B, on the same Google key, and we test the 26B first."
+- file src/core/steward.ts
+- file src/ui/stewardDesk.ts
+- new Gemma 26B
+- new Gemma 31B
+
 ## 0.1.166
 The job's name shows in blue, to the right of "In progress" (or "On hold"), above the bar. The box on the bar keeps just the number. A long name goes onto another line, so none of it gets cut off.
 

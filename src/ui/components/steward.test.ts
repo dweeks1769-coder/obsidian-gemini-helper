@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { answered, costsNothing, DOORS, readAnswer } from "src/core/companions";
-import { answeredIds, askDecision, askFor, dueForSteward, GAP_MS, gapAfter, hideKeys, linesFor, LONGEST, mayRead, MOST_A_DAY, readDecision, readRules, readSlips, stewardDoors, writeAnswer } from "src/core/steward";
+import { answeredIds, askDecision, askFor, dueForSteward, GAP_MS, gapAfter, hideKeys, linesFor, linesForTalk, LONGEST, mayRead, MOST_A_DAY, readDecision, readRules, readSheet, readSlips, stewardDoors, talks, writeAnswer } from "src/core/steward";
 
 const note = "# SLIPS\n\n````rules\nCheck Claude.\n````\n\n````slip\nid: one\nreads: Apply List.md, ../secret.md, .obsidian/x.md\nASKED: \"Fix it.\"\n````\n\n````slip\nid: two\nwho: backup\nSame job.\n````\n\n````slip\nid: one\nA copy.\n````\n";
 
@@ -53,6 +53,18 @@ describe("the Steward", () => {
     expect(readAnswer(reply("<thought>cut off"))).toBe("");
     expect(readAnswer(reply("<think>a</think>VERDICT: GOOD"))).toBe("VERDICT: GOOD");
     expect(readSlips("````slip\nid: m1\nwho: gemma\nA job.\n````\n")[0].who).toBe("gemma");
+  });
+
+  it("lets each Gemma play a character, with the sheet and never the checking rules", () => {
+    const [groq, openRouter] = DOORS;
+    const play = `${note}\n````sheet\nYou are June.\n````\n\n````slip\nid: j1\nwho: talk26\nPLAYER: Hi.\n````\n`;
+    const slip = readSlips(play).find(({ id }) => id === "j1")!;
+    expect(slip.who).toBe("talk26");
+    expect(readSheet(note)).toBe("");
+    expect(linesForTalk(readSheet(play), slip)).toEqual([{ role: "system", content: "You are June." }, { role: "user", content: "PLAYER: Hi." }]);
+    expect(stewardDoors(groq, openRouter, "talk26")[0].models).toEqual(["gemma-4-26b-a4b-it"]);
+    expect(stewardDoors(groq, openRouter, "talk31")[0].models).toEqual(["gemma-4-31b-it"]);
+    expect([talks("talk26"), talks("talk31"), talks("gemma"), talks("steward")]).toEqual([true, true, false, false]);
   });
 
   it("reads the judging model's picks, and never makes one up", async () => {
