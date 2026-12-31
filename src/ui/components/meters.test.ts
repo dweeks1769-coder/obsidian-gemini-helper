@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, filled, going, lists, moving, projectPercent, readJobs, readSaved, rolling, rows, sentence, status, summary, WORK_JOBS, working } from "../metersCore";
+import { ago, backlog, filled, going, lists, moving, projectPercent, readJobs, readSaved, rolling, rows, sentence, status, summary, WORK_JOBS, working } from "../metersCore";
 
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `Now: ${i % 3} of 2, Job ${i}`).join("\n");
 
@@ -100,6 +100,13 @@ describe("the progress bar", () => {
     const shown = (note: string) => lists(readJobs(note)).map(({ label, jobs }) => [label, ...jobs.map(({ name }) => name)]);
     expect(shown("Lane: Groq, C\nSingle: B\nNow: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4 hold, C\nNow: 3 of 4 hold, D\nNow: 2 of 4 yes, E\nNow: 0 of 4 needs attention, F\nNow: 4 of 4, G")).toEqual([["Claude", "A", "B", "G"], ["Groq", "C"], ["Your QE", "D", "E", "F"]]);
     expect(shown("Now: 0 of 4 yes, B")).toEqual([["Claude"], ["Your QE", "B"]]);
+  });
+  it("counts the backlog off both lists, each job once", () => {
+    const note = "Now: 1 of 4, A\nNow: 3 of 4 hold, B\nNow: 0 of 4 yes, C\nNow: 4 of 4, D\nNow: 0 of 4 hold, E";
+    expect(backlog(note, "# SHORT\nNext: 3 of 4 hold, F\nNext: 2 of 4 yes, G\nNext: 3 of 4 hold, B\nNext: 4 of 4, H")).toBe("6: 2 to test, 2 need your yes, 2 to build");
+    expect(backlog("Now: 0 of 4 yes, C", "")).toBe("1: 0 to test, 1 needs your yes, 0 to build");
+    expect(backlog("", "")).toBe("0: 0 to test, 0 need your yes, 0 to build");
+    expect(backlog(note, undefined)).toBe("");
   });
   it("reads the whole project's number off the Roadmap", () => {
     expect(projectPercent("**BIG PICTURE: about 20%** (3 of the 13 main jobs)\n\n**SMALL AND MEDIUM JOBS: about 60%** (12 of 20)")).toBe("20%");
