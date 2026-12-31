@@ -1,3 +1,5 @@
+import { cameraNow } from "./camera";
+import { cameraWhen, LIGHTS } from "./cameraCore";
 import { EMPTY, filled, lists, moving, NOTHING, rolling, type Saved, rows, sentence, status, stopped, working, WORKING, type Job } from "./metersCore";
 
 /** One job, one line: "Car test, in progress, updated 30 seconds ago" (Darren, Dec 31, 2026). Only what it's doing gets a color: green moves, yellow waits, purple needs his yes, red is trouble. */
@@ -27,8 +29,20 @@ function drawRolling(box: HTMLElement, saved: Saved | undefined): void {
   if (when) line.appendText(`, ${when}`);
 }
 
-/** The Rolling Save lane, then the four lanes by name, each with what that AI is doing right now, or "empty". Used on the Dashboard and the table. */
+/** The Camera lane, on top of Rolling Save ("Make another right above rolling save is the camera thing.", Darren, Dec 31, 2026). It turns red only when a picture really failed. */
+function drawCamera(box: HTMLElement): void {
+  const { state, last } = cameraNow(), when = cameraWhen(last);
+  const line = box.createDiv({ cls: "gemini-helper-job-line" });
+  line.toggleClass("is-stopped", state === "stopped");
+  line.createSpan({ cls: "gemini-helper-job-number", text: "Camera " }).createSpan({ cls: state === "stopped" ? "gemini-helper-moving" : "", text: LIGHTS[state] });
+  line.appendText(" ");
+  line.createSpan({ cls: "gemini-helper-job-state", text: state });
+  if (when) line.appendText(`, ${when}`);
+}
+
+/** The Camera lane, the Rolling Save lane, then the four lanes by name, each with what that AI is doing right now, or "empty". Used on the Dashboard and the table. */
 export function drawTracks(box: HTMLElement, jobs: Job[], saved?: Saved): void {
+  drawCamera(box);
   drawRolling(box, saved);
   for (const { label, jobs: some } of rows(jobs)) {
     for (const job of some) drawLine(box, job, label);

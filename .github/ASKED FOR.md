@@ -6,6 +6,24 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.190
+On the table and the Dashboard, a new lane sits right above Rolling Save: "Camera", with a light. It says "ready" and how long ago the last picture was, "working" while it takes one, and turns red and says "stopped" only when a picture failed. When Claude asks for a picture, the ask goes straight to the phone and skips the vault save, so it comes back sooner. One picture, right away, with no banner. Saying "look" and scrolling works the way it did.
+
+Asked: "Okay. Here. Make another right above rolling save is the camera thing. It needs its own lane.", "Yes" to "A Camera lane goes right above Rolling Save. Its only job is taking pictures of Darren's screen, and it never waits behind other work.", "would it push it to you to see quicker? Yes." and "Do it now." "Before the car." (from Darren, Thursday, Dec 31, 2026, 9:26 and 9:27 AM, on a call). The net held it for its new words and lights. They were read to him, and he said "Yes." and "We made a decision that if I already agreed to something, it was going to be implemented." (from Darren, Thursday, Dec 31, 2026, about 9:31 AM, on the same call). The last one below only goes in the hidden log.
+- file src/ui/applyList.ts
+- file src/ui/bell.ts
+- file src/ui/camera.ts
+- file src/ui/cameraCore.ts
+- file src/ui/homeButton.ts
+- file src/ui/loadBars.ts
+- file src/ui/meters.ts
+- file src/ui/sendPicture.ts
+- new Camera
+- new 🟢
+- new 🔴
+- new last picture
+- new Couldn't take the picture Claude asked for
+
 ## 0.1.189
 The Rolling Save lane has no yellow. Its light is green and steady while it's running. It turns red, flashes and says "stopped" when nothing got saved for seven minutes. After the waypoint at the end of a call it's white and says "resting". The light sits in front of "Save", so "Rolling" lines up with the names under it.
 

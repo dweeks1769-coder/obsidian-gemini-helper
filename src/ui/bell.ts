@@ -18,7 +18,7 @@ export function parseBell(answer: string): string {
   return /([0-9a-f]{40}) refs\/heads\/bell\b/.exec(answer)?.[1] ?? "";
 }
 
-export const waitAfter = (misses: number): number => Math.min(LISTEN_MS * 2 ** misses, LONGEST_WAIT_MS);
+export const waitAfter = (misses: number, every = LISTEN_MS): number => Math.min(every * 2 ** misses, LONGEST_WAIT_MS);
 
 /** What GitHub says back, or nothing when it won't answer. */
 export async function askPage(question: string): Promise<string> {
@@ -28,7 +28,7 @@ export async function askPage(question: string): Promise<string> {
 const ask = async () => parseBell(await askPage(QUESTION));
 
 /** Listens for the bell. Call it often: it only asks when it's time, and says true once for each new ring. */
-export function makeListener(hear: () => Promise<string> = ask): (now: number) => Promise<boolean> {
+export function makeListener(hear: () => Promise<string> = ask, every = LISTEN_MS): (now: number) => Promise<boolean> {
   let last = "", misses = 0, next = 0, asking = false;
   return async now => {
     if (asking || now < next) return false;
@@ -36,7 +36,7 @@ export function makeListener(hear: () => Promise<string> = ask): (now: number) =
     let mark = "";
     try { mark = await hear(); } catch { /* no signal, or GitHub said not now */ } finally { asking = false; }
     misses = mark ? 0 : misses + 1;
-    next = now + waitAfter(misses);
+    next = now + waitAfter(misses, every);
     // The first one only says where the bell is now. Easy Git syncs by itself as Obsidian opens.
     const rang = !!mark && !!last && mark !== last;
     if (mark) last = mark;

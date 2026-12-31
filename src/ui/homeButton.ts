@@ -26,7 +26,8 @@ import { registerTouchPad } from "./touchPad";
 import { registerScreenWatch } from "./screenWatch";
 import { registerSteward } from "./stewardDesk";
 import { openStewardTalk } from "./stewardTalk";
-import { sendLook, sendPicture, sendSnapshot } from "./sendPicture";
+import { registerCamera } from "./camera";
+import { sendLook, sendPicture, sendShot, sendSnapshot } from "./sendPicture";
 import { registerRooms, type Door } from "../rooms/roomScreen";
 import { testOnce } from "./settings/companionSettings";
 import { addChoices, type Choice } from "./cameraChoice";
@@ -345,6 +346,7 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
   }, 20_000);
   plugin.register(() => { window.clearTimeout(sending); window.clearTimeout(check); });
   registerSteward(plugin, () => startSync(app));
+  registerCamera(plugin, () => sendShot(app, activeDocument, () => startSync(app)), () => startSync(app));
   const screens = registerScreenWatch(plugin, () => startSync(app));
   const ready = registerApplyList(plugin, {
     homePath: () => findHomePath(app.vault.getMarkdownFiles().map(file => file.path)),

@@ -1,5 +1,6 @@
 import { normalizePath, Notice, TFile, type App } from "obsidian";
 import { dueWhileScrolling, holdFor, isExtra, NUDGE, PAUSE_MS, placeOf, SETTLE_MS, toTop } from "./lookNow";
+import { cameraIs } from "./camera";
 import { claudeFolder } from "./phoneMap";
 import { snapshot } from "./snapshot";
 
@@ -64,9 +65,29 @@ export function sendSnapshot(app: App, doc: Document, sync: () => boolean): void
     const taken = snapshot(doc);
     taken.then(() => { new Notice("📸 Snapshot taken. Sending it…"); }, () => { /* said below */ });
     deliver(app, [() => taken], sync, "snapshot")
-      .catch((error: unknown) => { new Notice(`❌ That snapshot didn't work: ${error instanceof Error ? error.message : String(error)}`, 15_000); })
+      .then(() => { cameraIs(app, "ready"); })
+      .catch((error: unknown) => { cameraIs(app, "stopped"); new Notice(`❌ That snapshot didn't work: ${error instanceof Error ? error.message : String(error)}`, 15_000); })
       .finally(() => { snapping = false; });
   }, 200);
+}
+
+/** Claude asked on the Camera lane: one picture, taken and sent right away, without a word. False when another picture is being taken. */
+export async function sendShot(app: App, doc: Document, sync: () => boolean): Promise<boolean> {
+  if (snapping) return false;
+  snapping = true;
+  cameraIs(app, "working");
+  try {
+    const picture = snapshot(doc), folder = normalizePath(`${claudeFolder(app)}/${FOLDER}`);
+    if (!await app.vault.adapter.exists(folder)) await app.vault.createFolder(folder);
+    const when = new Date();
+    await app.vault.createBinary(`${folder}/${pictureName(when, 0)}`, await picture);
+    sync();
+    cameraIs(app, "ready");
+  } catch (error) {
+    console.error("Couldn't take the picture Claude asked for", error);
+    cameraIs(app, "stopped");
+  } finally { snapping = false; }
+  return true;
 }
 
 /** One file, drawn over each time, so these never pile up. */
@@ -83,8 +104,9 @@ export function sendScreen(app: App, doc: Document, sync: () => boolean): boolea
     if (old instanceof TFile) await app.vault.modifyBinary(old, picture);
     else await app.vault.createBinary(`${folder}/${SCREEN}`, picture);
     sync();
+    cameraIs(app, "ready");
   };
-  save().catch((error: unknown) => { console.error("Couldn't send the new screen", error); }).finally(() => { snapping = false; });
+  save().catch((error: unknown) => { console.error("Couldn't send the new screen", error); cameraIs(app, "stopped"); }).finally(() => { snapping = false; });
   return true;
 }
 
@@ -108,7 +130,8 @@ export function sendLook(app: App, doc: Document, sync: () => boolean, top = fal
     doc.removeEventListener("scroll", scrolled, true);
     win.clearTimeout(pause);
     deliver(app, taken.map(picture => () => picture), sync, "snapshot", true)
-      .catch((error: unknown) => { new Notice(`❌ That snapshot didn't work: ${error instanceof Error ? error.message : String(error)}`, 15_000); })
+      .then(() => { cameraIs(app, "ready"); })
+      .catch((error: unknown) => { cameraIs(app, "stopped"); new Notice(`❌ That snapshot didn't work: ${error instanceof Error ? error.message : String(error)}`, 15_000); })
       .finally(() => { snapping = false; });
   };
   const wait = () => {

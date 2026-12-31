@@ -5,6 +5,7 @@ import { apply, check, putBack, readChanges, type Change } from "./engineSetting
 import { openChoices, splitLine } from "./choiceSheet";
 import { freshLine } from "./freshChat";
 import { nameFrontPage } from "./frontPageName";
+import { watchCamera } from "./camera";
 import { drawMeter } from "./meters";
 import { projectPercent, readJobs, readSaved, ROLLING_NOTE, type Job as LiveJob, type Saved } from "./metersCore";
 import { dueForLook, parseLook, wantsTop } from "./lookNow";
@@ -430,6 +431,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
       // Only its own line changes, so the rest of the page stays put.
       if (file.path.endsWith(`/${ROLLING_NOTE}`)) void readRolling().then(() => { for (const tick of ticks) tick(); });
     };
+    plugin.register(watchCamera(() => { for (const tick of ticks) tick(); }));
     plugin.registerEvent(app.vault.on("modify", look));
     plugin.registerEvent(app.vault.on("create", look));
     plugin.registerEvent(app.vault.on("delete", look));
