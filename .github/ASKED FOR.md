@@ -6,6 +6,19 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.184
+On the table and the Dashboard, the Bundle and the Single track each say how many jobs are on them in the QE, like "Bundle: 3 jobs", and every job gets its own numbered line: "Bundle 1", "Bundle 2", "Single 1". Parked ones show as on hold. Finished ones and ones waiting on him aren't counted. A job stays on its own track now. Before, one job alone jumped over to Single. The old numbers in front, "1 Bundle" and "2 Single", are gone, since they looked like counts.
+
+Asked: "When you see single, I want as many is in the QE of single loaded up. That's the number reflected." "And bundle should have how many are going into the bundle, but then that breaks into different description things, right?" "Like bundle one, bundle two, bundle three." "Yes, yes, excellent, excellent. Do that." (from Darren, Thursday, Dec 31, 2026, 8:18 AM, on a call)
+- file src/ui/loadBars.ts
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- file styles.source.css
+- gone 1 Bundle
+- gone 2 Single
+- new Bundle
+- new Single
+
 ## 0.1.183
 The load bars become lines of text, on the table and the Dashboard: each job is one line, what it's doing and how long since it last moved, like "Car test, in progress, updated 30 seconds ago". The time keeps up by itself. Green is moving, yellow waits, purple needs his yes, red is trouble. QUEUE stays. The old bars are kept whole in the vault's Notes Archive, "Old Load Bars".
 

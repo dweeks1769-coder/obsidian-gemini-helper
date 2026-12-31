@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, filled, going, lists, moving, projectPercent, readJobs, rows, sentence, status, summary, working } from "../metersCore";
+import { ago, filled, going, heading, lists, moving, projectPercent, readJobs, rows, sentence, status, summary, working } from "../metersCore";
 
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `Now: ${i % 3} of 2, Job ${i}`).join("\n");
 
@@ -43,9 +43,9 @@ describe("the progress bar", () => {
     const shown = (note: string) => going(readJobs(note)).map(({ label, jobs }) => [label, ...jobs.map(({ name }) => name)]);
     expect(shown("")).toEqual([]);
     expect(shown("Now: 3 of 4 hold, A\nNow: 0 of 4 yes, B")).toEqual([["", "A"]]);
-    expect(shown("Now: 3 of 4 hold, A\nNow: 1 of 4, C")).toEqual([["2 Single", "C"]]);
-    expect(shown("Now: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4, C")).toEqual([["1 Bundle", "A"], ["1 Bundle", "B"], ["1 Bundle", "C"]]);
-    expect(shown("Single: B\nNow: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4, C\nNow: 0 of 4, D\nNow: 0 of 4, E")).toEqual([["1 Bundle", "A"], ["1 Bundle", "C"], ["1 Bundle", "D"], ["2 Single", "B"]]);
+    expect(shown("Now: 3 of 4 hold, A\nNow: 1 of 4, C")).toEqual([["Single", "C"]]);
+    expect(shown("Now: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4, C")).toEqual([["Bundle", "A"], ["Bundle", "B"], ["Bundle", "C"]]);
+    expect(shown("Single: B\nNow: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4, C\nNow: 0 of 4, D\nNow: 0 of 4, E")).toEqual([["Bundle", "A"], ["Bundle", "C"], ["Bundle", "D"], ["Single", "B"]]);
     expect(going(readJobs("Now: 1 of 4, A\nNow: 3 of 4, B")).map(({ jobs }) => summary(jobs).right)).toEqual(["25%", "75%"]);
   });
   it("turns a bar red by itself after seven minutes, and keeps it on the bars", () => {
@@ -65,16 +65,17 @@ describe("the progress bar", () => {
     expect([0, 1, 59, 60, 3599, 3600, 90000, -5].map(seconds => ago(start, start + seconds * 1000))).toEqual(["updated 0 seconds ago", "updated 1 second ago", "updated 59 seconds ago", "updated 1 minute ago", "updated 59 minutes ago", "updated 1 hour ago", "updated 1 day ago", "updated 0 seconds ago"]);
     expect([ago(undefined), ago(Number.NaN)]).toEqual(["", ""]);
   });
-  it("always shows the bundle and the single track on the table", () => {
-    const shown = (note: string) => rows(readJobs(note)).map(({ label, jobs }) => [label, ...jobs.map(({ name }) => name)]);
-    expect(shown("Now: 1 of 4 hold, A")).toEqual([["1 Bundle"], ["2 Single"]]);
-    expect(shown("Now: 1 of 4, A")).toEqual([["1 Bundle"], ["2 Single", "A"]]);
-    expect(shown("Single: B\nNow: 1 of 4, A\nNow: 1 of 4, B")).toEqual([["1 Bundle", "A"], ["2 Single", "B"]]);
+  it("counts what's loaded on each track, and always shows both", () => {
+    const shown = (note: string, now?: number) => rows(readJobs(note, now)).map(track => [heading(track), ...track.jobs.map(({ name }) => name)]);
+    expect(shown("Now: 4 of 4, A\nNow: 3 of 4 hold, B\nNow: 0 of 4 yes, C")).toEqual([["Bundle: Nothing right now"], ["Single: Nothing right now"]]);
+    expect(shown("Single: S\nNow: 0 of 4 hold, A\nNow: 1 of 4, B\nNow: 2 of 4 needs attention, C\nNow: 2 of 4 hold, S\nNow: 4 of 4, D")).toEqual([["Bundle: 3 jobs", "B", "C", "A"], ["Single: 1 job", "S"]]);
+    const start = Date.parse("2026-12-31T16:00:00Z");
+    expect(shown("Single: S\nMoved: 2026-12-31T16:00:00Z, S\nNow: 1 of 4, S", start + 8 * 60_000)).toEqual([["Bundle: Nothing right now"], ["Single: 1 job", "S"]]);
   });
   it("gives the bundle, the single track and Darren a list each", () => {
     const shown = (note: string) => lists(readJobs(note)).map(({ label, jobs }) => [label, ...jobs.map(({ name }) => name)]);
-    expect(shown("Single: B\nNow: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4 hold, C\nNow: 3 of 4 hold, D\nNow: 2 of 4 yes, E\nNow: 0 of 4 needs attention, F\nNow: 4 of 4, G")).toEqual([["1 Bundle", "A", "C", "G"], ["2 Single", "B"], ["Your QE", "D", "E", "F"]]);
-    expect(shown("Now: 1 of 4, A\nNow: 0 of 4 yes, B")).toEqual([["1 Bundle"], ["2 Single", "A"], ["Your QE", "B"]]);
+    expect(shown("Single: B\nNow: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4 hold, C\nNow: 3 of 4 hold, D\nNow: 2 of 4 yes, E\nNow: 0 of 4 needs attention, F\nNow: 4 of 4, G")).toEqual([["Bundle", "A", "C", "G"], ["Single", "B"], ["Your QE", "D", "E", "F"]]);
+    expect(shown("Now: 1 of 4, A\nNow: 0 of 4 yes, B")).toEqual([["Bundle", "A"], ["Single"], ["Your QE", "B"]]);
   });
   it("reads the whole project's number off the Roadmap", () => {
     expect(projectPercent("**BIG PICTURE: about 20%** (3 of the 13 main jobs)\n\n**SMALL AND MEDIUM JOBS: about 60%** (12 of 20)")).toBe("20%");

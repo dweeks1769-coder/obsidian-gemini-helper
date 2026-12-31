@@ -35,7 +35,7 @@ export function readJobs(note: string, now = Date.now()): Job[] {
 
 /** "I want number one is bundle and number two is single." (Darren, Dec 30, 2026). The bundle is every job that doesn't touch the others, going together. The single track is for the ones that do, taking turns. */
 export interface Track { label: string; jobs: Job[] }
-export const BUNDLE = "1 Bundle", SINGLE = "2 Single";
+export const BUNDLE = "Bundle", SINGLE = "Single";
 /** "I want to see two, three, or four tracks going at the same time" (Darren, Dec 30, 2026). */
 export const MOST_TRACKS = 4;
 /** What gets a bar: every job in the bundle has its own ("up to four at once, each with its own bar", yes from Darren, Dec 30, 2026), and the single track has one. One job alone is a single. With nothing moving, it's the first in the queue, so the queue stays in reach. */
@@ -51,17 +51,21 @@ export function going(jobs: Job[]): Track[] {
 /** What's under QUEUE: a list for the bundle, one for the single track, and Darren's own, with only what needs him: his yes, his try, or trouble (yes from Darren, Dec 30, 2026). */
 export const HIS = "Your QE";
 export function lists(jobs: Job[]): Track[] {
-  const alone = going(jobs).filter(({ label }) => label === SINGLE).flatMap(track => track.jobs);
   const his = (job: Job) => job.step < job.steps && !!job.wait && (job.wait !== "hold" || job.step === job.steps - 1);
-  const place = (job: Job) => his(job) ? HIS : job.single || alone.includes(job) ? SINGLE : BUNDLE;
+  const place = (job: Job) => his(job) ? HIS : job.single ? SINGLE : BUNDLE;
   return [BUNDLE, SINGLE, HIS].map(label => ({ label, jobs: jobs.filter(job => place(job) === label) }));
 }
 
-/** The small bars on the table: the bundle and the single track always show, even when nothing's on them ("I want to see single and bundle in the load bar.", Darren, Dec 31, 2026). */
+/** Every job loaded on the Bundle and on the Single track, what's moving first: the number he sees is how many are in the QE ("I want as many is in the QE of single loaded up. That's the number reflected." "Like bundle one, bundle two, bundle three.", Darren, Dec 31, 2026). Finished ones, and ones waiting on him, aren't on a track. A red one keeps its place. */
 export function rows(jobs: Job[]): Track[] {
-  const tracks = going(jobs);
-  return [BUNDLE, SINGLE].map(label => ({ label, jobs: tracks.filter(track => track.label === label).flatMap(track => track.jobs) }));
+  const his = new Set(lists(jobs).filter(({ label }) => label === HIS).flatMap(track => track.jobs));
+  const loaded = jobs.filter(job => job.step < job.steps && (stopped(job) || !his.has(job)));
+  const first = [...loaded.filter(job => job.wait !== "hold"), ...loaded.filter(job => job.wait === "hold")];
+  return [BUNDLE, SINGLE].map(label => ({ label, jobs: first.filter(job => (job.single ? SINGLE : BUNDLE) === label) }));
 }
+/** "Bundle: 3 jobs". */
+export const heading = ({ label, jobs }: Track): string => `${label}: ${jobs.length ? `${jobs.length} job${jobs.length === 1 ? "" : "s"}` : NOTHING}`;
+
 /** "updated 30 seconds ago". Nothing when there's no time to go by, so it never makes one up. */
 export function ago(moved: number | undefined, now = Date.now()): string {
   if (moved === undefined || Number.isNaN(moved)) return "";

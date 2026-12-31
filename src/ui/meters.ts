@@ -1,15 +1,24 @@
-import { filled, lists, moving, NOTHING, rows, sentence, status, stopped, working, WORKING, type Job } from "./metersCore";
+import { filled, heading, lists, moving, NOTHING, rows, sentence, status, stopped, working, WORKING, type Job } from "./metersCore";
 
 /** One job, one line: "Car test, in progress, updated 30 seconds ago" (Darren, Dec 31, 2026). Only what it's doing gets a color: green moves, yellow waits, purple needs his yes, red is trouble. */
-export function drawLine(box: HTMLElement, job: Job): void {
+export function drawLine(box: HTMLElement, job: Job, number: string): void {
   const { name, state, when } = sentence(job);
   const line = box.createDiv({ cls: "gemini-helper-job-line" });
   line.toggleClass("is-hold", job.wait === "hold" && job.step < job.steps);
   line.toggleClass("is-yes", job.wait === "yes" && job.step < job.steps);
   line.toggleClass("is-stopped", stopped(job));
+  line.createSpan({ cls: "gemini-helper-job-number", text: `${number}: ` });
   line.appendText(`${name}, `);
   line.createSpan({ cls: "gemini-helper-job-state", text: state });
   if (when) line.appendText(`, ${when}`);
+}
+
+/** The Bundle and the Single track: how many jobs are on each, then "Bundle 1", "Bundle 2" and so on. Used on the Dashboard and the table. */
+export function drawTracks(box: HTMLElement, jobs: Job[]): void {
+  for (const track of rows(jobs)) {
+    box.createDiv({ cls: "gemini-helper-thin-label", text: heading(track) });
+    track.jobs.forEach((job, index) => { drawLine(box, job, `${track.label} ${index + 1}`); });
+  }
 }
 
 /** The Bundle and the Single track, one line of text for each job, with every job under QUEUE. The old bars are in the vault's Notes Archive, "Old Load Bars". */
@@ -42,10 +51,7 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
     const { lines, list } = parts;
     const under = lists(jobs), order = under.flatMap(track => track.jobs), active = working(jobs);
     lines.empty();
-    for (const { label, jobs: some } of rows(jobs)) {
-      lines.createDiv({ cls: "gemini-helper-thin-label", text: some.length ? label : `${label}: ${NOTHING}` });
-      for (const job of some) drawLine(lines, job);
-    }
+    drawTracks(lines, jobs);
     list.empty();
     for (const { label, jobs: some } of under) {
       // "bundle one and bundle two should be in line with number three", then "change the your QE over" (Darren, Dec 30, 2026): all three headings line up with the jobs' numbers.

@@ -2955,9 +2955,10 @@
 .gemini-helper-job-line.is-hold { --job: #f2dc00; }
 .gemini-helper-job-line.is-yes { --job: #b266ff; }
 .gemini-helper-job-line.is-stopped { --job: #ff3b3b; }
+.gemini-helper-job-number { font-weight: 700; }
 .gemini-helper-job-state { color: var(--job) !important; font-weight: 700; }
 .gemini-helper-thin { display: flex; flex-direction: column; gap: 4px; }
-.gemini-helper-thin-label { color: var(--text-muted); font-size: 11px; font-weight: 700; line-height: 1.2; }
+.gemini-helper-thin-label { color: var(--text-muted); font-size: 13px; font-weight: 700; line-height: 1.2; }
 /* The small minus and plus for Obsidian's own top and bottom buttons. Sits just over the bottom row, and drops down once that row is away. */
 .gemini-helper-bars { position: fixed; z-index: 20; left: 12px; bottom: calc(max(var(--native-toolbar-clearance, 0px), 76px) + 10px); width: 34px; height: 34px; min-height: 0; margin: 0; padding: 0; border: 1px solid var(--interactive-accent); border-radius: 50%; background: var(--background-primary); box-shadow: none; color: var(--interactive-accent); font-size: 20px; line-height: 1; }
 .gemini-helper-bars::after { content: ""; position: absolute; inset: -6px; }
