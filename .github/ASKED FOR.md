@@ -6,6 +6,41 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.174
+The voice switch to the Steward. In the Workshop, press and hold the voice wave under the house until it lights up, then let go. A box opens with one button: tap it and talk, tap it again when done, and she answers out loud in the iPhone's own voice. Her words show in the box too. The microphone is only on between the two taps. One tap and two taps on the wave do what they did before. Saying "I want to talk to Claude" shuts her off. She can't change any notes.
+
+Asked: "Do it. Do it." (from Darren, Wednesday, Dec 30, 2026, about 5:14 PM, on a call), to putting her voice switch on its own track. "Yes." (5:28 PM, same call), to the line "To talk to the Steward, press and hold the voice wave under the house." The design: "I'm saying I want to talk to Quinn. And then you shut off, and I talk to Quinn, and then I say I want to talk to Claude, and then the other one shuts off."
+- file src/core/steward.ts
+- file src/core/stewardTalk.ts
+- file src/ui/homeButton.ts
+- file src/ui/stewardTalk.ts
+- new Authorization
+- new Bearer ${key.trim()}
+- new Content-Type
+- new ${field("model", HEAR_MODEL)}${field("language", "en")}${field("prompt", "Darren, Claude, the Steward, Gemma, Qwen, Obsidian, QE, Workshop, Tweaker, Governor.")}--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="talk.wav"\r\nContent-Type: audio/wav\r\n\r\n
+- new There's no Groq key saved yet.
+- new I didn't hear anything.
+- new Groq couldn't write that down: ${explain(status)}.
+- new The phone couldn't reach Groq.
+- new ${RULES}\n\nON THE PHONE RIGHT NOW: ${phone}\n\nTHE QUEUE, called the QE. "3 of 4 hold" means it's built and Darren still has to try it. "yes" means it waits for his yes. No word after the numbers means Claude is on it now:\n${queue || "It couldn't be read."}
+- new You
+- new ${claudeFolder(app)}/Apply List.md
+- new icon mic
+- new Talk to the Steward
+- new ❌
+- new This phone won't let Obsidian record.
+- new 🎙️ Tap to talk
+- new Opening the microphone...
+- new 🔴 Listening. Tap when you're done
+- new She's thinking...
+- new 🔊 Tap to stop her
+- new The Steward
+- new The Steward is off. You can talk to Claude.
+- new She couldn't answer. ${misses.map(({ door, why }) =>
+- new Steward (${answer.door})
+- new The Steward stays out of the Tweaker. Talk to her in the Workshop.
+- new End the voice call first, then talk to the Steward.
+
 ## 0.1.173
 Two load bars. Number one says "1 Bundle", for the jobs that don't touch each other, all going together. Number two says "2 Single", for the ones that do touch, taking turns. The words are in the box on the bar, and every job's name shows in blue above it, with its number from the queue. Up to four jobs move at once. One job alone shows as the single. With nothing moving, the bar looks the same as before. (0.1.172 was only for the Tweaker.)
 
