@@ -67,6 +67,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
   let vaults: Vault[] = [];
   /** The jobs going on now, for the bar on the front page. */
   let live: LiveJob[] = [];
+  let liveText = "";
   /** Today's to-do list, under the bar and over the Roadmap. */
   let today: Today = { day: "", items: [] };
   let tomorrow: Today = { day: "", items: [] };
@@ -102,6 +103,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
       buffer = parseBuffer(text);
       wanted = parseEngine(text);
       vaults = parseVaults(text);
+      liveText = text;
       live = readJobs(text);
       today = readToday(text);
       tomorrow = readToday(text, "Tomorrow");
@@ -398,6 +400,13 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
   app.workspace.onLayoutReady(() => {
     void read().then(lookOutside);
     plugin.registerInterval(window.setInterval(lookOutside, 30 * 60_000));
+    // A bar that sits turns red by itself. It only draws again when one did.
+    plugin.registerInterval(window.setInterval(() => {
+      const next = readJobs(liveText);
+      if (JSON.stringify(next) === JSON.stringify(live)) return;
+      live = next;
+      redraw();
+    }, 20_000));
     // After an update the front page still shows what the old version drew, so draw it again.
     for (const { view } of app.workspace.getLeavesOfType("markdown")) {
       if (view instanceof MarkdownView && view.file?.path === homePath()) view.previewMode.rerender(true);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filled, going, lists, moving, projectPercent, readJobs, status, summary, working } from "../metersCore";
+import { filled, going, lists, moving, projectPercent, readJobs, rows, status, summary, working } from "../metersCore";
 
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `Now: ${i % 3} of 2, Job ${i}`).join("\n");
 
@@ -47,6 +47,19 @@ describe("the progress bar", () => {
     expect(shown("Now: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4, C")).toEqual([["1 Bundle", "A"], ["1 Bundle", "B"], ["1 Bundle", "C"]]);
     expect(shown("Single: B\nNow: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4, C\nNow: 0 of 4, D\nNow: 0 of 4, E")).toEqual([["1 Bundle", "A"], ["1 Bundle", "C"], ["1 Bundle", "D"], ["2 Single", "B"]]);
     expect(going(readJobs("Now: 1 of 4, A\nNow: 3 of 4, B")).map(({ jobs }) => summary(jobs).right)).toEqual(["25%", "75%"]);
+  });
+  it("turns a bar red by itself after seven minutes, and keeps it on the bars", () => {
+    const start = Date.parse("2026-12-31T14:28:01Z"), note = "Moved: 2026-12-31T14:28:01Z, A, with a comma\nMoved: 2026-12-31T14:28:01Z, C\nNow: 0 of 4, A, with a comma\nNow: 0 of 4, B\nNow: 0 of 4 hold, C";
+    const waits = (minutes: number) => readJobs(note, start + minutes * 60_000).map(({ wait }) => wait);
+    expect(waits(6.9)).toEqual([undefined, undefined, "hold"]);
+    expect(waits(7.1)).toEqual(["needs attention", undefined, "hold"]);
+    expect(going(readJobs(note, start + 8 * 60_000)).map(({ jobs }) => jobs[0].name)).toEqual(["A, with a comma", "B"]);
+  });
+  it("always shows the bundle and the single track on the table", () => {
+    const shown = (note: string) => rows(readJobs(note)).map(({ label, jobs }) => [label, ...jobs.map(({ name }) => name)]);
+    expect(shown("Now: 1 of 4 hold, A")).toEqual([["1 Bundle"], ["2 Single"]]);
+    expect(shown("Now: 1 of 4, A")).toEqual([["1 Bundle"], ["2 Single", "A"]]);
+    expect(shown("Single: B\nNow: 1 of 4, A\nNow: 1 of 4, B")).toEqual([["1 Bundle", "A"], ["2 Single", "B"]]);
   });
   it("gives the bundle, the single track and Darren a list each", () => {
     const shown = (note: string) => lists(readJobs(note)).map(({ label, jobs }) => [label, ...jobs.map(({ name }) => name)]);

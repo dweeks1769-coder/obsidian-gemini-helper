@@ -3,10 +3,11 @@ export type Wait = "yes" | "hold" | "needs attention";
 export interface Job { name: string; step: number; steps: number; wait?: Wait; /** It touches the same files as another job, so it takes turns. */ single?: boolean }
 
 /** The words over each section (Darren, Dec 30, 2026), so a look tells what's moving and what's waiting. */
-export function status({ step, steps, wait }: Job): string {
+export function status(job: Job): string {
+  const { step, steps, wait } = job;
   if (step === steps) return "✅ Completed";
   if (wait === "yes") return "? Needs your yes";
-  if (wait === "needs attention") return "🛑 Needs attention";
+  if (stopped(job)) return "🛑 Needs attention";
   // Built, and Darren still has to try it: the wrench. Claude's own to build, no Darren needed: the hammer and wrench (Darren, Dec 30, 2026).
   if (wait === "hold") return `${step === steps - 1 ? "🔧" : "🛠️"} On hold`;
   return "🛠️ In progress";
@@ -18,11 +19,18 @@ export const WORKING = "🪛";
 /** Moving right now, so its screwdriver or hammer and wrench flashes (Darren, Dec 30, 2026). Waiting, stopped and done ones hold still. */
 export const moving = ({ step, steps, wait }: Job): boolean => step < steps && !wait;
 
+/** "Any bar that sits seven minutes with no movement turns red" (yes from Darren, Dec 31, 2026). Claude's "Moved:" lines say when each one last took a step, so the phone works it out by itself, with no save. */
+export const STALLED_MS = 7 * 60_000;
+/** Red: it was going, and it stopped. */
+export const stopped = ({ step, steps, wait }: Job): boolean => step < steps && wait === "needs attention";
+
 /** Every job going on, from lines such as "Now: 2 of 4, The progress bar" or "Now: 3 of 4 hold, The table" in Claude's note. The one moving is on the bar, and all of them are in the queue. */
-export function readJobs(note: string): Job[] {
+export function readJobs(note: string, now = Date.now()): Job[] {
+  const moved = new Map(Array.from(note.matchAll(/^Moved:[ \t]*(\S+), (\S.*)$/gm), ([, at, name]) => [name.trim(), Date.parse(at)] as const));
   const singles = Array.from(note.matchAll(/^Single:[ \t]*(\S.*)$/gm), ([, name]) => name.trim());
   return Array.from(note.matchAll(/^Now:[ \t]*(\d+) of (\d+)(?:[ \t]+(yes|hold|needs attention))?,[ \t]*(\S.*)$/gm), ([, step, steps, wait, name]) => ({ name: name.trim(), step: Math.min(Number(step), Number(steps)), steps: Number(steps), wait: wait as Wait | undefined, single: singles.includes(name.trim()) || undefined }))
-    .filter(({ steps }) => steps > 0);
+    .filter(({ steps }) => steps > 0)
+    .map(job => moving(job) && now - (moved.get(job.name) ?? now) > STALLED_MS ? { ...job, wait: "needs attention" as const } : job);
 }
 
 /** "I want number one is bundle and number two is single." (Darren, Dec 30, 2026). The bundle is every job that doesn't touch the others, going together. The single track is for the ones that do, taking turns. */
@@ -32,7 +40,8 @@ export const BUNDLE = "1 Bundle", SINGLE = "2 Single";
 export const MOST_TRACKS = 4;
 /** What gets a bar: every job in the bundle has its own ("up to four at once, each with its own bar", yes from Darren, Dec 30, 2026), and the single track has one. One job alone is a single. With nothing moving, it's the first in the queue, so the queue stays in reach. */
 export function going(jobs: Job[]): Track[] {
-  const now = jobs.filter(moving);
+  // A red one keeps its bar. Without this it dropped off the bars the moment it stalled.
+  const now = jobs.filter(job => moving(job) || stopped(job));
   if (!now.length) return jobs.slice(0, 1).map(job => ({ label: "", jobs: [job] }));
   if (now.length === 1) return [{ label: SINGLE, jobs: now }];
   const single = now.filter(job => job.single).slice(0, 1), bundle = now.filter(job => !job.single).slice(0, MOST_TRACKS - single.length);
@@ -47,6 +56,13 @@ export function lists(jobs: Job[]): Track[] {
   const place = (job: Job) => his(job) ? HIS : job.single || alone.includes(job) ? SINGLE : BUNDLE;
   return [BUNDLE, SINGLE, HIS].map(label => ({ label, jobs: jobs.filter(job => place(job) === label) }));
 }
+
+/** The small bars on the table: the bundle and the single track always show, even when nothing's on them ("I want to see single and bundle in the load bar.", Darren, Dec 31, 2026). */
+export function rows(jobs: Job[]): Track[] {
+  const tracks = going(jobs);
+  return [BUNDLE, SINGLE].map(label => ({ label, jobs: tracks.filter(track => track.label === label).flatMap(track => track.jobs) }));
+}
+export const NOTHING = "Nothing right now";
 
 export const filled = ({ step, steps }: Job): number => Math.round(step / steps * 100);
 

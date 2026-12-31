@@ -6,6 +6,16 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.182
+The small load bars on the table always show the Bundle and the Single track, each with its name, even with nothing on it. A bar that sits for seven minutes turns red on the phone by itself, with no save, and a red bar keeps its place instead of dropping off. Red ones on the Dashboard stay on the bars too.
+
+Asked: "I want to see single and bundle in the load bar." "And what's being worked on." (from Darren, Thursday, Dec 31, 2026, 6:28 AM, on a call) and "Yes. Do it." to "Any bar that sits seven minutes with no movement turns red, and they flag it right away." (from Darren, Thursday, Dec 31, 2026, on the same call)
+- file src/ui/applyList.ts
+- file src/ui/loadBars.ts
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- file styles.source.css
+
 ## 0.1.181
 The load bars on the table get small: thin bars with the job's name and its percent inside. The bundle is on top, split into a bar for each job, and the single track is one bar under it. The card shrinks to a square and pops back up like the others. The Dashboard doesn't change.
 

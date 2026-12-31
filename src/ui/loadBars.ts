@@ -1,24 +1,25 @@
 import { MarkdownRenderChild, normalizePath, TFile, type Plugin } from "obsidian";
-import { filled, going, readJobs, SINGLE, status, type Job } from "./metersCore";
+import { filled, NOTHING, readJobs, rows, status, stopped, type Job } from "./metersCore";
 import { claudeFolder } from "./phoneMap";
 
 const NOTE = "Apply List.md";
 
-/** Thin bars for the table: the job's name and its percent sit inside each one. The bundle is on top, split into a bar for each job, and the single track is one bar under it. */
+/** Thin bars for the table: the job's name and its percent sit inside each one. The bundle is on top, split into a bar for each job, and the single track is one bar under it. Both say their name. */
 function drawThin(box: HTMLElement, jobs: Job[]): void {
   box.empty();
-  const tracks = going(jobs), one = (row: HTMLElement, job: Job) => {
+  const one = (row: HTMLElement, job: Job) => {
     const bar = row.createDiv({ cls: "gemini-helper-thin-bar", attr: { "aria-label": `${job.name}, ${filled(job)}%, ${status(job)}` } });
     bar.toggleClass("is-waiting", !!job.wait);
-    bar.toggleClass("is-stopped", job.wait === "needs attention");
+    bar.toggleClass("is-stopped", stopped(job));
     bar.createDiv({ cls: "gemini-helper-thin-fill" }).setCssStyles({ width: `${filled(job)}%` });
     bar.createSpan({ cls: "gemini-helper-thin-name", text: job.name });
     bar.createSpan({ text: `${filled(job)}%` });
   };
-  for (const some of [tracks.filter(({ label }) => label !== SINGLE), tracks.filter(({ label }) => label === SINGLE)]) {
+  for (const { label, jobs: some } of rows(jobs)) {
+    box.createDiv({ cls: "gemini-helper-thin-label", text: some.length ? label : `${label}: ${NOTHING}` });
     if (!some.length) continue;
     const row = box.createDiv({ cls: "gemini-helper-thin-row" });
-    for (const { jobs: [job] } of some) one(row, job);
+    for (const job of some) one(row, job);
   }
 }
 
@@ -45,6 +46,8 @@ export function registerLoadBars(plugin: Plugin): void {
     const changed = (file: { path: string }) => { if (file.path === path()) void draw(); };
     child.registerEvent(app.vault.on("create", changed));
     child.registerEvent(app.vault.on("modify", changed));
+    // A bar that sits turns red by itself, so it looks again now and then.
+    child.registerInterval(window.setInterval(() => { void draw(); }, 20_000));
     ctx.addChild(child);
     void draw();
   });

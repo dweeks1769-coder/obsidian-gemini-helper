@@ -1,4 +1,4 @@
-import { going, filled, lists, moving, status, summary, working, WORKING, type Job } from "./metersCore";
+import { going, filled, lists, moving, NOTHING, status, summary, working, WORKING, type Job } from "./metersCore";
 
 /** One bar for each job in the bundle and one for the single track, one under the other. All of them are under QUEUE. Pieces keep their place, so a change slides instead of blinking. */
 export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
@@ -54,7 +54,7 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
       const waits = job.step < job.steps ? job.wait : undefined;
       const [mark, ...words] = status(job).split(" "), flash = moving(job) ? " gemini-helper-moving" : "";
       shown.state.empty();
-      shown.state.createSpan({ cls: waits === "yes" ? "gemini-helper-mark gemini-helper-ask" : `gemini-helper-mark${flash}`, text: job === active || track.label ? WORKING : mark });
+      shown.state.createSpan({ cls: waits === "yes" ? "gemini-helper-mark gemini-helper-ask" : `gemini-helper-mark${flash}`, text: !waits && (job === active || track.label) ? WORKING : mark });
       shown.state.createSpan({ cls: "gemini-helper-meter-words", text: words.join(" ") });
       // What the job is, in blue, to the right of "In progress" (Darren, Dec 30, 2026).
       const names = shown.state.createSpan({ cls: "gemini-helper-meter-name" });
@@ -70,7 +70,7 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
       // "bundle one and bundle two should be in line with number three", then "change the your QE over" (Darren, Dec 30, 2026): all three headings line up with the jobs' numbers.
       const over = " is-over";
       list.createDiv({ cls: `gemini-helper-meter-head${over}`, text: label });
-      if (!some.length) list.createDiv({ cls: `gemini-helper-meter-line${over}`, text: "Nothing right now" });
+      if (!some.length) list.createDiv({ cls: `gemini-helper-meter-line${over}`, text: NOTHING });
       for (const job of some) {
         // The symbol has a place of its own on the left, so no words ever run under it.
         const line = list.createDiv({ cls: "gemini-helper-meter-line" });
