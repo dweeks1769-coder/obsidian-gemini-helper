@@ -89,6 +89,29 @@ export function backlog(note: string, short: string | undefined, now = Date.now(
   };
 }
 
+/** One AI's lane: what it's working on right now, and its own backlog in a box he taps open. "when it says Claude and then the double dots, then the description, a longer description in that line, and then an arrow clear to the far right, and then I tap on it, and then it opens the box." (Darren, Dec 31, 2026) */
+export interface Lane { ai: string; /** Its standing work, from a "Doing: B-Gemma, Checks every save" line. */ doing: string; tracks: Array<{ label: string; job: Job }>; backed: Array<{ label: string; jobs: Job[] }> }
+export const SINGLE_TRACK = "Single track";
+export function lanes(note: string, short = "", now = Date.now()): Lane[] {
+  const pick = (kind: string) => new Map(Array.from(note.matchAll(new RegExp(`^${kind}:[ \\t]*([^,\\n]+),[ \\t]*(\\S.*)$`, "gm")), ([, ai, text]) => [ai.trim(), text.trim()] as const));
+  const doing = pick("Doing");
+  // Whose box a waiting job sits in, from "Box: Groq, The job" lines. Nobody named means Claude, so no job ever vanishes.
+  const boxes = new Map(Array.from(note.matchAll(/^Box:[ \t]*([^,\n]+),[ \t]*(\S.*)$/gm), ([, ai, name]) => [name.trim(), ai.trim()] as const).filter(([, ai]) => AIS.includes(ai)));
+  const all = new Map([...readJobs(short.replace(/^Next:/gm, "Now:"), now), ...readJobs(note, now)].map(job => [job.name, job] as const));
+  const open = [...all.values()].filter(({ step, steps }) => step < steps);
+  const live = open.filter(job => moving(job) || stopped(job)), rest = open.filter(job => !live.includes(job));
+  return AIS.map(ai => {
+    const mine = live.filter(job => owner(job) === ai);
+    // "the top line would be a single track, and all the bundle tracks underneath it going at the same time" (Darren, Dec 31, 2026). One job alone is a single.
+    const alone = mine.length === 1 ? mine : mine.filter(({ single }) => single), many = mine.filter(job => !alone.includes(job));
+    const waiting = rest.filter(job => (boxes.get(job.name) ?? owner(job)) === ai);
+    const groups = ai === AIS[0]
+      ? [{ label: "Single track, backed up", jobs: waiting.filter(({ single }) => single) }, { label: "Multiple tracks, backed up", jobs: waiting.filter(({ single }) => !single) }]
+      : [{ label: "Backed up", jobs: waiting }];
+    return { ai, doing: doing.get(ai) ?? "", tracks: [...alone.map(job => ({ label: SINGLE_TRACK, job })), ...many.map((job, index) => ({ label: `Track ${index + 1}`, job }))], backed: groups.filter(({ jobs }) => jobs.length) };
+  });
+}
+
 /** "updated 30 seconds ago". Nothing when there's no time to go by, so it never makes one up. */
 export function ago(moved: number | undefined, now = Date.now()): string {
   if (moved === undefined || Number.isNaN(moved)) return "";

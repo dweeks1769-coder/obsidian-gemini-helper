@@ -1,6 +1,6 @@
 import { cameraNow } from "./camera";
 import { cameraFailed, cameraLight, cameraSays, cameraWhen } from "./cameraCore";
-import { EMPTY, END_CALL, filled, lists, moving, NOTHING, rolling, type Backlog, type Saved, rows, WORK_JOBS, sentence, status, STOPPING, stopped, working, WORKING, type Job } from "./metersCore";
+import { END_CALL, filled, lists, moving, NOTHING, rolling, type Backlog, type Lane, type Saved, WORK_JOBS, sentence, status, STOPPING, stopped, working, WORKING, type Job } from "./metersCore";
 
 /** One job, one line: "Car test, in progress, updated 30 seconds ago" (Darren, Dec 31, 2026). Only what it's doing gets a color: green moves, yellow waits, purple needs his yes, red is trouble. */
 export function drawLine(box: HTMLElement, job: Job, ai: string): void {
@@ -46,24 +46,62 @@ function drawCamera(box: HTMLElement): void {
   if (when) line.appendText(`, ${when}`);
 }
 
-/** The Camera lane, the Rolling Save lane, then the four lanes by name, each with what that AI is doing right now, or "empty". Used on the Dashboard and the table. */
-export function drawTracks(box: HTMLElement, jobs: Job[], saved?: Saved): void {
+/** The boxes he has open. The lines get drawn again every few seconds, so they're remembered here and stay open. */
+const opened = new Set<string>();
+
+/** What's backed up for one AI, numbered, with the short name and its description under it. */
+function drawBox(box: HTMLElement, { backed }: Lane): void {
+  if (!backed.length) box.createDiv({ cls: "gemini-helper-job-line", text: NOTHING });
+  for (const { label, jobs } of backed) {
+    box.createDiv({ cls: "gemini-helper-job-line" }).createSpan({ cls: "gemini-helper-job-number", text: `${label}: ${jobs.length}` });
+    jobs.forEach(({ name }, index) => {
+      const cut = name.indexOf(": ");
+      const line = box.createDiv({ cls: "gemini-helper-job-line", text: `${index + 1}. ${cut < 0 ? name : name.slice(0, cut)}` });
+      if (cut >= 0) line.createDiv({ cls: "gemini-helper-job-role", text: name.slice(cut + 2) });
+    });
+  }
+}
+
+/** The Camera lane, the Rolling Save lane, then the four lanes by name, each with what that AI is doing right now and an arrow for its backlog. Used on the Dashboard and the table. */
+export function drawTracks(box: HTMLElement, some: Lane[], saved?: Saved): void {
   drawCamera(box);
   drawRolling(box, saved);
-  for (const { label, jobs: some } of rows(jobs)) {
-    for (const job of some) drawLine(box, job, label);
-    if (!some.length) {
-      const line = box.createDiv({ cls: "gemini-helper-job-line" });
-      line.createSpan({ cls: "gemini-helper-job-number", text: `${label}: ` });
-      line.appendText(EMPTY);
+  for (const lane of some) {
+    const { ai, doing, tracks } = lane, isOpen = opened.has(ai);
+    const row = box.createDiv({ attr: { role: "button", tabindex: "0", "aria-expanded": String(isOpen) } });
+    row.setCssStyles({ display: "flex", gap: "8px", cursor: "pointer" });
+    const words = row.createDiv();
+    words.setCssStyles({ flex: "1 1 0", minWidth: "0" });
+    if (tracks.length) tracks.forEach(({ label, job }, index) => { drawLine(words, job, index ? label : `${ai}: ${label}`); });
+    else {
+      const line = words.createDiv({ cls: "gemini-helper-job-line" });
+      line.createSpan({ cls: "gemini-helper-job-number", text: `${ai}: ` });
+      line.appendText(doing || NOTHING);
     }
     // Once for each AI, under its last line.
-    if (WORK_JOBS[label]) box.lastElementChild?.createDiv({ cls: "gemini-helper-job-role", text: WORK_JOBS[label] });
+    if (WORK_JOBS[ai]) words.lastElementChild?.createDiv({ cls: "gemini-helper-job-role", text: WORK_JOBS[ai] });
+    const arrow = row.createDiv({ cls: "gemini-helper-job-line", text: isOpen ? "▲" : "▼" });
+    arrow.setCssStyles({ flex: "none", minWidth: "36px", textAlign: "right" });
+    const under = box.createDiv();
+    under.setCssStyles({ paddingLeft: "14px", display: isOpen ? "block" : "none" });
+    drawBox(under, lane);
+    const flip = (event: Event) => {
+      // Only this box. Without it the tap would open QUEUE too.
+      event.stopPropagation();
+      const now = !opened.has(ai);
+      if (now) opened.add(ai);
+      else opened.delete(ai);
+      under.setCssStyles({ display: now ? "block" : "none" });
+      arrow.setText(now ? "▲" : "▼");
+      row.setAttribute("aria-expanded", String(now));
+    };
+    row.addEventListener("click", flip);
+    row.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); flip(event); } });
   }
 }
 
 /** The four lanes, one line of text for each, with every job under QUEUE. The old bars are in the vault's Notes Archive, "Old Load Bars". */
-export function drawMeter(box: HTMLElement): (jobs: Job[], saved?: Saved, behind?: Backlog) => void {
+export function drawMeter(box: HTMLElement): (jobs: Job[], some: Lane[], saved?: Saved, behind?: Backlog) => void {
   let parts: { lines: HTMLElement; list: HTMLElement } | undefined;
   let open = false;
 
@@ -86,13 +124,13 @@ export function drawMeter(box: HTMLElement): (jobs: Job[], saved?: Saved, behind
     return { lines, list };
   };
 
-  return (jobs, saved, behind) => {
+  return (jobs, some, saved, behind) => {
     if (!jobs.length) { box.empty(); parts = undefined; open = false; return; }
     parts ??= build();
     const { lines, list } = parts;
     const under = lists(jobs), order = under.flatMap(track => track.jobs), active = working(jobs);
     lines.empty();
-    drawTracks(lines, jobs, saved);
+    drawTracks(lines, some, saved);
     if (behind) {
       const row = (label: string, text: string) => {
         const line = lines.createDiv({ cls: "gemini-helper-job-line" });
@@ -101,8 +139,6 @@ export function drawMeter(box: HTMLElement): (jobs: Job[], saved?: Saved, behind
         return line;
       };
       row("Backlog ", behind.count);
-      for (const { label, name } of behind.tracks) row(`${label}: `, name);
-      if (!behind.tracks.length) row("Track 1: ", NOTHING);
       // Small letters, one to a line, so all of them fit without crowding the lanes.
       for (const { label, names } of behind.waiting) {
         const line = row(label, "");

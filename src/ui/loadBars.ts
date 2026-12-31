@@ -1,7 +1,7 @@
 import { MarkdownRenderChild, normalizePath, TFile, type Plugin } from "obsidian";
 import { watchCamera } from "./camera";
 import { drawTracks } from "./meters";
-import { readJobs, readSaved, ROLLING_NOTE } from "./metersCore";
+import { lanes, readJobs, readSaved, ROLLING_NOTE, SHORT_NOTE } from "./metersCore";
 import { claudeFolder } from "./phoneMap";
 
 const NOTE = "Apply List.md";
@@ -20,9 +20,9 @@ export function registerLoadBars(plugin: Plugin): void {
     };
     const draw = async () => {
       try {
-        const jobs = readJobs(await words(NOTE)), saved = readSaved(await words(ROLLING_NOTE));
+        const text = await words(NOTE), short = await words(SHORT_NOTE), jobs = readJobs(text), saved = readSaved(await words(ROLLING_NOTE));
         box.empty();
-        drawTracks(box, jobs, saved);
+        drawTracks(box, lanes(text, short), saved);
         said.setText(jobs.length ? "" : "No jobs on the list right now.");
       } catch (error) {
         console.error("Couldn't read the load bars", error);
@@ -30,7 +30,7 @@ export function registerLoadBars(plugin: Plugin): void {
       }
     };
     const child = new MarkdownRenderChild(box);
-    const changed = (file: { path: string }) => { if (file.path === path() || file.path === path(ROLLING_NOTE)) void draw(); };
+    const changed = (file: { path: string }) => { if (file.path === path() || file.path === path(ROLLING_NOTE) || file.path === path(SHORT_NOTE)) void draw(); };
     child.registerEvent(app.vault.on("create", changed));
     child.registerEvent(app.vault.on("modify", changed));
     // The time on each line moves, and one that sits turns red by itself, so it looks again now and then.

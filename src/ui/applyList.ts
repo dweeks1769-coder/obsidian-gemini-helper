@@ -7,7 +7,7 @@ import { freshLine } from "./freshChat";
 import { nameFrontPage } from "./frontPageName";
 import { watchCamera } from "./camera";
 import { drawMeter } from "./meters";
-import { backlog, type Backlog, projectPercent, readJobs, readSaved, ROLLING_NOTE, SHORT_NOTE, type Job as LiveJob, type Saved } from "./metersCore";
+import { backlog, type Backlog, lanes, projectPercent, readJobs, readSaved, ROLLING_NOTE, SHORT_NOTE, type Job as LiveJob, type Saved } from "./metersCore";
 import { dueForLook, parseLook, wantsTop } from "./lookNow";
 import { behind, lookAtOthers } from "./others";
 import { wantsScreens } from "./screenWatchCore";
@@ -75,6 +75,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
   let saved: Saved | undefined;
   /** How many jobs are waiting on both lists. */
   let count: Backlog | undefined;
+  /** The Short Term list, for the boxes under each AI. */
+  let shortText = "";
   /** Today's to-do list, under the bar and over the Roadmap. */
   let today: Today = { day: "", items: [] };
   let tomorrow: Today = { day: "", items: [] };
@@ -122,7 +124,9 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
       liveText = text;
       live = readJobs(text);
       const later = app.vault.getAbstractFileByPath(normalizePath(`${claudeFolder(app)}/${SHORT_NOTE}`));
-      count = backlog(text, later instanceof TFile ? await app.vault.read(later) : undefined);
+      const shorter = later instanceof TFile ? await app.vault.read(later) : undefined;
+      shortText = shorter ?? "";
+      count = backlog(text, shorter);
       today = readToday(text);
       tomorrow = readToday(text, "Tomorrow");
       cheats = readCheats(text);
@@ -373,7 +377,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
     const after = createDiv({ cls: "gemini-helper-today" });
     list.after(after);
     const fillTomorrow = drawToday(after, { title: "TOMORROW", isFolded: () => app.loadLocalStorage(TOMORROW_KEY) !== "1", fold: value => { app.saveLocalStorage(TOMORROW_KEY, value ? null : "1"); } });
-    const showMeter = () => { fillCheats(); fill(live, saved, count); fillToday(today); fillTomorrow(tomorrow); };
+    const showMeter = () => { fillCheats(); fill(live, lanes(liveText, shortText), saved, count); fillToday(today); fillTomorrow(tomorrow); };
     const line = createDiv({ cls: "gemini-helper-front-version" });
     spot.after(line);
     const showVersion = () => {
@@ -390,7 +394,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
     top.registerEvent(app.vault.on("modify", file => { if (file.path === findRoadmap(app, ctx.sourcePath)?.path) showVersion(); }));
     // Links are only known once Obsidian has read the notes, which can be after the page is drawn.
     top.registerEvent(app.metadataCache.on("resolved", showVersion));
-    const tick = () => { fill(live, saved, count); };
+    const tick = () => { fill(live, lanes(liveText, shortText), saved, count); };
     top.onunload = () => { cards.delete(showMeter); cards.delete(showState); ticks.delete(tick); };
     ticks.add(tick);
     cards.add(showMeter);

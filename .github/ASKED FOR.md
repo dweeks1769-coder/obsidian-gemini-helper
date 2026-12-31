@@ -6,6 +6,26 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.204
+Each lane says what that AI is working on, with an arrow at the far right. A tap opens a box with its own backlog, numbered, with each description. Under Claude, the single track is on top and the bundle tracks are under it, so the tracks moved up there from under the backlog count. The word "empty" is gone. The same lanes show on the table. "Enter", "Now:" and "Doing" are only in the code and never show.
+
+Asked: "when it says Claude or it says Gemini, it says empty, like on Gemini B, empty. I want to see what it's presently working on. And everything else it needs to be that are backlog underneath that description." and "when it says Claude and then the double dots, then the description, a longer description in that line, and then an arrow clear to the far right, and then I tap on it, and then it opens the box." and "I want to see under you. I want to see single track and multiple tracks ... so the top line would be a single track, and all the bundle tracks underneath it going at the same time." and "if that is even backed up, there's a description underneath that" (from Darren, Thursday, Dec 31, 2026, 12:44 to 12:47 PM, on a call)
+- file src/ui/applyList.ts
+- file src/ui/loadBars.ts
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- gone Track 1:
+- new Enter
+- new ▲
+- new ▼
+- new Now:
+- new Single track
+- new Doing
+- new Single track, backed up
+- new Multiple tracks, backed up
+- new Backed up
+- new Track ${index + 1}
+
 ## 0.1.203
 Under the backlog count: a line for each track that's moving, "Track 1" or "Single track", with its job, and then every job that's backed up, in small letters, by what it's waiting for. Nothing else on the page changes. The three headings use his own word, "backed up", with the three kinds already on the count line.
 

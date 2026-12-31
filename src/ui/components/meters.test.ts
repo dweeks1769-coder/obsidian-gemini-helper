@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, backlog, filled, going, lists, moving, projectPercent, readJobs, readSaved, rolling, rows, sentence, status, summary, WORK_JOBS, working } from "../metersCore";
+import { ago, backlog, filled, going, lanes, lists, moving, projectPercent, readJobs, readSaved, rolling, rows, sentence, status, summary, WORK_JOBS, working } from "../metersCore";
 
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `Now: ${i % 3} of 2, Job ${i}`).join("\n");
 
@@ -100,6 +100,16 @@ describe("the progress bar", () => {
     const shown = (note: string) => lists(readJobs(note)).map(({ label, jobs }) => [label, ...jobs.map(({ name }) => name)]);
     expect(shown("Lane: Groq, C\nSingle: B\nNow: 1 of 4, A\nNow: 1 of 4, B\nNow: 0 of 4 hold, C\nNow: 3 of 4 hold, D\nNow: 2 of 4 yes, E\nNow: 0 of 4 needs attention, F\nNow: 4 of 4, G")).toEqual([["Claude", "A", "B", "G"], ["Groq", "C"], ["Your QE", "D", "E", "F"]]);
     expect(shown("Now: 0 of 4 yes, B")).toEqual([["Claude"], ["Your QE", "B"]]);
+  });
+  it("shows what each AI is on, the single track first, and its own backlog in a box", () => {
+    const note = "Doing: B-Gemma, Checks every save\nBox: Groq, H: fixes\nBox: Nobody, E\nSingle: S\nSingle: T\nNow: 1 of 4, A\nNow: 1 of 4, S\nNow: 0 of 4 hold, T\nNow: 0 of 4 hold, E\nNow: 4 of 4, D";
+    const said = lanes(note, "Next: 2 of 4 yes, H: fixes").map(({ ai, doing, tracks, backed }) => [ai, doing, tracks.map(({ label, job }) => `${label} ${job.name}`), backed.map(({ label, jobs }) => `${label} ${jobs.map(({ name }) => name).join("+")}`)]);
+    expect(said).toEqual([
+      ["Claude", "", ["Single track S", "Track 1 A"], ["Single track, backed up T", "Multiple tracks, backed up E"]],
+      ["B-Gemma", "Checks every save", [], []], ["L-Gemma", "", [], []], ["Groq", "", [], ["Backed up H: fixes"]],
+    ]);
+    expect(lanes("Now: 1 of 4, A")[0].tracks.map(({ label }) => label)).toEqual(["Single track"]);
+    expect(lanes("").every(({ tracks, backed }) => !tracks.length && !backed.length)).toBe(true);
   });
   it("counts the backlog off both lists, each job once, with the tracks and what's backed up", () => {
     const note = "Now: 1 of 4, A\nNow: 3 of 4 hold, B\nNow: 0 of 4 yes, C\nNow: 4 of 4, D\nNow: 0 of 4 hold, E";
