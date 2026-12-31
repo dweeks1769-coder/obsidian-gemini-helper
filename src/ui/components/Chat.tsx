@@ -85,6 +85,7 @@ import {
 } from "obsidian-llm-hub-common/chat";
 import { discoverSkills, loadSkill, buildSkillSystemPrompt, buildChatSystemPromptSuffix, watchSkillFiles, type SkillMetadata } from "src/core/skillsLoader";
 import { resolveAgentPluginMcpServers } from "src/core/agentPlugins";
+import { whoSheIs } from "src/core/gemmaNames";
 import { loadOkfRoutingIndexes, buildBuiltinOkfSystemPrompt, buildOkfSystemPrompt, discoverOkfBundles, getBuiltinOkfBundle, isBuiltinOkfBundleId, type OkfBundle } from "src/core/okfLoader";
 import { executeReadOkfDocumentTool, READ_OKF_DOCUMENT_TOOL, READ_OKF_DOCUMENT_TOOL_NAME } from "src/core/okfDocumentTool";
 import { GET_WORKFLOW_SPEC_TOOL, GET_WORKFLOW_SPEC_TOOL_NAME, handleGetWorkflowSpec } from "src/workflow/workflowSpec";
@@ -1345,6 +1346,9 @@ const Chat = forwardRef<ChatRef, ChatProps>(({ plugin, onToggleSidebarWidth, onR
 					systemPrompt += `
 
 		Always be helpful and provide clear, concise responses. When working with vault files, confirm actions and provide relevant feedback.`;
+
+					// B-Gemma and L-Gemma each know which one he's talking to (Darren, Dec 31, 2026).
+					systemPrompt += whoSheIs(allowedModel);
 
 					if (settings.systemPrompt) {
 						systemPrompt += `\n\nAdditional instructions: ${settings.systemPrompt}`;

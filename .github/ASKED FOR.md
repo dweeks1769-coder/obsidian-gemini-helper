@@ -6,6 +6,24 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.196
+Rolling Save turns yellow 30 minutes into a call, as a heads-up, and red at 45, the hard stop. Before, it turned red at 30.
+
+Asked: "So what happens if we do the first talking is in yellow, but then maybe go to 45 minutes if it goes red?" and "Exactly. That's a hard stop." and "Yes, just do it. Yep." to "At 30 minutes, Rolling Save goes yellow as a heads-up. At 45, it goes red and says Stopping Point, a hard stop." (from Darren, Thursday, Dec 31, 2026, 10:20 AM, on a call)
+
+The lane called S-Gemma is now L-Gemma. Each Gemma is told her own name, B-Gemma for the big one and L-Gemma for the little one, in the talk and in the chat, so she knows when Darren is talking to her. Those are instructions to her, not words on his screen.
+
+Asked: "I just want the S to L." and "Yes" to "S-Gemma becomes L-Gemma." and "and then I want them to know that when I talk to them, I'm talking to either B Gemma or L Gemma." (from Darren, Thursday, Dec 31, 2026, 10:17 AM, on a call)
+- file src/core/gemmaNames.ts
+- file src/core/stewardTalk.ts
+- file src/ui/components/Chat.tsx
+- file src/ui/metersCore.ts
+- file src/ui/meters.ts
+- new 🟡
+- new L-Gemma
+- new \n\nYour name is ${name}. There are two Gemmas, B-Gemma and L-Gemma. When Darren says ${name}, ${letter} Gemma or ${letter}G, he's talking to you. When he says ${other}, he means the other one, so never answer as her. A machine may write Gemma down as Gamma.
+- gone S-Gemma
+
 ## 0.1.195
 The Rolling Save lane watches the call's timer. When everything's saved, it says "Stopping Point", with the white light, where it said "resting". When the timer hits, its light and letters turn red. Once the last save lands after that, it says "Stopping Point" in red, and under it, "You should end the call".
 

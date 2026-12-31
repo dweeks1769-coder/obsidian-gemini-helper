@@ -20,16 +20,17 @@ function drawRolling(box: HTMLElement, saved: Saved | undefined): void {
   const { state, when, late } = rolling(saved);
   const line = box.createDiv({ cls: "gemini-helper-job-line" });
   line.toggleClass("is-resting", state === "resting" && !late);
-  line.toggleClass("is-late", late);
+  line.toggleClass("is-hold", late === "yellow");
+  line.toggleClass("is-late", late === "red");
   line.toggleClass("is-stopped", state === "stopped");
   // The light goes in front of "Save", so "Rolling" lines up with the names under it.
   const name = line.createSpan({ cls: "gemini-helper-job-number", text: "Rolling " });
-  name.createSpan({ cls: state === "stopped" ? "gemini-helper-moving" : "", text: { working: "🟢", stopped: "🔴", resting: "⚪" }[late ? "stopped" : state] });
+  name.createSpan({ cls: state === "stopped" ? "gemini-helper-moving" : "", text: { working: "🟢", stopped: "🔴", resting: "⚪", yellow: "🟡" }[late === "red" || state === "stopped" ? "stopped" : late || state] });
   name.appendText(" Save: ");
   line.createSpan({ cls: "gemini-helper-job-state", text: { working: "Continuous", stopped: "stopped", resting: saved ? STOPPING : "resting" }[state] });
   if (when) line.appendText(`, ${when}`);
   // "and then under that says you should end the call" (Darren, Dec 31, 2026).
-  if (late && state === "resting") line.createDiv({ cls: "gemini-helper-job-state", text: END_CALL });
+  if (late === "red" && state === "resting") line.createDiv({ cls: "gemini-helper-job-state", text: END_CALL });
 }
 
 /** The Camera lane, on top of Rolling Save ("Make another right above rolling save is the camera thing.", Darren, Dec 31, 2026). It turns red only when a picture really failed. */

@@ -25,7 +25,7 @@ export const STALLED_MS = 7 * 60_000;
 export const stopped = ({ step, steps, wait }: Job): boolean => step < steps && wait === "needs attention";
 
 /** The four lanes, by name, with no numbers ("Instead of saying lane one, how about just say Claude lane", Darren, Dec 31, 2026). Each one keeps its place on the screen. */
-export const AIS = ["Claude", "B-Gemma", "S-Gemma", "Groq"];
+export const AIS = ["Claude", "B-Gemma", "L-Gemma", "Groq"];
 export const owner = ({ ai }: Job): string => ai ?? AIS[0];
 
 /** Every job going on, from lines such as "Now: 2 of 4, The progress bar" or "Now: 3 of 4 hold, The table" in Claude's note. The one moving is on the bar, and all of them are in the queue. */
@@ -78,7 +78,7 @@ export function ago(moved: number | undefined, now = Date.now()): string {
 export const ROLLING_NOTE = "Workspace/Rolling Save.md";
 /** Green while it's running, and red once it stops, with no yellow (yes from Darren, Dec 31, 2026). It's stopped when nothing got saved for seven minutes, the same as every lane, and the call wasn't closed with a waypoint. */
 export const ROLLING_MS = STALLED_MS;
-export interface Saved { at: number; /** The last line is the waypoint, so the call ended the right way. */ closed: boolean; /** When the call's timer hits. */ timer?: number }
+export interface Saved { at: number; /** The last line is the waypoint, so the call ended the right way. */ closed: boolean; /** When the call's first timer hits, at 30 minutes. */ timer?: number }
 /** When it last saved, from the "Saved:" line in its own note. */
 export function readSaved(note: string): Saved | undefined {
   const at = Date.parse(/^Saved:[ \t]*(\S+)[ \t]*$/m.exec(note)?.[1] ?? "");
@@ -87,10 +87,13 @@ export function readSaved(note: string): Saved | undefined {
 }
 /** Everything is saved, so he can hang up right then (yes from Darren, Dec 31, 2026). */
 export const STOPPING = "Stopping Point", END_CALL = "You should end the call";
-/** What its line says. After the waypoint it rests, and that isn't trouble. "late" is the call's timer: red the moment it hits, and once the last save lands, the Stopping Point is red too. A call that closed before its timer never turns red later. */
-export function rolling(saved: Saved | undefined, now = Date.now()): { state: "working" | "resting" | "stopped"; when: string; late: boolean } {
+/** What its line says. After the waypoint it rests, and that isn't trouble. "late" is the call's timer: "At 30 minutes, Rolling Save goes yellow as a heads-up. At 45, it goes red and says Stopping Point, a hard stop." (yes from Darren, Dec 31, 2026). The words show once the last save lands. A call that closed in time never changes color later. */
+export const HARD_STOP_MS = 15 * 60_000;
+export type Late = "" | "yellow" | "red";
+export function rolling(saved: Saved | undefined, now = Date.now()): { state: "working" | "resting" | "stopped"; when: string; late: Late } {
   const state = !saved || saved.closed ? "resting" : now - saved.at < ROLLING_MS ? "working" : "stopped";
-  const late = saved?.timer !== undefined && (saved.closed ? saved.at : now) >= saved.timer;
+  const over = saved?.timer === undefined ? -1 : (saved.closed ? saved.at : now) - saved.timer;
+  const late: Late = over >= HARD_STOP_MS ? "red" : over >= 0 && !saved?.closed ? "yellow" : "";
   return { state, when: ago(saved?.at, now).replace("updated", "saved"), late };
 }
 

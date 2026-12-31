@@ -1,4 +1,5 @@
 import { answered, askDoor, explain, type Answer, type Door, type Line, type Miss, type Post } from "./companions";
+import { withName } from "./gemmaNames";
 import { askEach, hideKeys, stewardDoors } from "./steward";
 
 /**
@@ -92,7 +93,7 @@ export function talkDoors(groq: Door, openRouter: Door): Door[] {
 }
 
 export const askSteward = (groq: Door, openRouter: Door, keyFor: (secretId: string) => string, lines: Line[], post: Post, wait: (ms: number) => Promise<void>): Promise<{ answer?: Answer; misses: Miss[] }> =>
-  askEach(talkDoors(groq, openRouter).map(door => () => askDoor(door, keyFor(door.secretId), lines, post)), TALK_WAITS, wait);
+  askEach(talkDoors(groq, openRouter).map(door => () => askDoor(door, keyFor(door.secretId), withName(lines, door.models[0]), post)), TALK_WAITS, wait);
 
 /** Her words with nothing in them a voice would trip on, a sentence or two at a time. An iPhone can stop partway through a long piece. */
 export function pieces(text: string): string[] {
