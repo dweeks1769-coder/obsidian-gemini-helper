@@ -1,4 +1,4 @@
-import { going, filled, lists, moving, status, summary, working, WORKING, type Job } from "./metersCore";
+import { going, filled, HIS, lists, moving, status, summary, working, WORKING, type Job } from "./metersCore";
 
 /** One bar for each job in the bundle and one for the single track, one under the other. All of them are under QUEUE. Pieces keep their place, so a change slides instead of blinking. */
 export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
@@ -67,8 +67,10 @@ export function drawMeter(box: HTMLElement): (jobs: Job[]) => void {
       shown.fill.setCssStyles({ width: sum.right });
     });
     for (const { label, jobs: some } of under) {
-      list.createDiv({ cls: "gemini-helper-meter-head", text: label });
-      if (!some.length) list.createDiv({ cls: "gemini-helper-meter-line", text: "Nothing right now" });
+      // "bundle one and bundle two should be in line with number three" (Darren, Dec 30, 2026): the two tracks line up with the jobs' numbers.
+      const over = label === HIS ? "" : " is-over";
+      list.createDiv({ cls: `gemini-helper-meter-head${over}`, text: label });
+      if (!some.length) list.createDiv({ cls: `gemini-helper-meter-line${over}`, text: "Nothing right now" });
       for (const job of some) {
         // The symbol has a place of its own on the left, so no words ever run under it.
         const line = list.createDiv({ cls: "gemini-helper-meter-line" });

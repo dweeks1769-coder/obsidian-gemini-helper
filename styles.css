@@ -9548,6 +9548,7 @@ button.gemini-helper-fork-btn {
 .gemini-helper-meter-line { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; }
 .gemini-helper-meter-head { margin-top: 10px; color: var(--interactive-accent); font-size: 14px; font-weight: 700; }
 .gemini-helper-meter-line > .gemini-helper-mark { width: 22px; height: 1.5em; }
+.gemini-helper-meter-list > .is-over { padding-left: 30px; }
 .gemini-helper-meter-arrow { height: 32px; color: var(--interactive-accent); font-size: 22px; line-height: 32px; text-align: center; cursor: pointer; }
 .gemini-helper-meter > .gemini-helper-meter-arrow { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .gemini-helper-meter > .gemini-helper-meter-arrow > span:first-child { font-size: 14px; font-weight: 700; }
