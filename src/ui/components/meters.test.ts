@@ -39,9 +39,10 @@ describe("the progress bar", () => {
   it("flashes only what's moving", () => {
     expect(readJobs("Now: 1 of 4, A\nNow: 0 of 4, B\nNow: 1 of 4 hold, C\nNow: 2 of 4 yes, D\nNow: 2 of 4 needs attention, E\nNow: 4 of 4, F").map(moving)).toEqual([true, true, false, false, false, false]);
   });
-  it("has one bar, for the job being worked on right now", () => {
-    for (const [count, bars] of [[0, 0], [1, 1], [2, 1], [3, 1], [31, 1]]) expect(going(readJobs(lines(count)))).toHaveLength(bars);
-    expect(going(readJobs("Now: 3 of 4 hold, A\nNow: 0 of 4 yes, B\nNow: 1 of 4, C\nNow: 2 of 4, D")).map(({ name }) => name)).toEqual(["C"]);
+  it("has one bar for one job, and up to three when more are moving", () => {
+    for (const [count, bars] of [[0, 0], [1, 1], [2, 2], [3, 2], [5, 3], [31, 3]]) expect(going(readJobs(lines(count)))).toHaveLength(bars);
+    expect(going(readJobs("Now: 3 of 4 hold, A\nNow: 0 of 4 yes, B\nNow: 1 of 4, C\nNow: 2 of 4, D")).map(({ name }) => name)).toEqual(["C", "D"]);
+    expect(going(readJobs("Now: 3 of 4 hold, A\nNow: 1 of 4, C"))).toHaveLength(1);
     expect(going(readJobs("Now: 3 of 4 hold, A\nNow: 0 of 4 yes, B")).map(({ name }) => name)).toEqual(["A"]);
   });
   it("reads the whole project's number off the Roadmap", () => {

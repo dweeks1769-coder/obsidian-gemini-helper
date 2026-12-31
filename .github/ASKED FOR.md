@@ -6,6 +6,14 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.170
+When two or three jobs are moving at once, each one gets its own load bar, one under the other, the same thickness as now. With one job moving, there's one bar, the same as before.
+
+Asked: "Could you do a fourth track and get more without colliding another couple like more track bars?" "Progression bars?" (from Darren, Wednesday, Dec 30, 2026, about 5:14 PM, on a call). Before that, the same day, about 11 AM: "if there's only one going at one time, only one load bar. But if two or three go, load bars pop up as needed"
+- file src/ui/metersCore.ts
+- file src/ui/meters.ts
+- file styles.source.css
+
 ## 0.1.169
 When Google's busy, the Steward asks Gemma two more times, 10 seconds and then 30 seconds later, before Qwen takes over. Nothing new shows on his screen.
 

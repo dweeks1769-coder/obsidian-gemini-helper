@@ -24,8 +24,9 @@ export function readJobs(note: string): Job[] {
     .filter(({ steps }) => steps > 0);
 }
 
-/** One job at a time, so there's one bar, for the job being worked on right now (Darren, Dec 30, 2026). With nothing moving, it's the first in the queue, so the queue stays in reach. */
-export const going = (jobs: Job[]): Job[] => [working(jobs) ?? jobs[0]].filter(Boolean);
+/** "if there's only one going at one time, only one load bar. But if two or three go, load bars pop up as needed" (Darren, Dec 30, 2026). With nothing moving, it's the first in the queue, so the queue stays in reach. */
+export const MOST_BARS = 3;
+export const going = (jobs: Job[]): Job[] => jobs.some(moving) ? jobs.filter(moving).slice(0, MOST_BARS) : jobs.slice(0, 1);
 
 export const filled = ({ step, steps }: Job): number => Math.round(step / steps * 100);
 

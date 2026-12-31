@@ -2935,8 +2935,8 @@
 .gemini-helper-meter { margin: 8px 0 12px; }
 .gemini-helper-meter:empty { display: none; }
 .gemini-helper-meter-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-.gemini-helper-meter-bar { flex: 1 1 0; display: flex; gap: 5px; min-width: 0; cursor: pointer; }
-.gemini-helper-meter-column { flex: 1 1 0; min-width: 0; }
+.gemini-helper-meter-bar { flex: 1 1 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; cursor: pointer; }
+.gemini-helper-meter-column { flex: none; min-width: 0; }
 .gemini-helper-meter-state { margin-bottom: 3px; color: var(--text-normal); font-family: -apple-system, system-ui, sans-serif !important; font-size: 11px; font-weight: 600; letter-spacing: 0; line-height: 1.3; white-space: nowrap; overflow: hidden; }
 /* Green is moving, yellow is on hold, red is stopped. Real colors, because his theme turns every named one green. */
 .gemini-helper-meter-column { --meter: #2ee66b; }
