@@ -6,6 +6,14 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.181
+The load bars on the table get small: thin bars with the job's name and its percent inside. The bundle is on top, split into a bar for each job, and the single track is one bar under it. The card shrinks to a square and pops back up like the others. The Dashboard doesn't change.
+
+Asked: "And the load bar should be smaller. Much smaller, so I have as much real estate for other work." "So a small single rectangular bar with a percentage meter and what's being worked on inside the bar, the project with inside the bar, a little different than the the dashboard." "And then the bundle bar above that breaks into multiple load bars." (from Darren, Thursday, Dec 31, 2026, 5:57 AM, on a call)
+- file src/ui/loadBars.ts
+- file styles.source.css
+- new needs attention
+
 ## 0.1.180
 The load bars go on the table too, on a card of their own. They're the Dashboard's same bars, with QUEUE under them, and they move by themselves. The Dashboard doesn't change.
 

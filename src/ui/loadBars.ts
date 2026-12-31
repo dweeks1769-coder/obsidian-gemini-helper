@@ -1,24 +1,40 @@
 import { MarkdownRenderChild, normalizePath, TFile, type Plugin } from "obsidian";
-import { drawMeter } from "./meters";
-import { readJobs } from "./metersCore";
+import { filled, going, readJobs, SINGLE, status, type Job } from "./metersCore";
 import { claudeFolder } from "./phoneMap";
 
 const NOTE = "Apply List.md";
 
-/** Turns a ```load-bars block into the Dashboard's own load bars, so they can sit on a card on the table and move by themselves (Darren, Thursday, Dec 31, 2026: "put the load bars in the work table as well"). */
+/** Thin bars for the table: the job's name and its percent sit inside each one. The bundle is on top, split into a bar for each job, and the single track is one bar under it. */
+function drawThin(box: HTMLElement, jobs: Job[]): void {
+  box.empty();
+  const tracks = going(jobs), one = (row: HTMLElement, job: Job) => {
+    const bar = row.createDiv({ cls: "gemini-helper-thin-bar", attr: { "aria-label": `${job.name}, ${filled(job)}%, ${status(job)}` } });
+    bar.toggleClass("is-waiting", !!job.wait);
+    bar.toggleClass("is-stopped", job.wait === "needs attention");
+    bar.createDiv({ cls: "gemini-helper-thin-fill" }).setCssStyles({ width: `${filled(job)}%` });
+    bar.createSpan({ cls: "gemini-helper-thin-name", text: job.name });
+    bar.createSpan({ text: `${filled(job)}%` });
+  };
+  for (const some of [tracks.filter(({ label }) => label !== SINGLE), tracks.filter(({ label }) => label === SINGLE)]) {
+    if (!some.length) continue;
+    const row = box.createDiv({ cls: "gemini-helper-thin-row" });
+    for (const { jobs: [job] } of some) one(row, job);
+  }
+}
+
+/** Turns a ```load-bars block into small load bars, so they can sit on a card on the table and move by themselves (Darren, Thursday, Dec 31, 2026: "Much smaller, so I have as much real estate for other work."). */
 export function registerLoadBars(plugin: Plugin): void {
   const { app } = plugin;
   plugin.registerMarkdownCodeBlockProcessor("load-bars", (_source, el, ctx) => {
-    const box = el.createDiv({ cls: "gemini-helper-meter" });
+    const box = el.createDiv({ cls: "gemini-helper-thin" });
     const said = el.createDiv();
-    const fill = drawMeter(box);
     // Asked for each time, since the Claude folder isn't known until the notes are read.
     const path = () => normalizePath(`${claudeFolder(app)}/${NOTE}`);
     const draw = async () => {
       try {
         const file = app.vault.getAbstractFileByPath(path());
         const jobs = file instanceof TFile ? readJobs(await app.vault.read(file)) : [];
-        fill(jobs);
+        drawThin(box, jobs);
         said.setText(jobs.length ? "" : "No jobs on the list right now.");
       } catch (error) {
         console.error("Couldn't read the load bars", error);
