@@ -6,6 +6,15 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.208
+The testing track is now called Test and Launch, in the same place, right under Rolling Save and right above Claude. The line says testing while it tests, and launching while an update is going out to the phone.
+
+Asked: "It should be the test tracking, test and launch track." and "The testing track should test and launch." and "The test and launch track ... I want that on my phone right above your track." (from Darren, Thursday, Dec 31, 2026, 1:19 and 1:21 PM, on a call)
+- file src/ui/metersCore.ts
+- new Test and Launch
+- gone Testing
+- gone in progress
+
 ## 0.1.207
 The testing track is a lane of its own, right under Rolling Save, with a light: green while it's testing, yellow on hold, red when a test broke or it stopped, brown when there's nothing left to test. Claude's line is back to his name, with his tracks under the arrow.
 

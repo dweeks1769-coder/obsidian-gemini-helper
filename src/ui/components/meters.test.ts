@@ -91,6 +91,7 @@ describe("the progress bar", () => {
     const said = (text: string) => { const { light, name } = testing(readSaved(text), at); return [light, name]; };
     expect(said(note("Testing: 2026-12-31T21:05:00Z, A, b"))).toEqual(["🟢", "A, b"]);
     expect(said(note("Testing: 2026-12-31T21:05:00Z broke, A"))).toEqual(["🔴", "A"]);
+    expect(testing(readSaved(note("Testing: 2026-12-31T21:05:00Z launching, A")), at)).toMatchObject({ light: "🟢", name: "A", state: "launching" });
     expect(said(note("Testing: 2026-12-31T20:55:00Z, A"))).toEqual(["🔴", "A"]);
     expect(said(note("Testing: 2026-12-31T21:05:00Z, Nothing to test"))).toEqual(["🟤", ""]);
     expect(said(note("Testing: 2026-12-31T21:05:00Z, A", "- WAYPOINT MADE, x\n"))).toEqual(["🟡", ""]);

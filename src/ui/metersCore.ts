@@ -123,13 +123,13 @@ export function ago(moved: number | undefined, now = Date.now()): string {
 export const ROLLING_NOTE = "Workspace/Rolling Save.md";
 /** Green while it's running, and red once it stops, with no yellow (yes from Darren, Dec 31, 2026). It's stopped when nothing got saved for seven minutes, the same as every lane, and the call wasn't closed with a waypoint. */
 export const ROLLING_MS = STALLED_MS;
-export interface Saved { at: number; /** The last line is the waypoint, so the call ended the right way. */ closed: boolean; /** When the call's first timer hits, at 30 minutes. */ timer?: number; /** A hard save didn't go through, and none has since. */ failed?: boolean; /** The job on Claude's testing track. */ testing?: { name: string; at: number; broke: boolean } }
+export interface Saved { at: number; /** The last line is the waypoint, so the call ended the right way. */ closed: boolean; /** When the call's first timer hits, at 30 minutes. */ timer?: number; /** A hard save didn't go through, and none has since. */ failed?: boolean; /** The job on Claude's testing track. */ testing?: { name: string; at: number; broke: boolean; launching: boolean } }
 /** When it last saved, from the "Saved:" line in its own note. */
 export function readSaved(note: string): Saved | undefined {
   const at = Date.parse(/^Saved:[ \t]*(\S+)[ \t]*$/m.exec(note)?.[1] ?? "");
   const timer = Date.parse(/^Timer:[ \t]*(\S+)[ \t]*$/m.exec(note)?.[1] ?? "");
-  const [, tested = "", broke, name = ""] = /^Testing:[ \t]*(\S+?)( broke)?,[ \t]*(\S.*)$/m.exec(note) ?? [];
-  const testing = name && !Number.isNaN(Date.parse(tested)) ? { name: name.trim(), at: Date.parse(tested), broke: !!broke } : undefined;
+  const [, tested = "", broke, name = ""] = /^Testing:[ \t]*(\S+?)( broke| launching)?,[ \t]*(\S.*)$/m.exec(note) ?? [];
+  const testing = name && !Number.isNaN(Date.parse(tested)) ? { name: name.trim(), at: Date.parse(tested), broke: broke === " broke", launching: broke === " launching" } : undefined;
   return Number.isNaN(at) ? undefined : { at, ...(testing && { testing }), ...(!Number.isNaN(timer) && { timer }), ...(/^Failed:[ \t]*\S/m.test(note) && { failed: true }), closed: /\n- WAYPOINT MADE[^\n]*$/.test(note.trimEnd()) };
 }
 /** Everything is saved, so he can hang up right then (yes from Darren, Dec 31, 2026). */
@@ -147,14 +147,15 @@ export function rolling(saved: Saved | undefined, now = Date.now()): { state: "w
 }
 
 /** The testing track, a lane of its own right under Rolling Save ("Testing track should be right under rolling save." Darren, Dec 31, 2026). Green is testing, yellow is on hold, red is trouble, and brown is nothing left to test (Darren, Dec 31, 2026). On hold means no call is going, so nothing runs it. */
-export const TESTING = "Testing", NONE_LEFT = "Nothing to test";
+/** "The testing track should test and launch." (Darren, Dec 31, 2026) */
+export const TESTING = "Test and Launch", NONE_LEFT = "Nothing to test";
 export function testing(saved: Saved | undefined, now = Date.now()): { light: string; name: string; state: string; when: string } {
   const test = saved?.testing, when = ago(test?.at, now);
   if (!test || rolling(saved, now).state !== "working") return { light: "🟡", name: "", state: "on hold", when: "" };
   if (test.broke) return { light: "🔴", name: test.name, state: "broke", when };
   if (now - test.at > STALLED_MS) return { light: "🔴", name: test.name, state: "stopped", when };
   if (test.name === NONE_LEFT) return { light: "🟤", name: "", state: NONE_LEFT, when: "" };
-  return { light: "🟢", name: test.name, state: "in progress", when };
+  return { light: "🟢", name: test.name, state: test.launching ? "launching" : "testing", when };
 }
 
 /** One job as one line of text: what it is, what it's doing, and how long since it last moved ("each job is one line", Darren, Dec 31, 2026). */
