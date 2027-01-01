@@ -6,6 +6,12 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.214
+Each job's load bar gets a row of its own, one under the other. Before, two of them shared a row.
+
+Asked: "why do I have three load bars not? Not on top of one another. Why are two side by side?" and "just get the load bars fixed." (from Darren, Friday, Jan 1, 2027, 8:13 to 8:15 AM, on a call)
+- file styles.source.css
+
 ## 0.1.213
 Two things. Camera, Rolling Save and Q&A each get a box in the job boxes' style, one under the other, and they stay even with no jobs on the list. And the phone stops putting an old note over a newer one: each note is written into Easy Git's memory the moment it comes in, instead of only at the end of the sync. Its three bits of text only go to the hidden log.
 
