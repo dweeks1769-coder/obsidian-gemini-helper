@@ -7,7 +7,7 @@ import { freshLine } from "./freshChat";
 import { nameFrontPage } from "./frontPageName";
 import { watchCamera } from "./camera";
 import { drawMeter } from "./meters";
-import { projectPercent, readJobs, readSaved, ROLLING_NOTE, type Job as LiveJob, type Saved } from "./metersCore";
+import { ORDER_NOTE, projectPercent, readJobs, readSaved, ROLLING_NOTE, type Job as LiveJob, type Saved } from "./metersCore";
 import { dueForLook, parseLook, wantsTop } from "./lookNow";
 import { behind, lookAtOthers } from "./others";
 import { wantsScreens } from "./screenWatchCore";
@@ -87,8 +87,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
   const notePath = () => normalizePath(`${claudeFolder(app)}/${NOTE}`);
   const readRolling = async () => {
     try {
-      const file = app.vault.getAbstractFileByPath(normalizePath(`${claudeFolder(app)}/${ROLLING_NOTE}`));
-      saved = file instanceof TFile ? readSaved(await app.vault.read(file)) : undefined;
+      const [file, order] = [ROLLING_NOTE, ORDER_NOTE].map(note => app.vault.getAbstractFileByPath(normalizePath(`${claudeFolder(app)}/${note}`)));
+      saved = file instanceof TFile ? readSaved(await app.vault.read(file), order instanceof TFile ? await app.vault.read(order) : "") : undefined;
     } catch (error) {
       console.error("Couldn't read the Rolling Save note", error);
     }
@@ -336,7 +336,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
     const box = createDiv({ cls: "gemini-helper-meter" });
     head.after(others);
     others.after(box);
-    const fill = drawMeter(box);
+    const fill = drawMeter(box, questionToTop(app));
     const showMeter = () => { fill(live, saved); };
     const line = createDiv({ cls: "gemini-helper-front-version" });
     spot.after(line);
@@ -397,7 +397,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
     }
     const look = (file: { path: string }) => { if (file.path.endsWith(`/${NOTE}`)) void read().then(lookOutside);
       // Only its own line changes, so the rest of the page stays put.
-      if (file.path.endsWith(`/${ROLLING_NOTE}`)) void readRolling().then(() => { for (const tick of ticks) tick(); });
+      if ([ROLLING_NOTE, ORDER_NOTE].some(note => file.path.endsWith(`/${note}`))) void readRolling().then(() => { for (const tick of ticks) tick(); });
     };
     plugin.register(watchCamera(() => { for (const tick of ticks) tick(); }));
     plugin.registerEvent(app.vault.on("modify", look));

@@ -6,6 +6,26 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.216
+His questions fold under the Q&A arrow as load bars, several at once. Closed, the Q&A line says how many are open, and turns red if one has sat for seven minutes, so a late one is never hidden. Each bar but the first has an arrow that sends it to the top. The tap goes in a note of its own, and the regular sync carries it to Claude. On the screen: the fold arrows, the up arrow, and a red X if a tap doesn't save. The rest of the new words are for the screen reader, the hidden log and that note.
+
+Asked: "No, my new question should be under the arrow." and "And I want it to be in like load bars so I can, if I have five questions and one is more important, but at the bottom, I can move it to the top." and "And can't we do multiple questions at the same time?" (from Darren, Friday, Jan 1, 2027, 9:02 to 9:03 AM, on a call. Newer than his 8:47 AM words below)
+- file src/ui/applyList.ts
+- file src/ui/loadBars.ts
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- file src/ui/questionOrder.ts
+- file styles.source.css
+- new ▼
+- new ▲
+- new ⬆
+- new ❌
+- new Enter
+- new Send to the top
+- new Couldn't move a question to the top
+- new Workspace/Question Order.md
+- new # QUESTION ORDER\n\nThe questions Darren sent to the top, from his own taps. The newest time goes first. Nobody types in here.\n
+
 ## 0.1.215
 Every question gets a load bar of its own under the Q&A line, one under the other, in the same style as the builds, with no menu to open. The builds are all below them. A question never takes one of the four build places, and one nobody has answered in seven minutes turns red. Under QUEUE, questions that take work have their own Q&A heading.
 

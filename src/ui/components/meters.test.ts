@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answering, isSave, saveJobs, ago, backlog, filled, going, lanes, lists, moving, projectPercent, questions, readJobs, readSaved, rolling, rows, sentence, status, summary, testing, WORK_JOBS, working } from "../metersCore";
+import { answering, isSave, saveJobs, ago, backlog, filled, going, lanes, lists, moving, projectPercent, openCount, questions, readJobs, readSaved, readTops, rolling, rows, sendToTop, sentence, status, summary, testing, WORK_JOBS, working } from "../metersCore";
 
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `Now: ${i % 3} of 2, Job ${i}`).join("\n");
 
@@ -101,6 +101,24 @@ describe("the progress bar", () => {
     expect(going(jobs).map(({ jobs: [job] }) => job.name)).toEqual(["A", "B", "C", "D"]);
     expect(lists(jobs).map(({ label, jobs: some }) => [label, some.length])).toEqual([["Q&A", 2], ["Claude", 4], ["Your QE", 0]]);
     expect(questions([], undefined, at)).toEqual([]);
+  });
+  it("puts the question he sent up on top, whoever moved it, and the newest wins", () => {
+    const at = Date.parse("2027-01-01T16:50:00Z");
+    const note = "Saved: 2027-01-01T16:49:00Z\nQuestion: 2027-01-01T16:48:00Z, One?\nQuestion: 2027-01-01T16:48:00Z, Two, or not?\nQuestion: 2027-01-01T16:48:00Z, Three?\n- a\n";
+    const jobs = readJobs("Lane: Q&A, Ask them\nNow: 0 of 4, Ask them", at);
+    const names = (order = "", own = note) => questions(jobs, readSaved(own, order), at).map(({ name }) => name);
+    expect(names()).toEqual(["One?", "Two, or not?", "Three?", "Ask them"]);
+    const one = sendToTop("", "Three?", names(), at);
+    expect(names(one)).toEqual(["Three?", "One?", "Two, or not?", "Ask them"]);
+    // A second tap in the same moment still goes over the first, and a question that takes work can go up too.
+    const two = sendToTop(one, "Ask them", names(one), at);
+    expect(names(two)).toEqual(["Ask them", "Three?", "One?", "Two, or not?"]);
+    // Claude's script writes the same line in its own note.
+    expect(names(two, `Top: 2027-01-01T17:00:00Z, Two, or not?\n${note}`)).toEqual(["Two, or not?", "Ask them", "Three?", "One?"]);
+    // An answered one drops out of the order note, and a broken line is left alone.
+    expect([...readTops(sendToTop(two, "One?", ["One?", "Three?"], at)).keys()]).toEqual(["One?", "Three?"]);
+    expect(readTops("Top: soon, One?\nTop: 2027-01-01T17:00:00Z,").size).toBe(0);
+    expect([0, 1, 3].map(openCount)).toEqual(["", "1 open", "3 open"]);
   });
   it("lights the testing track green, red, brown or yellow", () => {
     const at = Date.parse("2026-12-31T21:07:00Z"), note = (line: string, end = "") => `Saved: 2026-12-31T21:06:00Z\n${line}\n- a\n${end}`;

@@ -138,15 +138,36 @@ export function ago(moved: number | undefined, now = Date.now()): string {
 export const ROLLING_NOTE = "Workspace/Rolling Save.md";
 /** Green while it's running, and red once it stops, with no yellow (yes from Darren, Dec 31, 2026). It's stopped when nothing got saved for seven minutes, the same as every lane, and the call wasn't closed with a waypoint. */
 export const ROLLING_MS = STALLED_MS;
-export interface Saved { at: number; /** What he asked and nobody has answered yet, from "Question: TIME, his words" lines. */ questions?: Array<{ name: string; at: number }>; /** The last line is the waypoint, so the call ended the right way. */ closed: boolean; /** When the call's first timer hits, at 30 minutes. */ timer?: number; /** A hard save didn't go through, and none has since. */ failed?: boolean; /** The job on Claude's testing track. */ testing?: { name: string; at: number; broke: boolean; launching: boolean } }
-/** When it last saved, from the "Saved:" line in its own note. */
-export function readSaved(note: string): Saved | undefined {
+export interface Saved { at: number; /** What he asked and nobody has answered yet, from "Question: TIME, his words" lines. */ questions?: Array<{ name: string; at: number }>; /** When he sent a question to the top, by its words. */ tops?: Map<string, number>; /** The last line is the waypoint, so the call ended the right way. */ closed: boolean; /** When the call's first timer hits, at 30 minutes. */ timer?: number; /** A hard save didn't go through, and none has since. */ failed?: boolean; /** The job on Claude's testing track. */ testing?: { name: string; at: number; broke: boolean; launching: boolean } }
+/** His order for the questions. The phone only ever writes in this note, and Claude's scripts only in the Rolling Save one, so the two never clash in a sync. */
+export const ORDER_NOTE = "Workspace/Question Order.md";
+const ORDER_TOP = "# QUESTION ORDER\n\nThe questions Darren sent to the top, from his own taps. The newest time goes first. Nobody types in here.\n";
+/** Every "Top: TIME, the question" line in these notes. The newest time for a question wins, whoever moved it. */
+export function readTops(...notes: string[]): Map<string, number> {
+  const tops = new Map<string, number>();
+  for (const [, at, name] of notes.join("\n").matchAll(/^Top:[ \t]*(\S+),[ \t]*(\S.*)$/gm)) {
+    const when = Date.parse(at), key = name.trim();
+    if (!Number.isNaN(when)) tops.set(key, Math.max(when, tops.get(key) ?? when));
+  }
+  return tops;
+}
+/** The order note with this question on top. The ones that are still open keep their times, and the rest drop out, so it never piles up. */
+export function sendToTop(note: string, name: string, open: string[], now = Date.now()): string {
+  const tops = readTops(note);
+  // One step past the newest, so a clock that's a little behind still puts it first.
+  tops.set(name, Math.max(now, ...Array.from(tops.values(), at => at + 1000)));
+  const rows = Array.from(tops).filter(([one]) => one === name || open.includes(one)).sort(([, a], [, b]) => b - a);
+  return `${ORDER_TOP}\n${rows.map(([one, at]) => `Top: ${new Date(at).toISOString()}, ${one}\n`).join("")}`;
+}
+/** When it last saved, from the "Saved:" line in its own note, with his order for the questions. */
+export function readSaved(note: string, order = ""): Saved | undefined {
   const at = Date.parse(/^Saved:[ \t]*(\S+)[ \t]*$/m.exec(note)?.[1] ?? "");
   const timer = Date.parse(/^Timer:[ \t]*(\S+)[ \t]*$/m.exec(note)?.[1] ?? "");
   const [, tested = "", broke, name = ""] = /^Testing:[ \t]*(\S+?)( broke| launching)?,[ \t]*(\S.*)$/m.exec(note) ?? [];
   const testing = name && !Number.isNaN(Date.parse(tested)) ? { name: name.trim(), at: Date.parse(tested), broke: broke === " broke", launching: broke === " launching" } : undefined;
   const questions = Array.from(note.matchAll(/^Question:[ \t]*(\S+),[ \t]*(\S.*)$/gm), ([, asked, words]) => ({ name: words.trim(), at: Date.parse(asked) })).filter(one => !Number.isNaN(one.at));
-  return Number.isNaN(at) ? undefined : { at, ...(questions.length && { questions }), ...(testing && { testing }), ...(!Number.isNaN(timer) && { timer }), ...(/^Failed:[ \t]*\S/m.test(note) && { failed: true }), closed: /\n- WAYPOINT MADE[^\n]*$/.test(note.trimEnd()) };
+  const tops = readTops(note, order);
+  return Number.isNaN(at) ? undefined : { at, ...(questions.length && { questions }), ...(tops.size && { tops }), ...(testing && { testing }), ...(!Number.isNaN(timer) && { timer }), ...(/^Failed:[ \t]*\S/m.test(note) && { failed: true }), closed: /\n- WAYPOINT MADE[^\n]*$/.test(note.trimEnd()) };
 }
 /** Everything is saved, so he can hang up right then (yes from Darren, Dec 31, 2026). */
 /** A failed save turns the light red, so it never fails quietly ("Yes, do it." Darren, Dec 31, 2026). */
@@ -184,8 +205,13 @@ export function answering(saved: Saved | undefined, now = Date.now()): { light: 
 export function questions(jobs: Job[], saved: Saved | undefined, now = Date.now()): Job[] {
   const live = rolling(saved, now).state === "working";
   const spoken = (saved?.questions ?? []).map(({ name, at }) => stalled({ name, step: 0, steps: 1, ai: ANSWERS, moved: at, ...(!live && { wait: "hold" as const }) }, now));
-  return [...spoken, ...jobs.filter(job => isQuestion(job) && (moving(job) || stopped(job)))];
+  const all = [...spoken, ...jobs.filter(job => isQuestion(job) && (moving(job) || stopped(job)))];
+  // The ones he sent up go first, the newest on top, and the rest stay as they were.
+  const top = ({ name }: Job) => saved?.tops?.get(name) ?? 0;
+  return all.sort((a, b) => top(b) - top(a));
 }
+/** What the Q&A line says about them while they're folded away, so a new one never comes in unseen. */
+export const openCount = (count: number): string => count ? `${count} open` : "";
 
 /** One job as one line of text: what it is, what it's doing, and how long since it last moved ("each job is one line", Darren, Dec 31, 2026). */
 export function sentence(job: Job, now = Date.now()): { name: string; state: string; when: string } {
