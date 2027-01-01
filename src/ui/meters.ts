@@ -1,6 +1,6 @@
 import { cameraNow } from "./camera";
 import { cameraFailed, cameraLight, cameraSays, cameraWhen } from "./cameraCore";
-import { END_CALL, FAILED_SAVE, filled, going, lists, moving, NOTHING, rolling, type Saved, SINGLE, status, STOPPING, stopped, TESTING, testing, working, WORKING, type Job } from "./metersCore";
+import { ANSWERS, answering, END_CALL, FAILED_SAVE, filled, going, lists, moving, NOTHING, rolling, type Saved, SINGLE, status, STOPPING, stopped, TESTING, testing, working, WORKING, type Job } from "./metersCore";
 
 /** The Rolling Save lane, with a steady green light while it's working, and a flashing red one when it stopped ("Some light, something.", Darren, Dec 31, 2026). */
 function drawRolling(box: HTMLElement, saved: Saved | undefined): HTMLElement {
@@ -34,7 +34,16 @@ function drawCamera(box: HTMLElement): void {
   if (when) line.appendText(`, ${when}`);
 }
 
-/** The testing track, right under Rolling Save. */
+/** The Q&A track, right under Rolling Save, so his permanent three are together. */
+function drawAnswers(box: HTMLElement, saved: Saved | undefined): void {
+  const { light, state } = answering(saved);
+  const line = box.createDiv({ cls: "gemini-helper-job-line" });
+  line.toggleClass("is-hold", light === "🟡");
+  line.createSpan({ cls: "gemini-helper-job-number", text: `${ANSWERS} ${light} ` });
+  if (state) line.createSpan({ cls: "gemini-helper-job-state", text: state });
+}
+
+/** The testing track, under his permanent three. */
 function drawTesting(box: HTMLElement, saved: Saved | undefined): void {
   const { light, name, state, when } = testing(saved), trouble = light === "🔴";
   const line = box.createDiv({ cls: "gemini-helper-job-line" });
@@ -62,6 +71,7 @@ function drawThin(row: HTMLElement, job: Job): void {
 export function drawBars(box: HTMLElement, jobs: Job[], saved?: Saved): void {
   drawCamera(box);
   drawRolling(box, saved);
+  drawAnswers(box, saved);
   drawTesting(box, saved);
   const tracks = going(jobs);
   for (const some of [tracks.filter(({ label }) => label !== SINGLE), tracks.filter(({ label }) => label === SINGLE)]) {

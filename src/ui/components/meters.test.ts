@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isSave, saveJobs, ago, backlog, filled, going, lanes, lists, moving, projectPercent, readJobs, readSaved, rolling, rows, sentence, status, summary, testing, WORK_JOBS, working } from "../metersCore";
+import { answering, isSave, saveJobs, ago, backlog, filled, going, lanes, lists, moving, projectPercent, readJobs, readSaved, rolling, rows, sentence, status, summary, testing, WORK_JOBS, working } from "../metersCore";
 
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `Now: ${i % 3} of 2, Job ${i}`).join("\n");
 
@@ -85,6 +85,11 @@ describe("the progress bar", () => {
     expect(said(top, 420)).toEqual(["stopped", "saved 7 minutes ago"]);
     expect(said(top.replace("Z\n", "Z\nFailed: yellow: no answer\n"), 40)[0]).toBe("stopped");
     expect(said(`${top}- WAYPOINT MADE, y\n`, 7200)).toEqual(["resting", "saved 2 hours ago"]);
+  });
+  it("says the Q&A track is ready only while a call is saving", () => {
+    const at = Date.parse("2026-12-31T21:07:00Z"), said = (note: string) => Object.values(answering(readSaved(note), at));
+    expect(said("Saved: 2026-12-31T21:06:00Z\n- a\n")).toEqual(["🟢", "Ready"]);
+    for (const quiet of ["", "Saved: 2026-12-31T20:06:00Z\n- a\n", "Saved: 2026-12-31T21:06:00Z\n- WAYPOINT MADE, x\n"]) expect(said(quiet)).toEqual(["🟡", ""]);
   });
   it("lights the testing track green, red, brown or yellow", () => {
     const at = Date.parse("2026-12-31T21:07:00Z"), note = (line: string, end = "") => `Saved: 2026-12-31T21:06:00Z\n${line}\n- a\n${end}`;

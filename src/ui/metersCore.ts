@@ -167,6 +167,12 @@ export function testing(saved: Saved | undefined, now = Date.now()): { light: st
   return { light: "🟢", name: test.name, state: test.launching ? "launching" : "testing", when };
 }
 
+/** The Q&A track, one of his three permanent ones ("I don't even see the Q&A. Get it on the screen already." Darren, Jan 1, 2027). Claude answers quick questions from it, so it's ready only while a call is saving. */
+export const ANSWERS = "Q&A";
+export function answering(saved: Saved | undefined, now = Date.now()): { light: string; state: string } {
+  return rolling(saved, now).state === "working" ? { light: "🟢", state: "Ready" } : { light: "🟡", state: "" };
+}
+
 /** One job as one line of text: what it is, what it's doing, and how long since it last moved ("each job is one line", Darren, Dec 31, 2026). */
 export function sentence(job: Job, now = Date.now()): { name: string; state: string; when: string } {
   const live = moving(job) || stopped(job);

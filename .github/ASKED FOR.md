@@ -6,6 +6,18 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.212
+The Q&A track gets its own line on the Dashboard, right under Rolling Save, so his three permanent tracks are together. It's green and says Ready during a call, and yellow with no words when no call is going.
+
+Asked: "Okay, stop that. Forget about it. Publish the thing. I don't even see the Q&A. Get it on the fucking screen already." (from Darren, Friday, Jan 1, 2027, 7:13 AM, on a call)
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- new Q&A
+- new ${ANSWERS} ${light} 
+- new Ready
+- new 🟢
+- new 🟡
+
 ## 0.1.211
 Two taps on the Table button open the game table. The moving 3D picture fills it, and its cards, the character sheet first, float over it. They're its own cards, so work never shows up in a game. One tap still opens the workbench, a split second later than before, since it waits to see if a second tap is coming.
 
