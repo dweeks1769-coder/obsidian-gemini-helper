@@ -1,4 +1,6 @@
-import { END_CALL, FAILED_SAVE, filled, going, lists, moving, NOTHING, rolling, type Saved, SINGLE, status, STOPPING, stopped, working, WORKING, type Job } from "./metersCore";
+import { cameraNow } from "./camera";
+import { cameraFailed, cameraLight, cameraSays, cameraWhen } from "./cameraCore";
+import { END_CALL, FAILED_SAVE, filled, going, lists, moving, NOTHING, rolling, type Saved, SINGLE, status, STOPPING, stopped, TESTING, testing, working, WORKING, type Job } from "./metersCore";
 
 /** The Rolling Save lane, with a steady green light while it's working, and a flashing red one when it stopped ("Some light, something.", Darren, Dec 31, 2026). */
 function drawRolling(box: HTMLElement, saved: Saved | undefined): HTMLElement {
@@ -21,6 +23,31 @@ function drawRolling(box: HTMLElement, saved: Saved | undefined): HTMLElement {
   return line;
 }
 
+/** The Camera lane, on top of Rolling Save ("Make another right above rolling save is the camera thing.", Darren, Dec 31, 2026). It turns red only when a picture really failed. */
+function drawCamera(box: HTMLElement): void {
+  const { state, last } = cameraNow(), when = cameraWhen(last), failed = cameraFailed(state);
+  const line = box.createDiv({ cls: "gemini-helper-job-line" });
+  line.toggleClass("is-stopped", failed);
+  line.createSpan({ cls: "gemini-helper-job-number", text: "Camera " }).createSpan({ cls: failed ? "gemini-helper-moving" : "", text: cameraLight(state) });
+  line.appendText(" ");
+  line.createSpan({ cls: "gemini-helper-job-state", text: cameraSays(state) });
+  if (when) line.appendText(`, ${when}`);
+}
+
+/** The testing track, right under Rolling Save. */
+function drawTesting(box: HTMLElement, saved: Saved | undefined): void {
+  const { light, name, state, when } = testing(saved), trouble = light === "🔴";
+  const line = box.createDiv({ cls: "gemini-helper-job-line" });
+  line.toggleClass("is-hold", light === "🟡");
+  line.toggleClass("is-stopped", trouble);
+  const head = line.createSpan({ cls: "gemini-helper-job-number", text: `${TESTING} ` });
+  head.createSpan({ cls: trouble ? "gemini-helper-moving" : "", text: light });
+  head.appendText(" ");
+  if (name) line.appendText(`${name}, `);
+  line.createSpan({ cls: "gemini-helper-job-state", text: state });
+  if (when) line.appendText(`, ${when}`);
+}
+
 /** One thin bar: the job's name and its percent sit inside it. Green moves, yellow waits, red stopped. */
 function drawThin(row: HTMLElement, job: Job): void {
   const bar = row.createDiv({ cls: "gemini-helper-thin-bar", attr: { "aria-label": `${job.name}, ${filled(job)}%, ${status(job)}` } });
@@ -31,9 +58,11 @@ function drawThin(row: HTMLElement, job: Job): void {
   bar.createSpan({ text: `${filled(job)}%` });
 }
 
-/** The thin load bars, back from 0.1.181 (Darren, Jan 1, 2027), under the Rolling Save light. Jobs that run side by side share the top row, and the single track is one bar under it. Used on the Dashboard and the table. */
+/** The thin load bars, back from 0.1.181 (Darren, Jan 1, 2027), under the Camera, Rolling Save and Test and Launch lines. Jobs that run side by side share the top row, and the single track is one bar under it. Used on the Dashboard and the table. */
 export function drawBars(box: HTMLElement, jobs: Job[], saved?: Saved): void {
+  drawCamera(box);
   drawRolling(box, saved);
+  drawTesting(box, saved);
   const tracks = going(jobs);
   for (const some of [tracks.filter(({ label }) => label !== SINGLE), tracks.filter(({ label }) => label === SINGLE)]) {
     if (!some.length) continue;

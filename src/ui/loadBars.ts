@@ -1,4 +1,5 @@
 import { MarkdownRenderChild, normalizePath, TFile, type Plugin } from "obsidian";
+import { watchCamera } from "./camera";
 import { drawBars } from "./meters";
 import { readJobs, readSaved, ROLLING_NOTE } from "./metersCore";
 import { claudeFolder } from "./phoneMap";
@@ -34,6 +35,7 @@ export function registerLoadBars(plugin: Plugin): void {
     child.registerEvent(app.vault.on("modify", changed));
     // One that sits turns red by itself, so it looks again now and then.
     child.registerInterval(window.setInterval(() => { void draw(); }, 20_000));
+    child.register(watchCamera(() => { void draw(); }));
     ctx.addChild(child);
     void draw();
   });
