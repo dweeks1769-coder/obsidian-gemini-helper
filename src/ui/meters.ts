@@ -105,7 +105,7 @@ export function drawBars(box: HTMLElement, jobs: Job[], saved?: Saved, toTop?: T
   drawCamera(kept);
   drawRolling(kept, saved);
   if (!hidden.has("q&a")) drawAnswers(kept, questions(jobs, saved), saved, toTop);
-  if (!hidden.has("test and launch")) drawTesting(box, saved);
+  if (!hidden.has(TESTING.toLowerCase())) drawTesting(box, saved);
   const tracks = going(jobs);
   for (const some of [tracks.filter(({ label }) => label !== SINGLE), tracks.filter(({ label }) => label === SINGLE)]) {
     if (!some.length) continue;
