@@ -6,6 +6,23 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.210
+The Dashboard goes back to the old one: his links and the thin load bars from 0.1.181, with the name and percent inside. The Camera, Rolling Save and Test and Launch lines stay on top. The AI lanes, the backlog lines, the cheat sheet, the Work Plan and the Tomorrow box come off. The buttons and the work table stay.
+
+Asked: "Okay, so can you walk my dashboard and everything back to that? Can you reinstate an old workflow and old dashboard?" and "Right. Okay, do that." and "Okay, let's do that." (to the thin bars) and "The things that you made to the buttons and the work table, I want to keep though." (from Darren, Friday, Jan 1, 2027, 6:02 to 6:04 AM, on a call). Then "Push it first. Push it first and look at the photograph." (from Darren, Friday, Jan 1, 2027, about 6:10 AM, on the same call), once Claude told him the cleaned-up Dashboard was built and needed his yes.
+- file src/ui/applyList.ts
+- file src/ui/loadBars.ts
+- file src/ui/meters.ts
+- file styles.source.css
+- gone Tomorrow
+- gone DARREN'S CHEAT SHEET
+- gone WORK PLAN
+- gone Enter
+- gone ▲
+- gone ▼
+- gone Rolling Save
+- gone Backlog
+
 ## 0.1.209
 Jobs about saving, the full save too, are under Rolling Save's own arrow with their own backlog. They're out of the regular QE, the backlog count and Claude's lane.
 
