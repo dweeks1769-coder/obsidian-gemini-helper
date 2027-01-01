@@ -24,21 +24,25 @@ export const STALLED_MS = 7 * 60_000;
 /** Red: it was going, and it stopped. */
 export const stopped = ({ step, steps, wait }: Job): boolean => step < steps && wait === "needs attention";
 
+const stalled = (job: Job, now: number): Job => moving(job) && now - (job.moved ?? now) > STALLED_MS ? { ...job, wait: "needs attention" } : job;
+
 /** The four lanes, by name, with no numbers ("Instead of saying lane one, how about just say Claude lane", Darren, Dec 31, 2026). Each one keeps its place on the screen. */
 export const AIS = ["Claude", "B-Gemma", "L-Gemma", "Groq"];
 /** What each AI does, in smaller letters under its name ("Just the name, their function should be below it in smaller.", Darren, Dec 31, 2026). Only its work job: this engine is for any game, so no character's name goes here. */
 export const WORK_JOBS: Record<string, string> = { "B-Gemma": "Co-pilot", "L-Gemma": "Steward", Groq: "Handyman" };
 export const owner = ({ ai }: Job): string => ai ?? AIS[0];
+/** A question, and not a build. One that takes work has a job line and a "Lane: Q&A, The job" line. */
+export const isQuestion = ({ ai }: Job): boolean => ai === ANSWERS;
 
 /** Every job going on, from lines such as "Now: 2 of 4, The progress bar" or "Now: 3 of 4 hold, The table" in Claude's note. The one moving is on the bar, and all of them are in the queue. */
 export function readJobs(note: string, now = Date.now()): Job[] {
   const moved = new Map(Array.from(note.matchAll(/^Moved:[ \t]*(\S+), (\S.*)$/gm), ([, at, name]) => [name.trim(), Date.parse(at)] as const));
   const singles = Array.from(note.matchAll(/^Single:[ \t]*(\S.*)$/gm), ([, name]) => name.trim());
   // A name that isn't one of the four is left out, so the job shows under Claude and never vanishes.
-  const lanes = new Map(Array.from(note.matchAll(/^Lane:[ \t]*([^,\n]+),[ \t]*(\S.*)$/gm), ([, ai, name]) => [name.trim(), ai.trim()] as const).filter(([, ai]) => AIS.includes(ai)));
+  const lanes = new Map(Array.from(note.matchAll(/^Lane:[ \t]*([^,\n]+),[ \t]*(\S.*)$/gm), ([, ai, name]) => [name.trim(), ai.trim()] as const).filter(([, ai]) => AIS.includes(ai) || ai === ANSWERS));
   return Array.from(note.matchAll(/^Now:[ \t]*(\d+) of (\d+)(?:[ \t]+(yes|hold|needs attention))?,[ \t]*(\S.*)$/gm), ([, step, steps, wait, name]) => ({ name: name.trim(), step: Math.min(Number(step), Number(steps)), steps: Number(steps), wait: wait as Wait | undefined, single: singles.includes(name.trim()) || undefined, ...(lanes.has(name.trim()) && { ai: lanes.get(name.trim()) }), ...(moved.has(name.trim()) && { moved: moved.get(name.trim()) }) }))
     .filter(({ steps }) => steps > 0)
-    .map(job => moving(job) && now - (moved.get(job.name) ?? now) > STALLED_MS ? { ...job, wait: "needs attention" as const } : job);
+    .map(job => stalled(job, now));
 }
 
 /** "I want number one is bundle and number two is single." (Darren, Dec 30, 2026). The bundle is every job that doesn't touch the others, going together. The single track is for the ones that do, taking turns. */
@@ -47,7 +51,9 @@ export const BUNDLE = "Lanes", SINGLE = "Single";
 /** "I want to see two, three, or four tracks going at the same time" (Darren, Dec 30, 2026). */
 export const MOST_TRACKS = 4;
 /** What gets a bar: every job in the bundle has its own ("up to four at once, each with its own bar", yes from Darren, Dec 30, 2026), and the single track has one. One job alone is a single. With nothing moving, it's the first in the queue, so the queue stays in reach. */
-export function going(jobs: Job[]): Track[] {
+export function going(all: Job[]): Track[] {
+  // Questions have bars of their own, so they never take a build's place.
+  const jobs = all.filter(job => !isQuestion(job));
   // A red one keeps its bar. Without this it dropped off the bars the moment it stalled.
   const now = jobs.filter(job => moving(job) || stopped(job));
   if (!now.length) return jobs.slice(0, 1).map(job => ({ label: "", jobs: [job] }));
@@ -69,7 +75,7 @@ export const HIS = "Your QE";
 export function lists(all: Job[]): Track[] {
   const jobs = all.filter(job => !isSave(job));
   const his = (job: Job) => job.step < job.steps && !!job.wait && (job.wait !== "hold" || job.step === job.steps - 1);
-  return [...AIS, HIS].map(label => ({ label, jobs: jobs.filter(job => (his(job) ? HIS : owner(job)) === label) }))
+  return [ANSWERS, ...AIS, HIS].map(label => ({ label, jobs: jobs.filter(job => (his(job) ? HIS : owner(job)) === label) }))
     .filter(({ label, jobs: some }) => some.length || label === AIS[0] || label === HIS);
 }
 
@@ -132,14 +138,15 @@ export function ago(moved: number | undefined, now = Date.now()): string {
 export const ROLLING_NOTE = "Workspace/Rolling Save.md";
 /** Green while it's running, and red once it stops, with no yellow (yes from Darren, Dec 31, 2026). It's stopped when nothing got saved for seven minutes, the same as every lane, and the call wasn't closed with a waypoint. */
 export const ROLLING_MS = STALLED_MS;
-export interface Saved { at: number; /** The last line is the waypoint, so the call ended the right way. */ closed: boolean; /** When the call's first timer hits, at 30 minutes. */ timer?: number; /** A hard save didn't go through, and none has since. */ failed?: boolean; /** The job on Claude's testing track. */ testing?: { name: string; at: number; broke: boolean; launching: boolean } }
+export interface Saved { at: number; /** What he asked and nobody has answered yet, from "Question: TIME, his words" lines. */ questions?: Array<{ name: string; at: number }>; /** The last line is the waypoint, so the call ended the right way. */ closed: boolean; /** When the call's first timer hits, at 30 minutes. */ timer?: number; /** A hard save didn't go through, and none has since. */ failed?: boolean; /** The job on Claude's testing track. */ testing?: { name: string; at: number; broke: boolean; launching: boolean } }
 /** When it last saved, from the "Saved:" line in its own note. */
 export function readSaved(note: string): Saved | undefined {
   const at = Date.parse(/^Saved:[ \t]*(\S+)[ \t]*$/m.exec(note)?.[1] ?? "");
   const timer = Date.parse(/^Timer:[ \t]*(\S+)[ \t]*$/m.exec(note)?.[1] ?? "");
   const [, tested = "", broke, name = ""] = /^Testing:[ \t]*(\S+?)( broke| launching)?,[ \t]*(\S.*)$/m.exec(note) ?? [];
   const testing = name && !Number.isNaN(Date.parse(tested)) ? { name: name.trim(), at: Date.parse(tested), broke: broke === " broke", launching: broke === " launching" } : undefined;
-  return Number.isNaN(at) ? undefined : { at, ...(testing && { testing }), ...(!Number.isNaN(timer) && { timer }), ...(/^Failed:[ \t]*\S/m.test(note) && { failed: true }), closed: /\n- WAYPOINT MADE[^\n]*$/.test(note.trimEnd()) };
+  const questions = Array.from(note.matchAll(/^Question:[ \t]*(\S+),[ \t]*(\S.*)$/gm), ([, asked, words]) => ({ name: words.trim(), at: Date.parse(asked) })).filter(one => !Number.isNaN(one.at));
+  return Number.isNaN(at) ? undefined : { at, ...(questions.length && { questions }), ...(testing && { testing }), ...(!Number.isNaN(timer) && { timer }), ...(/^Failed:[ \t]*\S/m.test(note) && { failed: true }), closed: /\n- WAYPOINT MADE[^\n]*$/.test(note.trimEnd()) };
 }
 /** Everything is saved, so he can hang up right then (yes from Darren, Dec 31, 2026). */
 /** A failed save turns the light red, so it never fails quietly ("Yes, do it." Darren, Dec 31, 2026). */
@@ -171,6 +178,13 @@ export function testing(saved: Saved | undefined, now = Date.now()): { light: st
 export const ANSWERS = "Q&A";
 export function answering(saved: Saved | undefined, now = Date.now()): { light: string; state: string } {
   return rolling(saved, now).state === "working" ? { light: "🟢", state: "Ready" } : { light: "🟡", state: "" };
+}
+
+/** The bars under the Q&A line: "every question should just pop up in its own track one right underneath another, just like the build. So you have Q and A tracks, and then you have build tracks below it." (Darren, Jan 1, 2027). What he asked out loud comes first, then the questions that take work. One nobody answers turns red after seven minutes, the same as a build, and it waits in yellow while no call is going. */
+export function questions(jobs: Job[], saved: Saved | undefined, now = Date.now()): Job[] {
+  const live = rolling(saved, now).state === "working";
+  const spoken = (saved?.questions ?? []).map(({ name, at }) => stalled({ name, step: 0, steps: 1, ai: ANSWERS, moved: at, ...(!live && { wait: "hold" as const }) }, now));
+  return [...spoken, ...jobs.filter(job => isQuestion(job) && (moving(job) || stopped(job)))];
 }
 
 /** One job as one line of text: what it is, what it's doing, and how long since it last moved ("each job is one line", Darren, Dec 31, 2026). */

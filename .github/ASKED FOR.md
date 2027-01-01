@@ -6,6 +6,13 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.215
+Every question gets a load bar of its own under the Q&A line, one under the other, in the same style as the builds, with no menu to open. The builds are all below them. A question never takes one of the four build places, and one nobody has answered in seven minutes turns red. Under QUEUE, questions that take work have their own Q&A heading.
+
+Asked: "I don't want a drop down menu. I think every question should just pop up in its own track one right underneath another, just like the build. So you have Q and A tracks, and then you have build tracks below it." (from Darren, Friday, Jan 1, 2027, 8:47 AM, on a call)
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+
 ## 0.1.214
 Each job's load bar gets a row of its own, one under the other. Before, two of them shared a row.
 

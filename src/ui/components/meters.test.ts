@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answering, isSave, saveJobs, ago, backlog, filled, going, lanes, lists, moving, projectPercent, readJobs, readSaved, rolling, rows, sentence, status, summary, testing, WORK_JOBS, working } from "../metersCore";
+import { answering, isSave, saveJobs, ago, backlog, filled, going, lanes, lists, moving, projectPercent, questions, readJobs, readSaved, rolling, rows, sentence, status, summary, testing, WORK_JOBS, working } from "../metersCore";
 
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `Now: ${i % 3} of 2, Job ${i}`).join("\n");
 
@@ -90,6 +90,17 @@ describe("the progress bar", () => {
     const at = Date.parse("2026-12-31T21:07:00Z"), said = (note: string) => Object.values(answering(readSaved(note), at));
     expect(said("Saved: 2026-12-31T21:06:00Z\n- a\n")).toEqual(["🟢", "Ready"]);
     for (const quiet of ["", "Saved: 2026-12-31T20:06:00Z\n- a\n", "Saved: 2026-12-31T21:06:00Z\n- WAYPOINT MADE, x\n"]) expect(said(quiet)).toEqual(["🟡", ""]);
+  });
+  it("gives every question a bar of its own, and never one of the builds' places", () => {
+    const at = Date.parse("2027-01-01T16:50:00Z");
+    const saved = (end = "") => readSaved(`Saved: 2027-01-01T16:49:00Z\nQuestion: 2027-01-01T16:48:00Z, Why, and how?\nQuestion: 2027-01-01T16:40:00Z, Old one?\nQuestion: soon, Bad\n- a\n${end}`);
+    const jobs = readJobs("Lane: Q&A, Ask them\nLane: Q&A, Later\nNow: 0 of 4, Ask them\nNow: 0 of 4 hold, Later\nNow: 1 of 4, A\nNow: 1 of 4, B\nNow: 1 of 4, C\nNow: 1 of 4, D", at);
+    const said = (end?: string) => questions(jobs, saved(end), at).map(({ name, wait }) => [name, wait]);
+    expect(said()).toEqual([["Why, and how?", undefined], ["Old one?", "needs attention"], ["Ask them", undefined]]);
+    expect(said("- WAYPOINT MADE, x\n").map(([, wait]) => wait)).toEqual(["hold", "hold", undefined]);
+    expect(going(jobs).map(({ jobs: [job] }) => job.name)).toEqual(["A", "B", "C", "D"]);
+    expect(lists(jobs).map(({ label, jobs: some }) => [label, some.length])).toEqual([["Q&A", 2], ["Claude", 4], ["Your QE", 0]]);
+    expect(questions([], undefined, at)).toEqual([]);
   });
   it("lights the testing track green, red, brown or yellow", () => {
     const at = Date.parse("2026-12-31T21:07:00Z"), note = (line: string, end = "") => `Saved: 2026-12-31T21:06:00Z\n${line}\n- a\n${end}`;

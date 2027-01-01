@@ -1,6 +1,6 @@
 import { cameraNow } from "./camera";
 import { cameraFailed, cameraLight, cameraSays, cameraWhen } from "./cameraCore";
-import { ANSWERS, answering, END_CALL, FAILED_SAVE, filled, going, lists, moving, NOTHING, rolling, type Saved, SINGLE, status, STOPPING, stopped, TESTING, testing, working, WORKING, type Job } from "./metersCore";
+import { ANSWERS, answering, END_CALL, FAILED_SAVE, filled, going, isQuestion, lists, moving, NOTHING, questions, rolling, type Saved, SINGLE, status, STOPPING, stopped, TESTING, testing, working, WORKING, type Job } from "./metersCore";
 
 /** One of his three permanent tracks: a box in the same style as the job boxes, one under the other, and always there (yes from Darren, Jan 1, 2027). Its words may take two lines, so nothing gets cut off. */
 function drawKept(box: HTMLElement, name: string, light: string, state: string, more: string, look: "" | "waiting" | "stopped" | "resting", flash = false, rest = ""): void {
@@ -67,6 +67,12 @@ export function drawBars(box: HTMLElement, jobs: Job[], saved?: Saved): void {
   drawCamera(kept);
   drawRolling(kept, saved);
   drawAnswers(kept, saved);
+  // Every question has a bar of its own, with no menu to open, and the builds are all below (Darren, Jan 1, 2027).
+  const asked = questions(jobs, saved);
+  if (asked.length) {
+    const row = box.createDiv({ cls: "gemini-helper-thin-row" });
+    for (const job of asked) drawThin(row, job);
+  }
   drawTesting(box, saved);
   const tracks = going(jobs);
   for (const some of [tracks.filter(({ label }) => label !== SINGLE), tracks.filter(({ label }) => label === SINGLE)]) {
@@ -103,7 +109,7 @@ export function drawMeter(box: HTMLElement): (jobs: Job[], saved?: Saved) => voi
   return (jobs, saved) => {
     parts ??= build();
     const { lines, list } = parts;
-    const under = lists(jobs), order = under.flatMap(track => track.jobs), active = working(order);
+    const under = lists(jobs), order = under.flatMap(track => track.jobs), active = working(order.filter(job => !isQuestion(job)));
     lines.empty();
     drawBars(lines, jobs, saved);
     list.empty();
