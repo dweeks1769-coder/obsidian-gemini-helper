@@ -375,7 +375,8 @@ export function registerHomeButton(plugin: Plugin, actions: HomeStackActions): v
     // Darren's order, from the house down (Dec 29, 2026). The wave may move to the front page one day.
     // These are his names for them (Dec 30, 2026). One word each, so the iPhone's Voice Control hears "Tap Menu". The gear goes by Gear and by Settings.
     { icon: "menu", label: "Menu", act: at => { openLinesMenu(plugin, at, menuParts); }, beside: true },
-    { icon: symbols.Table, label: "Table", act: table.open },
+    // One tap for the workbench, two for the game table (Darren, Jan 1, 2027).
+    { icon: symbols.Table, label: "Table", act: table.open, twice: table.play },
     { icon: symbols.Vault, label: "Vault", act: at => { openVaultMenu(app, ready.vaults(), at); } },
     // Leaves settings and pop-ups open, since those are what Claude needs to see.
     {

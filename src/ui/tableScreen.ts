@@ -1,6 +1,8 @@
 import { Component, MarkdownRenderer, Modal, normalizePath, Notice, setIcon, TFile, type App, type Plugin } from "obsidian";
+import { dutchFile } from "../rooms/people";
 import { PEOPLE, personFiles } from "../rooms/peopleFiles";
 import { MOVES, openPeopleStage, type MoveId } from "../rooms/peopleStage";
+import { openThreeRoom, type Engine } from "../rooms/threeRoom";
 import { zoomable, type Zoom } from "./cardZoom";
 import { claudeFolder } from "./phoneMap";
 import { covered, flicked, freeTile, listed, parseCards, readSpots, SHOWS, spotFor, tidyAround, TILE, toPixels, writeSpots, type Card, type Spot, type Step } from "./tableCore";
@@ -8,10 +10,12 @@ import { addTo, archiveTo, cardBlock, takeOut } from "./myCards";
 import { keepPictures } from "./sendPicture";
 import { tapTwice } from "./tapTwice";
 
-const TABLE = "Workspace/Table.md";
-const SPOTS = "Workspace/Table Layout.json";
-const MINE = "Workspace/My Cards.md";
-const OLD = "Workspace/My Cards Archive.md";
+interface Place { name: string; table: string; spots: string; mine: string; old: string }
+const WORK: Place = { name: "Workbench", table: "Workspace/Table.md", spots: "Workspace/Table Layout.json", mine: "Workspace/My Cards.md", old: "Workspace/My Cards Archive.md" };
+/** Where he plays: the 3D picture fills the table, and character sheets float over it as little squares (Darren, Jan 1, 2027). Its cards are its own, so work never shows up in a game. */
+const GAME: Place = { name: "Game Table", table: "Workspace/Game Table.md", spots: "Workspace/Game Table Layout.json", mine: "Workspace/My Game Cards.md", old: "Workspace/My Game Cards Archive.md" };
+/** Where the game table's picture is seen from: past the pillars, looking at the vault door. */
+const SEAT = { x: 0, z: 1.5, turn: 0, tilt: 0, bob: 0, style: 0 };
 /** Farther than this and a tap was really a drag. */
 const WOBBLE = 5;
 /** Held this long without moving, anywhere on a card, and it lifts, the way apps do on the Home Screen. Any sooner is a scroll or a spin. */
@@ -41,7 +45,10 @@ class TableScreen extends Modal {
   private lastLift = 0;
   private lastHold = 0;
 
-  constructor(app: App, private readonly plugin: Plugin) { super(app); }
+  /** Turns the game table's picture off. */
+  private dark = () => { /* no picture */ };
+
+  constructor(app: App, private readonly plugin: Plugin, private readonly where: Place = WORK) { super(app); }
 
   private path(name: string): string { return normalizePath(`${claudeFolder(this.app)}/${name}`); }
 
@@ -56,10 +63,10 @@ class TableScreen extends Modal {
     bar.createEl("button", { text: "Tidy up" }).addEventListener("click", () => { this.tidyUp(); });
     bar.createEl("button", { text: "Shrink all" }).addEventListener("click", () => { this.shrinkAll(); });
     // The X on the right end closes it, the way other apps do.
-    bar.createEl("button", { cls: "gemini-helper-table-close", text: "✕", attr: { "aria-label": "Close the Workbench" } }).addEventListener("click", () => { this.close(); });
+    bar.createEl("button", { cls: "gemini-helper-table-close", text: "✕", attr: { "aria-label": `Close the ${this.where.name}` } }).addEventListener("click", () => { this.close(); });
     this.table = contentEl.createDiv({ cls: "gemini-helper-table-top" });
     // Only speaks up when there's nothing to see.
-    this.status = contentEl.createDiv({ cls: "gemini-helper-table-status", text: "Setting up the Workbench..." });
+    this.status = contentEl.createDiv({ cls: "gemini-helper-table-status", text: `Setting up the ${this.where.name}...` });
     this.list = contentEl.createDiv({ cls: "gemini-helper-table-list" });
     // A tap anywhere else puts the list away.
     contentEl.addEventListener("pointerdown", event => {
@@ -77,17 +84,44 @@ class TableScreen extends Modal {
     }
     life.load();
     const changed = (file: { path: string }) => {
-      if (file.path === this.path(TABLE) || file.path === this.path(MINE)) this.refresh();
+      if (file.path === this.path(this.where.table) || file.path === this.path(this.where.mine)) this.refresh();
       else for (const shown of this.cards.values()) if (shown.from.has(file.path)) this.fill(shown);
     };
     life.registerEvent(app.vault.on("create", changed));
     life.registerEvent(app.vault.on("modify", changed));
     life.registerDomEvent(this.table.ownerDocument.defaultView ?? window, "resize", () => { for (const shown of this.cards.values()) this.place(shown); });
+    if (this.where === GAME) this.light();
     this.refresh();
+  }
+
+  /** The moving 3D picture, under every card. Fingers go through it to the table. */
+  private light(): void {
+    const canvas = this.table.createEl("canvas", { cls: "gemini-helper-table-scene" });
+    const page = canvas.ownerDocument.defaultView ?? window;
+    const person = dutchFile(this.plugin);
+    person.catch((error: unknown) => { console.error("The game table's person couldn't come, so the stand-in is walking", error); });
+    let engine: Engine;
+    try { engine = openThreeRoom(canvas, person); } catch (error) {
+      canvas.remove();
+      new Notice(`The 3D picture wouldn't open: ${error instanceof Error ? error.message : String(error)}`, 10_000);
+      return;
+    }
+    let frame = 0, started = 0, size = "";
+    const loop = (now: number) => {
+      frame = page.requestAnimationFrame(loop);
+      started ||= now;
+      const { clientWidth: width, clientHeight: height } = this.table;
+      if (!width || !height) return;
+      if (`${width}x${height}` !== size) { size = `${width}x${height}`; engine.resize(width, height); }
+      engine.draw((now - started) / 1000, SEAT);
+    };
+    frame = page.requestAnimationFrame(loop);
+    this.dark = () => { page.cancelAnimationFrame(frame); engine.close(); canvas.remove(); };
   }
 
   onClose(): void {
     if (!this.contentEl.hasChildNodes()) return;
+    this.dark();
     if (this.saving) { window.clearTimeout(this.saving); this.save(); }
     for (const { life } of this.cards.values()) life.unload();
     this.cards.clear();
@@ -99,18 +133,18 @@ class TableScreen extends Modal {
   private refresh(): void {
     this.reading = this.reading.then(() => this.deal()).catch((error: unknown) => {
       console.error("Couldn't read the table", error);
-      this.status.setText("The Workbench couldn't be read. Tell Claude.");
+      this.status.setText(`The ${this.where.name} couldn't be read. Tell Claude.`);
     });
   }
 
   private async deal(): Promise<void> {
     const { vault } = this.app;
     if (!this.opened) {
-      const path = this.path(SPOTS);
+      const path = this.path(this.where.spots);
       this.spots = readSpots(await vault.adapter.exists(path) ? await vault.adapter.read(path) : "");
     }
     const cards: Card[] = [];
-    for (const name of [TABLE, MINE]) {
+    for (const name of [this.where.table, this.where.mine]) {
       const file = vault.getAbstractFileByPath(this.path(name));
       if (file instanceof TFile) cards.push(...parseCards(await vault.read(file)));
     }
@@ -128,7 +162,7 @@ class TableScreen extends Modal {
     }
     this.opened = true;
     this.countCards();
-    this.status.setText(cards.length ? "" : "The Workbench is empty. Tap the plus to add a card.");
+    this.status.setText(cards.length ? "" : this.where === GAME ? "" : "The Workbench is empty. Tap the plus to add a card.");
   }
 
   /** Puts a new card on the table. */
@@ -337,18 +371,18 @@ class TableScreen extends Modal {
       if (!text && !pictures.length) { count.setText("Type something or add a photo first."); return; }
       const block = cardBlock({ text, pictures }, new Date());
       // The words stay in the box until the card is safely saved.
-      this.write(MINE, note => addTo(note, block)).then(close, (error: unknown) => { count.setText(`❌ It couldn't be saved: ${error instanceof Error ? error.message : String(error)}`); });
+      this.write(this.where.mine, note => addTo(note, block)).then(close, (error: unknown) => { count.setText(`❌ It couldn't be saved: ${error instanceof Error ? error.message : String(error)}`); });
     });
   }
 
   /** Into the archive first and off the Workbench second, so a card can't get lost in between. */
   private archive(card: Card): void {
     const move = async () => {
-      const { vault } = this.app, file = vault.getAbstractFileByPath(this.path(MINE));
+      const { vault } = this.app, file = vault.getAbstractFileByPath(this.path(this.where.mine));
       const out = file instanceof TFile ? takeOut(await vault.read(file), card.source) : undefined;
       if (!out) throw new Error("the card wasn't in the note");
-      await this.write(OLD, note => archiveTo(note, out.block, new Date()));
-      await this.write(MINE, note => takeOut(note, card.source)?.note ?? note);
+      await this.write(this.where.old, note => archiveTo(note, out.block, new Date()));
+      await this.write(this.where.mine, note => takeOut(note, card.source)?.note ?? note);
       new Notice(`${card.title} is in the archive.`);
     };
     move().catch((error: unknown) => { new Notice(`❌ It couldn't be archived: ${error instanceof Error ? error.message : String(error)}`, 15_000); });
@@ -486,7 +520,7 @@ class TableScreen extends Modal {
 
   private save(): void {
     this.saving = 0;
-    this.app.vault.adapter.write(this.path(SPOTS), writeSpots(this.spots)).catch((error: unknown) => {
+    this.app.vault.adapter.write(this.path(this.where.spots), writeSpots(this.spots)).catch((error: unknown) => {
       console.error("Couldn't save the table", error);
       new Notice("Couldn't save where you moved things. Tell Claude.");
     });
@@ -507,7 +541,7 @@ class TableScreen extends Modal {
   /** Words, pictures and questions, or a whole note from the vault. */
   private async words(shown: Shown, turn: number): Promise<void> {
     const { app } = this, { card, life } = shown;
-    let text = card.body, source = this.path(TABLE);
+    let text = card.body, source = this.path(this.where.table);
     shown.from.clear();
     if (card.kind === "note") {
       const file = app.metadataCache.getFirstLinkpathDest(card.file, source);
@@ -566,15 +600,17 @@ class TableScreen extends Modal {
 }
 
 /** The command, and what the Dashboard needs to draw its button. */
-export function registerTable(plugin: Plugin): { title: string; name: string; open: () => void } {
-  const title = "Workbench", open = () => {
+export function registerTable(plugin: Plugin): { title: string; name: string; open: () => void; play: () => void } {
+  const title = "Workbench", show = (where: Place) => {
     up?.close();
-    up = new TableScreen(plugin.app, plugin);
+    up = new TableScreen(plugin.app, plugin, where);
     up.open();
   };
+  const open = () => { show(WORK); }, play = () => { show(GAME); };
   // A table whose engine has gone can't do anything, so it never stays up without one.
   let up: TableScreen | undefined;
   plugin.register(() => { up?.close(); });
   plugin.addCommand({ id: "table", name: title, icon: "layout-dashboard", callback: open });
-  return { title, name: "WORKBENCH", open };
+  plugin.addCommand({ id: "game-table", name: GAME.name, icon: "dices", callback: play });
+  return { title, name: "WORKBENCH", open, play };
 }

@@ -9690,6 +9690,7 @@ button.gemini-helper-fork-btn {
 .gemini-helper-table-row-where { flex: none; color: var(--text-muted); font-size: 12px; }
 .gemini-helper-table-inside { flex: none; padding-left: 18px; }
 .gemini-helper-table-top { position: relative; flex: 1 1 auto; min-height: 0; margin-bottom: env(safe-area-inset-bottom, 0px); overflow: hidden; background: radial-gradient(rgba(255, 226, 173, 0.13) 1.5px, transparent 1.5px) 0 -6px / 26px 26px; }
+.gemini-helper-table-scene { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .gemini-helper-card { position: absolute; display: flex; flex-direction: column; border: 1px solid var(--interactive-accent); border-radius: 12px; background: var(--background-primary); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); color: var(--text-normal); overflow: hidden; }
 .gemini-helper-card-bar { flex: none; display: flex; align-items: center; min-height: 58px; padding-left: 14px; border-bottom: 2px solid #ff3b3b; background: var(--background-secondary); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
 /* The little pill iPhone sheets have: grab here */
