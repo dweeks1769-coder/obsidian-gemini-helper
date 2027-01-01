@@ -6,6 +6,18 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.213
+Two things. Camera, Rolling Save and Q&A each get a box in the job boxes' style, one under the other, and they stay even with no jobs on the list. And the phone stops putting an old note over a newer one: each note is written into Easy Git's memory the moment it comes in, instead of only at the end of the sync. Its three bits of text only go to the hidden log.
+
+Asked: "I also want the rolling saves and the camera, why do you have that looking different?" and "Yes. Yes." to "Camera, Rolling Save and Q&A each get their own box on the Dashboard, the same style as the job boxes, one under the other, and they never go away." And "Yes. Yes." to the three hidden lines of the old-notes fix. (from Darren, Friday, Jan 1, 2027, 7:16 to 7:23 AM, on a call)
+- file src/ui/meters.ts
+- file src/ui/syncMemory.ts
+- file src/ui/syncMemoryCore.ts
+- file styles.source.css
+- new Notes to Claude from Darren.md
+- new Couldn't write down a note that landed
+- new Couldn't find the part of Easy Git that brings notes in
+
 ## 0.1.212
 The Q&A track gets its own line on the Dashboard, right under Rolling Save, so his three permanent tracks are together. It's green and says Ready during a call, and yellow with no words when no call is going.
 

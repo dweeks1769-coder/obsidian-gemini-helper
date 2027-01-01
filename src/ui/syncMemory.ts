@@ -1,5 +1,5 @@
 import type { App, Plugin } from "obsidian";
-import { examine, goodRun, readSuspects, type FileRecord, type Mapping } from "./syncMemoryCore";
+import { examine, goodRun, landed, readSuspects, type Destination, type FileRecord, type Mapping } from "./syncMemoryCore";
 
 const ID = "easy-git";
 /** The version whose code this was checked against. Any other one is left alone until it has been read too. */
@@ -15,6 +15,29 @@ interface EasyGit {
   isSyncing?: (id: string) => boolean;
   scanLocalShas?: (mapping: Mapping) => Promise<Record<string, FileRecord>>;
   saveSettings?: () => Promise<void>;
+  engine?: Engine;
+}
+type Bring = (mapping: Mapping, destination: Destination, action: unknown, ...rest: unknown[]) => Promise<unknown>;
+interface Engine { applyPullModify?: Bring }
+type Stat = (mapping: Mapping, path: string) => { size: number; mtime: number } | undefined;
+
+/** Writes each note into Easy Git's memory the moment it comes in. Returns how to take this off again, or nothing when that part of Easy Git isn't there. */
+export function writeLandings(git: EasyGit, stat: Stat): (() => void) | undefined {
+  const { engine } = git, bring = engine?.applyPullModify;
+  if (!engine || typeof bring !== "function" || !git.saveSettings) return undefined;
+  const ours: Bring = async (mapping, destination, action, ...rest) => {
+    const result = await bring.call(engine, mapping, destination, action, ...rest);
+    // The note is in either way. Trouble here must never stop his sync.
+    try {
+      const { path } = action as { path: string };
+      if (landed(mapping, destination, action, stat(mapping, path))) await git.saveSettings?.();
+    } catch (error) {
+      console.error("Couldn't write down a note that landed", error);
+    }
+    return result;
+  };
+  engine.applyPullModify = ours;
+  return () => { if (engine.applyPullModify === ours) engine.applyPullModify = bring; };
 }
 
 function find(app: App): EasyGit | undefined {
@@ -62,8 +85,18 @@ export function registerSyncMemory(plugin: Plugin): void {
   const { app } = plugin;
   const looked = new Map<string, number>();
   let busy = false;
+  /** The Easy Git this is on, since an update to it makes a new one. */
+  let on: EasyGit | undefined, off: (() => void) | undefined;
+  plugin.register(() => { off?.(); });
+  const stat: Stat = ({ vaultFolder = "" }, path) => app.vault.getFileByPath([vaultFolder.replace(/^\/+|\/+$/g, ""), path].filter(Boolean).join("/"))?.stat;
   const look = async () => {
     const git = find(app);
+    if (git && git !== on && git.engine) {
+      off?.();
+      on = git;
+      off = writeLandings(git, stat);
+      if (!off) console.error("Couldn't find the part of Easy Git that brings notes in");
+    }
     if (busy || !git || !Array.isArray(git.settings?.mappings)) return;
     busy = true;
     try {

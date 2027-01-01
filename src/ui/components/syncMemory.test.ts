@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mendFolder, quietBanners } from "../syncMemory";
-import { examine, goodRun, readSuspects, type FileRecord, type Mapping, type SyncRun } from "../syncMemoryCore";
+import { mendFolder, quietBanners, writeLandings } from "../syncMemory";
+import { examine, goodRun, HIS_NOTE, landed, readSuspects, type FileRecord, type Mapping, type SyncRun } from "../syncMemoryCore";
 
 const sha = (letter: string) => letter.repeat(40);
 const file = (letter: string, mtime = 1_000_000): FileRecord => ({ sha: sha(letter), size: 5, mtime });
@@ -66,6 +66,36 @@ describe("Easy Git's memory", () => {
     const easy = git(log, () => { log.unshift(run({ timestamp: 9_500_000 })); });
     expect(await mendFolder(easy, easy.settings.mappings[0], () => ({ m: seen }), () => { throw new Error("stored"); })).toBe(0);
     expect(easy.saves()).toBe(0);
+  });
+
+  it("writes a note down the moment it lands, and takes itself off again", async () => {
+    const mapping = folder(), [place] = mapping.destinations, stat = () => ({ size: 9, mtime: 7 });
+    const order: string[] = [];
+    const engine: { applyPullModify: (...args: unknown[]) => Promise<unknown> } = { applyPullModify: () => { order.push("note"); return Promise.resolve("result"); } }, first = engine.applyPullModify;
+    const off = writeLandings({ engine, saveSettings: () => { order.push("memory"); return Promise.resolve(); } }, stat);
+    expect(await engine.applyPullModify(mapping, place, { path: "a.md", op: "pull-modify", remoteSha: sha("c") })).toBe("result");
+    expect([order, place.lastSyncState?.files["a.md"]]).toEqual([["note", "memory"], { sha: sha("c"), size: 9, mtime: 7 }]);
+    off?.();
+    expect(engine.applyPullModify).toBe(first);
+    expect(writeLandings({ engine: {} }, stat)).toBeUndefined();
+  });
+  it("never lets its own trouble stop a sync, and a sync that failed writes nothing", async () => {
+    const mapping = folder(), [place] = mapping.destinations, action = { path: "a.md", op: "pull-modify", remoteSha: sha("c") };
+    const made = (answer: () => Promise<unknown>): { applyPullModify: (...args: unknown[]) => Promise<unknown> } => ({ applyPullModify: answer });
+    const fine = made(() => Promise.resolve("in")), broken = made(() => Promise.reject(new Error("no signal")));
+    writeLandings({ engine: fine, saveSettings: () => Promise.resolve() }, () => { throw new Error("no note"); });
+    writeLandings({ engine: broken, saveSettings: () => Promise.resolve() }, () => ({ size: 1, mtime: 1 }));
+    expect(await fine.applyPullModify(mapping, place, action)).toBe("in");
+    await expect(broken.applyPullModify(mapping, place, action)).rejects.toThrow("no signal");
+    expect(place.lastSyncState?.files["a.md"]).toEqual(file("a"));
+  });
+  it("leaves his own note, and anything it can't be sure of, alone", () => {
+    const mapping = folder(), [place] = mapping.destinations, stat = { size: 1, mtime: 1 }, good = { path: "a.md", op: "pull-modify", remoteSha: sha("c") };
+    for (const odd of [{ ...good, path: HIS_NOTE }, { ...good, op: "pull-delete" }, { ...good, remoteSha: "x" }, undefined]) expect(landed(mapping, place, odd, stat)).toBe(false);
+    expect(landed(mapping, place, good, undefined)).toBe(false);
+    expect(landed(folder({ direction: "pull" }), place, good, stat)).toBe(false);
+    expect(landed(mapping, { id: "d", lastSyncState: { files: {} }, encryption: {} }, good, stat)).toBe(false);
+    expect(landed(mapping, place, good, stat)).toBe(true);
   });
 
   it("turns the banners down to errors only, once, and never in the middle of a sync", async () => {

@@ -2,45 +2,39 @@ import { cameraNow } from "./camera";
 import { cameraFailed, cameraLight, cameraSays, cameraWhen } from "./cameraCore";
 import { ANSWERS, answering, END_CALL, FAILED_SAVE, filled, going, lists, moving, NOTHING, rolling, type Saved, SINGLE, status, STOPPING, stopped, TESTING, testing, working, WORKING, type Job } from "./metersCore";
 
+/** One of his three permanent tracks: a box in the same style as the job boxes, one under the other, and always there (yes from Darren, Jan 1, 2027). Its words may take two lines, so nothing gets cut off. */
+function drawKept(box: HTMLElement, name: string, light: string, state: string, more: string, look: "" | "waiting" | "stopped" | "resting", flash = false, rest = ""): void {
+  const bar = box.createDiv({ cls: "gemini-helper-thin-bar" });
+  bar.addClass("is-kept");
+  if (look) bar.addClass(`is-${look}`);
+  const words = bar.createSpan({ text: `${name} ` });
+  words.createSpan({ cls: flash ? "gemini-helper-moving" : "", text: light });
+  words.appendText(rest + [state && ` ${state}`, more].filter(Boolean).join(", "));
+}
+
 /** The Rolling Save lane, with a steady green light while it's working, and a flashing red one when it stopped ("Some light, something.", Darren, Dec 31, 2026). */
-function drawRolling(box: HTMLElement, saved: Saved | undefined): HTMLElement {
+function drawRolling(box: HTMLElement, saved: Saved | undefined): void {
   const { state, when, late: timer } = rolling(saved);
   // "When the save is complete, it should go red." (Darren, Dec 31, 2026). It was white before.
-  const late = state === "resting" && saved?.closed ? "red" : timer;
-  const line = box.createDiv({ cls: "gemini-helper-job-line" });
-  line.toggleClass("is-resting", state === "resting" && !late);
-  line.toggleClass("is-hold", late === "yellow");
-  line.toggleClass("is-late", late === "red");
-  line.toggleClass("is-stopped", state === "stopped");
-  // The light goes in front of "Save", so "Rolling" lines up with the names under it.
-  const name = line.createSpan({ cls: "gemini-helper-job-number", text: "Rolling " });
-  name.createSpan({ cls: state === "stopped" ? "gemini-helper-moving" : "", text: { working: "🟢", stopped: "🔴", resting: "⚪", yellow: "🟡" }[late === "red" || state === "stopped" ? "stopped" : late || state] });
-  name.appendText(" Save: ");
-  line.createSpan({ cls: "gemini-helper-job-state", text: { working: "Continuous", stopped: saved?.failed ? FAILED_SAVE : "stopped", resting: saved ? STOPPING : "resting" }[state] });
-  if (when) line.appendText(`, ${when}`);
+  const late = state === "resting" && saved?.closed ? "red" : timer, red = late === "red" || state === "stopped";
+  const light = { working: "🟢", stopped: "🔴", resting: "⚪", yellow: "🟡" }[red ? "stopped" : late || state];
+  const words = { working: "Continuous", stopped: saved?.failed ? FAILED_SAVE : "stopped", resting: saved ? STOPPING : "resting" }[state];
   // "and then under that says you should end the call" (Darren, Dec 31, 2026).
-  if (late === "red" && state === "resting") line.createDiv({ cls: "gemini-helper-job-state", text: END_CALL });
-  return line;
+  const more = late === "red" && state === "resting" ? END_CALL : when;
+  // The light goes in front of "Save", where it has always been.
+  drawKept(box, "Rolling", light, words, more, red ? "stopped" : late === "yellow" ? "waiting" : state === "resting" ? "resting" : "", state === "stopped", " Save:");
 }
 
 /** The Camera lane, on top of Rolling Save ("Make another right above rolling save is the camera thing.", Darren, Dec 31, 2026). It turns red only when a picture really failed. */
 function drawCamera(box: HTMLElement): void {
-  const { state, last } = cameraNow(), when = cameraWhen(last), failed = cameraFailed(state);
-  const line = box.createDiv({ cls: "gemini-helper-job-line" });
-  line.toggleClass("is-stopped", failed);
-  line.createSpan({ cls: "gemini-helper-job-number", text: "Camera " }).createSpan({ cls: failed ? "gemini-helper-moving" : "", text: cameraLight(state) });
-  line.appendText(" ");
-  line.createSpan({ cls: "gemini-helper-job-state", text: cameraSays(state) });
-  if (when) line.appendText(`, ${when}`);
+  const { state, last } = cameraNow(), failed = cameraFailed(state);
+  drawKept(box, "Camera", cameraLight(state), cameraSays(state), cameraWhen(last), failed ? "stopped" : "", failed);
 }
 
 /** The Q&A track, right under Rolling Save, so his permanent three are together. */
 function drawAnswers(box: HTMLElement, saved: Saved | undefined): void {
   const { light, state } = answering(saved);
-  const line = box.createDiv({ cls: "gemini-helper-job-line" });
-  line.toggleClass("is-hold", light === "🟡");
-  line.createSpan({ cls: "gemini-helper-job-number", text: `${ANSWERS} ${light} ` });
-  if (state) line.createSpan({ cls: "gemini-helper-job-state", text: state });
+  drawKept(box, ANSWERS, light, state, "", light === "🟡" ? "waiting" : "");
 }
 
 /** The testing track, under his permanent three. */
@@ -69,9 +63,10 @@ function drawThin(row: HTMLElement, job: Job): void {
 
 /** The thin load bars, back from 0.1.181 (Darren, Jan 1, 2027), under the Camera, Rolling Save and Test and Launch lines. Jobs that run side by side share the top row, and the single track is one bar under it. Used on the Dashboard and the table. */
 export function drawBars(box: HTMLElement, jobs: Job[], saved?: Saved): void {
-  drawCamera(box);
-  drawRolling(box, saved);
-  drawAnswers(box, saved);
+  const kept = box.createDiv({ cls: "gemini-helper-thin-row" });
+  drawCamera(kept);
+  drawRolling(kept, saved);
+  drawAnswers(kept, saved);
   drawTesting(box, saved);
   const tracks = going(jobs);
   for (const some of [tracks.filter(({ label }) => label !== SINGLE), tracks.filter(({ label }) => label === SINGLE)]) {
@@ -106,7 +101,6 @@ export function drawMeter(box: HTMLElement): (jobs: Job[], saved?: Saved) => voi
   };
 
   return (jobs, saved) => {
-    if (!jobs.length) { box.empty(); parts = undefined; open = false; return; }
     parts ??= build();
     const { lines, list } = parts;
     const under = lists(jobs), order = under.flatMap(track => track.jobs), active = working(order);

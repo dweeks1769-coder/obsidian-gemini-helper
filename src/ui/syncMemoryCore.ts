@@ -8,7 +8,7 @@
  */
 export interface FileRecord { sha: string; size: number; mtime?: number }
 export interface Destination { id: string; lastSyncState?: { files: Record<string, FileRecord> }; encryption?: unknown; pendingCryptoMetaRemoval?: boolean }
-export interface Mapping { id: string; direction: string; paused?: boolean; destinations: Destination[] }
+export interface Mapping { id: string; vaultFolder?: string; direction: string; paused?: boolean; destinations: Destination[] }
 export interface SyncRun { timestamp: number; durationMs: number; destinationId: string; ok: boolean; conflicts: number; filesTouched: number; changedPaths?: string[] }
 
 /** Notes whose fingerprint looked wrong on an earlier look: the note's real fingerprint, and when that was seen. */
@@ -61,4 +61,19 @@ export function examine(remembered: Record<string, FileRecord>, local: Record<st
     else suspects[path] = { sha: note.sha, seen };
   }
   return { fixes, suspects };
+}
+
+/** His own note goes blank and full again all the time, so it's left alone here, the same as in the vault's own guard. */
+export const HIS_NOTE = "Notes to Claude from Darren.md";
+
+/**
+ * Easy Git writes its memory only at the very end of a sync. When GitHub moved meanwhile, it starts over, and a note
+ * that just came in then looks like his own edit, with a newer time on it, so the older copy wins (seen about ten times
+ * in three hours on Jan 1, 2027). This writes the note down the moment it lands. True when it did.
+ */
+export function landed(mapping: Mapping, destination: Destination | undefined, action: unknown, stat: { size: number; mtime: number } | undefined): boolean {
+  if (!isRecord(action) || (action.op !== "pull-add" && action.op !== "pull-modify") || typeof action.path !== "string" || typeof action.remoteSha !== "string" || !SHA.test(action.remoteSha)) return false;
+  if (!stat || action.path === HIS_NOTE || mapping.direction !== "both" || mapping.destinations.length !== 1 || destination?.encryption || !destination?.lastSyncState) return false;
+  destination.lastSyncState.files[action.path] = { sha: action.remoteSha, size: stat.size, mtime: stat.mtime };
+  return true;
 }
