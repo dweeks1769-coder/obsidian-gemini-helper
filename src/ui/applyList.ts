@@ -20,8 +20,6 @@ import { registerSafeJobs } from "./safeJobs";
 import { tapTwice } from "./tapTwice";
 import { filesFor, MOVES_KEY, tidy } from "./tidyFiles";
 import { blocked, readMoves } from "./tidyFilesCore";
-import { drawToday } from "./today";
-import { readCheats, readToday, type Today } from "./todayCore";
 import { parseVaults, type Vault } from "./vaultBoxes";
 import { brokenKeys } from "./settings/keyStatus";
 import { DOORS } from "src/core/companions";
@@ -31,10 +29,6 @@ import { parseEngine } from "./wantedUpdate";
 const NOTE = "Apply List.md";
 const LOG = "Workspace/Apply Log.md";
 const DONE_KEY = "rpg-engine-apply-list-done";
-/** Whether he folded the Work Plan. It stays that way until he opens it. */
-const FOLD_KEY = "rpg-engine-work-plan-folded";
-/** Tomorrow starts folded, so today stays the main thing on the page. */
-const TOMORROW_KEY = "rpg-engine-tomorrow-open";
 /** The last time he said "look" that already got its picture. */
 const LOOK_KEY = "rpg-engine-look-done";
 /** The last version that got its green check. */
@@ -73,11 +67,6 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
   let liveText = "";
   /** When the Rolling Save lane last saved. */
   let saved: Saved | undefined;
-  /** Today's to-do list, under the bar and over the Roadmap. */
-  let today: Today = { day: "", items: [] };
-  let tomorrow: Today = { day: "", items: [] };
-  /** His own cheat sheet, first on the front page (Darren, Dec 30, 2026). */
-  let cheats: string[] = [];
   let watch: Watched[] = [];
   /** On the front page: trouble in red, a heads up in yellow, and what's done in green (Darren, Dec 30, 2026). */
   let red: string[] = [], pushback: string[] = [], doubt: string[] = [], purple: string[] = [], yellow: string[] = [], green: string[] = [], ending: string[] = [];
@@ -119,9 +108,6 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
       vaults = parseVaults(text);
       liveText = text;
       live = readJobs(text);
-      today = readToday(text);
-      tomorrow = readToday(text, "Tomorrow");
-      cheats = readCheats(text);
       watch = parseWatch(text);
       wants(wanted, parsePutIn(text, watch));
       screens(wantsScreens(text));
@@ -350,26 +336,8 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
     const box = createDiv({ cls: "gemini-helper-meter" });
     head.after(others);
     others.after(box);
-    const cheatBox = createDiv({ cls: "gemini-helper-today" });
-    others.after(cheatBox);
-    const fillCheats = () => {
-      cheatBox.empty();
-      if (!cheats.length) return;
-      cheatBox.createDiv({ cls: "gemini-helper-cheat-name", text: "DARREN'S CHEAT SHEET" });
-      cheats.forEach((text, index) => {
-        const row = cheatBox.createDiv({ cls: "gemini-helper-today-row" });
-        row.createSpan({ text: `${index + 1}.` });
-        row.createSpan({ text });
-      });
-    };
     const fill = drawMeter(box);
-    const list = createDiv({ cls: "gemini-helper-today" });
-    box.after(list);
-    const fillToday = drawToday(list, { title: "WORK PLAN", isFolded: () => app.loadLocalStorage(FOLD_KEY) === true, fold: value => { app.saveLocalStorage(FOLD_KEY, value || null); } });
-    const after = createDiv({ cls: "gemini-helper-today" });
-    list.after(after);
-    const fillTomorrow = drawToday(after, { title: "TOMORROW", isFolded: () => app.loadLocalStorage(TOMORROW_KEY) !== "1", fold: value => { app.saveLocalStorage(TOMORROW_KEY, value ? null : "1"); } });
-    const showMeter = () => { fillCheats(); fill(live, saved); fillToday(today); fillTomorrow(tomorrow); };
+    const showMeter = () => { fill(live, saved); };
     const line = createDiv({ cls: "gemini-helper-front-version" });
     spot.after(line);
     const showVersion = () => {
