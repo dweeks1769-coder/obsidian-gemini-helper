@@ -6,6 +6,29 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.1.211
+Two taps on the Table button open the game table. The moving 3D picture fills it, and its cards, the character sheet first, float over it. They're its own cards, so work never shows up in a game. One tap still opens the workbench, a split second later than before, since it waits to see if a second tap is coming.
+
+Asked: "Or should I maybe I double tap on the table? One goes to the workbench and the other goes to a game table." and "Yes. Yeah, yes. But the game table isn't necessarily, but I want the graphics, the videos, the 3JS in there that take over. But if I want to look at player character sheets while the animation's going, I can have the little squares." and "Implement that and get and the photograph and the table concepts. One table goes to the workbench, and two tables go to the role playing thing." (from Darren, Friday, Jan 1, 2027, 6:06 to 6:14 AM, on a call)
+- file src/ui/homeButton.ts
+- file src/ui/tableScreen.ts
+- file styles.source.css
+- gone Close the Workbench
+- gone Setting up the Workbench...
+- gone The Workbench couldn't be read. Tell Claude.
+- new icon dices
+- new Workbench
+- new Game Table
+- new Workspace/Game Table.md
+- new Workspace/Game Table Layout.json
+- new Workspace/My Game Cards.md
+- new Workspace/My Game Cards Archive.md
+- new Close the ${this.where.name}
+- new Setting up the ${this.where.name}...
+- new The game table's person couldn't come, so the stand-in is walking
+- new The 3D picture wouldn't open: ${error instanceof Error ? error.message : String(error)}
+- new The ${this.where.name} couldn't be read. Tell Claude.
+
 ## 0.1.210
 The Dashboard goes back to the old one: his links and the thin load bars from 0.1.181, with the name and percent inside. The Camera, Rolling Save and Test and Launch lines stay on top. The AI lanes, the backlog lines, the cheat sheet, the Work Plan and the Tomorrow box come off. The buttons and the work table stay.
 
