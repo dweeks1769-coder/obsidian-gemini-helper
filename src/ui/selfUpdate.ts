@@ -3,6 +3,9 @@ import { requestUrl, type App, type Plugin } from "obsidian";
 /** Where this plugin is published. These are plain download links, so GitHub's hourly limit on lookups doesn't apply. */
 const RELEASES = "https://github.com/dweeks1769-coder/obsidian-gemini-helper/releases";
 
+/** The new vault's engine. The newest release here is always the old vault's, so it never looks there. Its updates come from the "Put in" line in Claude's note. */
+const NEW_VAULT = "rpg-engine";
+
 const numbers = (version: string) => /^\d+\.\d+\.\d+$/.test(version) ? version.split(".").map(Number) : undefined;
 
 /** True only when both are plain versions like 0.1.26 and the first is the newer one. */
@@ -47,6 +50,7 @@ export async function untilClear(clear: () => boolean, wait: () => Promise<void>
 export async function updateSelf(plugin: Plugin, clear: () => boolean = () => true, exact = ""): Promise<string> {
   const { app, manifest } = plugin;
   const { plugins } = app as App & { plugins?: Plugins };
+  if (manifest.id === NEW_VAULT && !exact) return `This vault's engine is ${manifest.version}. New ones put themselves in.`;
   if (running) return "Already looking for an update.";
   running = true;
   const step = (words: string) => { app.saveLocalStorage(STEP_KEY, stepLine(manifest.version, words, new Date())); };

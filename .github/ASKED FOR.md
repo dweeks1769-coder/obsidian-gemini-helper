@@ -6,6 +6,14 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.2.1
+In the new vault, the update half of Sync and update stops looking at the old vault's release, so "The update on GitHub doesn't look right" is gone. It says which engine it's on. The sync half didn't change, and the old vault never gets this build. Ticket 1 in RPG-Engine.
+
+Asked: "Fix it then." and "Just go fix it." (from Darren, Friday, Jan 1, 2027, 2:24 PM, on a call), about the sync message that says the update doesn't look right
+- file src/ui/selfUpdate.ts
+- file manifest.json
+- new This vault's engine is ${manifest.version}. New ones put themselves in.
+
 ## 0.2.0
 The new vault's own build, on the rpg-engine branch. One line in a vault's Apply List, "Hide:", leaves things off its front page. The old vault has no such line and never gets this build, so nothing changes there.
 

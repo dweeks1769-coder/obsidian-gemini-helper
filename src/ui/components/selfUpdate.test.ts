@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { download, isNewer, untilClear } from "../selfUpdate";
+import type { Plugin } from "obsidian";
+import { download, isNewer, untilClear, updateSelf } from "../selfUpdate";
 
 /** A pretend GitHub that serves one version. */
 function site(version: string, over: Record<string, string> = {}) {
@@ -49,5 +50,17 @@ describe("waiting to restart", () => {
     let waits = 0;
     await untilClear(() => answers.shift() ?? true, () => { waits++; return Promise.resolve(); });
     expect(waits).toBe(2);
+  });
+});
+
+describe("Sync and update in the new vault", () => {
+  it("says which engine it's on, and never looks at the old vault's release", async () => {
+    // An app with nothing in it: looking for an update, or writing anything, would throw.
+    const plugin = { app: {}, manifest: { id: "rpg-engine", version: "0.2.1" } } as unknown as Plugin;
+    expect(await updateSelf(plugin)).toBe("This vault's engine is 0.2.1. New ones put themselves in.");
+  });
+  it("still looks in the old vault", async () => {
+    const plugin = { app: {}, manifest: { id: "fallout", version: "0.1.217" } } as unknown as Plugin;
+    await expect(updateSelf(plugin)).rejects.toThrow();
   });
 });
