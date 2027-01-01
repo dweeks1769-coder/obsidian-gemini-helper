@@ -100,12 +100,12 @@ function drawThin(row: HTMLElement, job: Job): HTMLElement {
 }
 
 /** The thin load bars, back from 0.1.181 (Darren, Jan 1, 2027), under the Camera, Rolling Save and Test and Launch lines. Jobs that run side by side share the top row, and the single track is one bar under it. Used on the Dashboard and the table. */
-export function drawBars(box: HTMLElement, jobs: Job[], saved?: Saved, toTop?: ToTop): void {
+export function drawBars(box: HTMLElement, jobs: Job[], saved?: Saved, toTop?: ToTop, hidden: ReadonlySet<string> = new Set()): void {
   const kept = box.createDiv({ cls: "gemini-helper-thin-row" });
   drawCamera(kept);
   drawRolling(kept, saved);
-  drawAnswers(kept, questions(jobs, saved), saved, toTop);
-  drawTesting(box, saved);
+  if (!hidden.has("q&a")) drawAnswers(kept, questions(jobs, saved), saved, toTop);
+  if (!hidden.has("test and launch")) drawTesting(box, saved);
   const tracks = going(jobs);
   for (const some of [tracks.filter(({ label }) => label !== SINGLE), tracks.filter(({ label }) => label === SINGLE)]) {
     if (!some.length) continue;
@@ -115,8 +115,8 @@ export function drawBars(box: HTMLElement, jobs: Job[], saved?: Saved, toTop?: T
 }
 
 /** The thin load bars, with every job under QUEUE. The AI lanes that were here are in the vault's Notes Archive, "The Old AI Lanes". */
-export function drawMeter(box: HTMLElement, toTop?: ToTop): (jobs: Job[], saved?: Saved) => void {
-  let parts: { lines: HTMLElement; list: HTMLElement } | undefined;
+export function drawMeter(box: HTMLElement, toTop?: ToTop): (jobs: Job[], saved?: Saved, hidden?: ReadonlySet<string>) => void {
+  let parts: { lines: HTMLElement; arrow: HTMLElement; list: HTMLElement } | undefined;
   let open = false;
 
   const build = () => {
@@ -135,15 +135,19 @@ export function drawMeter(box: HTMLElement, toTop?: ToTop): (jobs: Job[], saved?
     };
     for (const part of [lines, arrow]) part.addEventListener("click", flip);
     lines.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); flip(); } });
-    return { lines, list };
+    return { lines, arrow, list };
   };
 
-  return (jobs, saved) => {
+  return (jobs, saved, hidden) => {
     parts ??= build();
-    const { lines, list } = parts;
+    const { lines, arrow, list } = parts;
+    // The Board does this job in the new vault, so its list stays shut and out of sight.
+    const noQueue = !!hidden?.has("queue");
+    arrow.toggle(!noQueue);
+    list.toggle(!noQueue);
     const under = lists(jobs), order = under.flatMap(track => track.jobs), active = working(order.filter(job => !isQuestion(job)));
     lines.empty();
-    drawBars(lines, jobs, saved, toTop);
+    drawBars(lines, jobs, saved, toTop, hidden);
     list.empty();
     for (const { label, jobs: some } of under) {
       // "bundle one and bundle two should be in line with number three", then "change the your QE over" (Darren, Dec 30, 2026): all three headings line up with the jobs' numbers.

@@ -185,6 +185,12 @@ export function rolling(saved: Saved | undefined, now = Date.now()): { state: "w
 
 /** The testing track, a lane of its own right under Rolling Save ("Testing track should be right under rolling save." Darren, Dec 31, 2026). Green is testing, yellow is on hold, red is trouble, and brown is nothing left to test (Darren, Dec 31, 2026). On hold means no call is going, so nothing runs it. */
 /** "The testing track should test and launch." (Darren, Dec 31, 2026) */
+/** What one vault leaves off its front page, from its own Apply List: "Hide: Q&A, Test and Launch, Queue". No line hides nothing, so the old vault looks the same ("All right. Hide it.", Darren, Friday, Jan 1, 2027). */
+export function readHidden(note: string): Set<string> {
+  const line = /^Hide:[ \t]*(\S.*?)[ \t]*\r?$/m.exec(note)?.[1] ?? "";
+  return new Set(line.split(",").map(name => name.trim().toLowerCase()).filter(Boolean));
+}
+
 export const TESTING = "Test and Launch", NONE_LEFT = "Nothing to test";
 export function testing(saved: Saved | undefined, now = Date.now()): { light: string; name: string; state: string; when: string } {
   const test = saved?.testing, when = ago(test?.at, now);

@@ -7,7 +7,7 @@ import { freshLine } from "./freshChat";
 import { nameFrontPage } from "./frontPageName";
 import { watchCamera } from "./camera";
 import { drawMeter } from "./meters";
-import { ORDER_NOTE, projectPercent, readJobs, readSaved, ROLLING_NOTE, type Job as LiveJob, type Saved } from "./metersCore";
+import { ORDER_NOTE, projectPercent, readHidden, readJobs, readSaved, ROLLING_NOTE, type Job as LiveJob, type Saved } from "./metersCore";
 import { dueForLook, parseLook, wantsTop } from "./lookNow";
 import { behind, lookAtOthers } from "./others";
 import { wantsScreens } from "./screenWatchCore";
@@ -338,7 +338,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
     head.after(others);
     others.after(box);
     const fill = drawMeter(box, questionToTop(app));
-    const showMeter = () => { fill(live, saved); };
+    const showMeter = () => { fill(live, saved, readHidden(liveText)); };
     const line = createDiv({ cls: "gemini-helper-front-version" });
     spot.after(line);
     const showVersion = () => {
@@ -355,7 +355,7 @@ export function registerApplyList(plugin: Plugin, { homePath, sync, changed, loo
     top.registerEvent(app.vault.on("modify", file => { if (file.path === findRoadmap(app, ctx.sourcePath)?.path) showVersion(); }));
     // Links are only known once Obsidian has read the notes, which can be after the page is drawn.
     top.registerEvent(app.metadataCache.on("resolved", showVersion));
-    const tick = () => { fill(live, saved); };
+    const tick = () => { fill(live, saved, readHidden(liveText)); };
     top.onunload = () => { cards.delete(showMeter); cards.delete(showState); ticks.delete(tick); };
     ticks.add(tick);
     cards.add(showMeter);

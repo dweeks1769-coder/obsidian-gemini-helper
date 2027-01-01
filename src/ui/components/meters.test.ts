@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { answering, isSave, saveJobs, ago, backlog, filled, going, lanes, lists, moving, projectPercent, openCount, questions, readJobs, readSaved, readTops, rolling, rows, sendToTop, sentence, status, summary, testing, WORK_JOBS, working } from "../metersCore";
+import { answering, isSave, saveJobs, ago, backlog, filled, going, lanes, lists, moving, projectPercent, openCount, questions, readHidden, readJobs, readSaved, readTops, rolling, rows, sendToTop, sentence, status, summary, testing, WORK_JOBS, working } from "../metersCore";
 
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `Now: ${i % 3} of 2, Job ${i}`).join("\n");
+
+describe("what a vault leaves off its front page", () => {
+  it("hides only what the line names, and nothing without one", () => {
+    expect([...readHidden("Vaults: X = Y\nHide: Q&A, Test and Launch, Queue\n")]).toEqual(["q&a", "test and launch", "queue"]);
+    for (const none of ["", "Hide:", "Now: 1 of 2, Hide: it"]) expect(readHidden(none).size).toBe(0);
+  });
+});
 
 describe("the progress bar", () => {
   it("says when a job waits for his yes, not just on hold", () => {

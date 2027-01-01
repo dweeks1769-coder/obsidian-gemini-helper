@@ -6,6 +6,16 @@ What Darren asked for in each update. The safety net reads this before an update
 
 The kinds of lines: `file` (changed or added), `gone file`, `new` (words or a symbol that's new on the screen), and `gone` (words or a symbol that left the screen).
 
+## 0.2.0
+The new vault's own build, on the rpg-engine branch. One line in a vault's Apply List, "Hide:", leaves things off its front page. The old vault has no such line and never gets this build, so nothing changes there.
+
+Asked: "Do that. Clean it up." and "All right. Hide it." (from Darren, Friday, Jan 1, 2027, 11:51 AM, on a call), to hiding Q&A, Test and Launch and the Queue on the new vault's Home screen
+- file src/ui/applyList.ts
+- file src/ui/meters.ts
+- file src/ui/metersCore.ts
+- file manifest.json
+- file .github/workflows/afterfall.yml
+
 ## 0.1.217
 Each question under the Q&A arrow shows all of its words. Long ones go onto more lines and the box grows. The build bars stay as they were.
 
