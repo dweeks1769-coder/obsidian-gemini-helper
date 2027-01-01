@@ -13,6 +13,7 @@ import { behind, lookAtOthers } from "./others";
 import { wantsScreens } from "./screenWatchCore";
 import { parseWatch, type Watched } from "./othersCore";
 import { claudeFolder } from "./phoneMap";
+import { questionToTop } from "./questionOrder";
 import { parsePutIn, type PutIn } from "./putInCore";
 import type { Toggle } from "./noteStamp";
 import { linkTarget, roadmapVersion } from "./roadmapVersion";
