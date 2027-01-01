@@ -9542,7 +9542,13 @@ button.gemini-helper-fork-btn {
 .gemini-helper-job-role { color: var(--text-muted); font-size: 11px; line-height: 1.2; }
 .gemini-helper-job-state { color: var(--job) !important; font-weight: 700; }
 .gemini-helper-thin { display: flex; flex-direction: column; gap: 4px; }
-.gemini-helper-thin-label { color: var(--text-muted); font-size: 13px; font-weight: 700; line-height: 1.2; }
+.gemini-helper-thin-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.gemini-helper-thin-bar { --meter: #2ee66b; position: relative; display: flex; flex: 1 1 40%; align-items: center; gap: 6px; min-width: 0; height: 24px; padding: 0 6px; border: 1px solid var(--meter); border-radius: 3px; background: #0a0d0b; overflow: hidden; color: #fff; font-family: -apple-system, system-ui, sans-serif; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.gemini-helper-thin-bar.is-waiting { --meter: #f2dc00; }
+.gemini-helper-thin-bar.is-stopped { --meter: #ff3b3b; }
+.gemini-helper-thin-bar > span { position: relative; color: #fff !important; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
+.gemini-helper-thin-bar > .gemini-helper-thin-name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
+.gemini-helper-thin-fill { position: absolute; inset: 0 auto 0 0; background: var(--meter); opacity: 0.45; }
 /* The small minus and plus for Obsidian's own top and bottom buttons. Sits just over the bottom row, and drops down once that row is away. */
 .gemini-helper-bars { position: fixed; z-index: 20; left: 12px; bottom: calc(max(var(--native-toolbar-clearance, 0px), 76px) + 10px); width: 34px; height: 34px; min-height: 0; margin: 0; padding: 0; border: 1px solid var(--interactive-accent); border-radius: 50%; background: var(--background-primary); box-shadow: none; color: var(--interactive-accent); font-size: 20px; line-height: 1; }
 .gemini-helper-bars::after { content: ""; position: absolute; inset: -6px; }
