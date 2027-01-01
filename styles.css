@@ -9555,7 +9555,8 @@ button.gemini-helper-fork-btn {
 .gemini-helper-thin-bar > .gemini-helper-thin-point { margin-left: auto; }
 .gemini-helper-asked { display: none; flex: 1 1 100%; flex-direction: column; gap: 4px; min-width: 0; padding-left: 12px; }
 .gemini-helper-asked.is-open { display: flex; }
-.gemini-helper-asked > .gemini-helper-thin-bar { flex: 0 0 auto; height: 36px; }
+.gemini-helper-asked > .gemini-helper-thin-bar { flex: 0 0 auto; height: auto; min-height: 36px; padding-top: 6px; padding-bottom: 6px; white-space: normal; }
+.gemini-helper-asked > .gemini-helper-thin-bar > .gemini-helper-thin-name { overflow: visible; overflow-wrap: anywhere; }
 button.gemini-helper-thin-top { position: relative; flex: 0 0 auto; width: 44px; height: 34px; margin: 0 -6px 0 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: #fff; font-size: 16px; }
 /* The small minus and plus for Obsidian's own top and bottom buttons. Sits just over the bottom row, and drops down once that row is away. */
 .gemini-helper-bars { position: fixed; z-index: 20; left: 12px; bottom: calc(max(var(--native-toolbar-clearance, 0px), 76px) + 10px); width: 34px; height: 34px; min-height: 0; margin: 0; padding: 0; border: 1px solid var(--interactive-accent); border-radius: 50%; background: var(--background-primary); box-shadow: none; color: var(--interactive-accent); font-size: 20px; line-height: 1; }
